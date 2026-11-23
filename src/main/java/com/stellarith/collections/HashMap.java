@@ -142,7 +142,9 @@ public class HashMap<K, V> {
     }
 
     public V get(K key) {
-        return this.getEntry(key).value();
+        Entry<K, V> e = this.getEntry(key);
+        if (e != null) return e.value();
+        return null;
     }
 
     private boolean needExpand() {
