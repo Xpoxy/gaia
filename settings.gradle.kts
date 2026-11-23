@@ -1,1 +1,1 @@
-rootProject.name = "EarthquakeRiskSim"
+rootProject.name = "gaia"
