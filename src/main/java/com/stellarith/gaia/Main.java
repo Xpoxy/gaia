@@ -26,7 +26,7 @@ public class Main {
         HashMap<Integer, Integer> map = new HashMap<>(Hashers.INTEGER);
         System.out.println(map);
         map.insert(5, 12);
-        map.insert(24, 18);
+        map.insert(21, 18);
         map.insert(14, 87);
         System.out.println(map);
     }

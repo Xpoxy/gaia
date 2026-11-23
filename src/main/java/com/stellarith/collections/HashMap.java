@@ -31,18 +31,6 @@ public class HashMap<K, V> {
 
         StringBuilder writeString(StringBuilder builder);
 
-        //        record None<K, V>() implements Bucket<K, V> {
-        //            @Override
-        //            public InsertionResult<K, V> insert(Entry<K, V> entry) {
-        //                return new InsertionResult<>(true, new Bucket.Single<>(entry));
-        //            }
-        //
-        //            @Override
-        //            public StringBuilder writeString(StringBuilder builder) {
-        //                return builder;
-        //            }
-        //        }
-
         record Single<K, V>(Entry<K, V> entry) implements Bucket<K, V> {
             @Override
             public Bucket<K, V> insert(Entry<K, V> entry) {
@@ -86,9 +74,11 @@ public class HashMap<K, V> {
             @Override
             public StringBuilder writeString(StringBuilder builder) {
                 for (Entry<K, V> entry : this.entries) {
+                    if (entry == null) continue;
                     entry.writeString(builder);
                     builder.append(", ");
                 }
+                builder.setLength(builder.length() - 2);
                 return builder;
             }
         }
