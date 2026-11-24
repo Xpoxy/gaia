@@ -7,7 +7,7 @@ public class Node {
     public String id;
     public Vector2 point;
 
-    Node(String id, double latitude, double longitude) {
+    public Node(String id, double latitude, double longitude) {
         this.id = id;
         this.point = new Vector2(latitude, longitude);
     }

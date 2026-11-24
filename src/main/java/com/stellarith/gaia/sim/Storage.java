@@ -1,7 +1,7 @@
 package com.stellarith.gaia.sim;
 
 public class Storage extends Node {
-    Storage(String id, double latitude, double longitude) {
+    public Storage(String id, double latitude, double longitude) {
         super(id, latitude, longitude);
     }
 }
