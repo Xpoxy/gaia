@@ -40,7 +40,7 @@ public class Vec<T> implements Iterable<T> {
         return this.capacity() - this.length;
     }
 
-    private void expand(int least) {
+    private void expand(int least) throws OutOfMemoryError {
         int required = this.length + least;
         if (required <= this.contents.length) {
             return;
@@ -63,7 +63,7 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds the `value` to the back of this vector.
-    public void push(T value) {
+    public void push(T value) throws OutOfMemoryError {
         if (this.needExpand()) {
             this.expand();
         }
@@ -72,7 +72,7 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds `many` elements from `values` to the back of this vector.
-    public void push(T[] values, Positive<Integer> many) {
+    public void push(T[] values, Positive<Integer> many) throws OutOfMemoryError {
         if (this.needExpand()) {
             this.expand(values.length);
         }
@@ -87,17 +87,17 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds all elements of `values` to the back of this vector.
-    public void push(T[] values) {
+    public void push(T[] values) throws OutOfMemoryError {
         this.push(values, Positive.of(values.length));
     }
 
     /// Adds `many` elements from `values` to the back of this vector.
-    public void push(Vec<T> values, Positive<Integer> many) {
+    public void push(Vec<T> values, Positive<Integer> many) throws OutOfMemoryError {
         this.push(values.contents, many);
     }
 
     ///  Adds all elements of `values` to the back of this vector.
-    public void push(Vec<T> values) {
+    public void push(Vec<T> values) throws OutOfMemoryError {
         this.push(values.contents, Positive.of(values.length()));
     }
 
