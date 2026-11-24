@@ -3,12 +3,8 @@ package com.stellarith.math;
 import java.lang.Math;
 
 public class EarthquakeMath {
-    private static double logBaseTwo(double n) {
+    public static double logBaseTwo(double n) {
         return Math.log(n) / Math.log(2);
-    }
-
-    private static double temp() {
-        return 1.0;
     }
 
     // Haversine formula
@@ -43,8 +39,4 @@ public class EarthquakeMath {
 
         return Constants.EARTH_RADIUS * c;
      }
-
-    public static double calculateImpactIntensity(double magnitude, double distance) {
-        return magnitude - logBaseTwo(1.0 + distance);
-    }
 }
