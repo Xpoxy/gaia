@@ -183,6 +183,7 @@ public class HashMap<K, V> {
                 }
             }
         }
+        this.buckets = newBuckets;
     }
 
     public void insert(K key, V value) {
