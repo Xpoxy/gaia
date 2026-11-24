@@ -28,6 +28,12 @@ public class Main {
         map.insert(5, 12);
         map.insert(21, 18);
         map.insert(14, 87);
+        for (int i = 1;
+             i <= 48;
+             i++
+        ) {
+            map.insert(i, i + 1);
+        }
         System.out.println(map);
     }
 }

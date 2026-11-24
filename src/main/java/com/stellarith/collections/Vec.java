@@ -4,7 +4,9 @@ import com.stellarith.range.NonNegative;
 import com.stellarith.range.Positive;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import org.jetbrains.annotations.NotNull;
 
+/// A growable array of objects of type `T`.
 public class Vec<T> implements Iterable<T> {
     private int length;
     private T[] contents;
@@ -23,14 +25,17 @@ public class Vec<T> implements Iterable<T> {
         this(0);
     }
 
+    /// Count of elements inside this vector.
     public int length() {
         return this.length;
     }
 
+    /// Maximum amount of elements this vector can hold before expanding.
     public int capacity() {
         return this.contents.length;
     }
 
+    /// Amount of elements that can be added to this vector until it expands.
     public int spaceLeft() {
         return this.capacity() - this.length;
     }
@@ -57,6 +62,7 @@ public class Vec<T> implements Iterable<T> {
         return this.length() >= this.capacity();
     }
 
+    /// Adds the `value` to the back of this vector.
     public void push(T value) {
         if (this.needExpand()) {
             this.expand();
@@ -65,6 +71,7 @@ public class Vec<T> implements Iterable<T> {
         this.length++;
     }
 
+    /// Adds `many` elements from `values` to the back of this vector.
     public void push(T[] values, Positive<Integer> many) {
         if (this.needExpand()) {
             this.expand(values.length);
@@ -79,22 +86,33 @@ public class Vec<T> implements Iterable<T> {
         this.length += many.getValue();
     }
 
+    /// Adds all elements of `values` to the back of this vector.
     public void push(T[] values) {
         this.push(values, Positive.of(values.length));
     }
 
+    /// Adds `many` elements from `values` to the back of this vector.
     public void push(Vec<T> values, Positive<Integer> many) {
         this.push(values.contents, many);
     }
 
+    ///  Adds all elements of `values` to the back of this vector.
+    public void push(Vec<T> values) {
+        this.push(values.contents, Positive.of(values.length()));
+    }
+
+    /// Resizes the vector to fit its length many elements.
     public void fit() {
         this.contents = Arrays.shrink(this.contents, this.length);
     }
 
+    /// Cuts off elements from the back of this vector to have `to` many
+    /// elements.
     public void truncate(NonNegative<Integer> to) {
         this.length = to.getValue();
     }
 
+    /// Clears all elements of this vector.
     public void clear() {
         this.truncate(NonNegative.of(0));
     }
@@ -117,6 +135,7 @@ public class Vec<T> implements Iterable<T> {
     }
 
     @Override
+    @NotNull
     public Iterator<T> iterator() {
         return new Iterator<>() {
             private int cursor = 0;

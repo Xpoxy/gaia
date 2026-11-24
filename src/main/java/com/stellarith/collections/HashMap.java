@@ -1,23 +1,25 @@
 package com.stellarith.collections;
 
 import com.stellarith.hash.Hasher;
+import org.jetbrains.annotations.NotNull;
 
 public class HashMap<K, V> {
     private static final float LOAD_FACTOR = 0.75f;
     private static final int INITIAL_CAPACITY = 16;
 
+    /// An entry on a hash map.
     public record Entry<K, V>(
         K key,
         V value
     )
     {
-        public StringBuilder writeString(StringBuilder builder) {
+        public void writeString(StringBuilder builder) {
             builder.append(this.key());
             builder.append(": ");
             builder.append(this.value());
-            return builder;
         }
 
+        @NotNull
         @Override
         public String toString() {
             StringBuilder builder = new StringBuilder();
@@ -29,7 +31,7 @@ public class HashMap<K, V> {
     private sealed interface Bucket<K, V> {
         Bucket<K, V> insert(Entry<K, V> entry);
 
-        StringBuilder writeString(StringBuilder builder);
+        void writeString(StringBuilder builder);
 
         record Single<K, V>(Entry<K, V> entry) implements Bucket<K, V> {
             @Override
@@ -41,8 +43,8 @@ public class HashMap<K, V> {
             }
 
             @Override
-            public StringBuilder writeString(StringBuilder builder) {
-                return this.entry().writeString(builder);
+            public void writeString(StringBuilder builder) {
+                this.entry().writeString(builder);
             }
         }
 
@@ -72,7 +74,7 @@ public class HashMap<K, V> {
             }
 
             @Override
-            public StringBuilder writeString(StringBuilder builder) {
+            public void writeString(StringBuilder builder) {
                 for (Entry<K, V> entry : this.entries) {
                     if (entry == null) {
                         continue;
@@ -81,7 +83,6 @@ public class HashMap<K, V> {
                     builder.append(", ");
                 }
                 builder.setLength(builder.length() - 2);
-                return builder;
             }
         }
     }
@@ -91,6 +92,7 @@ public class HashMap<K, V> {
     private int threshold;
     private Bucket<K, V>[] buckets;
 
+    @SuppressWarnings("unchecked")
     public HashMap(Hasher<K> hasher) {
         this.hasher = hasher;
         this.bucketsLength = 0;
@@ -98,6 +100,7 @@ public class HashMap<K, V> {
         this.buckets = new Bucket[INITIAL_CAPACITY];
     }
 
+    /// Maximum amount of elements this vector can hold before expanding.
     public int capacity() {
         return this.buckets.length;
     }
@@ -117,6 +120,8 @@ public class HashMap<K, V> {
         return this.buckets[this.indexOf(key)];
     }
 
+    /// Whether this map contains `key` or not.
+    @SuppressWarnings("unused")
     public boolean contains(K key) {
         return switch (this.getBucket(key)) {
             case null -> false;
@@ -125,6 +130,8 @@ public class HashMap<K, V> {
         };
     }
 
+    /// Gets the entry of `key`. Returns `null` if `key` doesn't exist on the
+    /// map.
     public Entry<K, V> getEntry(K key) {
         return switch (this.getBucket(key)) {
             case null -> null;
@@ -133,6 +140,8 @@ public class HashMap<K, V> {
         };
     }
 
+    /// Gets the value of `key`. Returns `null` if `key` doesn't exist on the
+    /// map.
     public V get(K key) {
         Entry<K, V> e = this.getEntry(key);
         if (e != null) {
@@ -166,10 +175,12 @@ public class HashMap<K, V> {
         Entry<K, V> entry,
         int capacity
     ) {
+        if (entry == null) return;
         int ind = this.indexOf(entry.key(), capacity);
         place(buckets, ind, entry);
     }
 
+    @SuppressWarnings("unchecked")
     private void expand() {
         int newCap = this.capacity() * 2;
         this.threshold = (int) (newCap * LOAD_FACTOR);
@@ -190,6 +201,7 @@ public class HashMap<K, V> {
         this.buckets = newBuckets;
     }
 
+    /// Adds the pair `key`, `value` to the map.
     public void insert(K key, V value) {
         if (this.needExpand()) {
             this.expand();
