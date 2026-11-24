@@ -119,9 +119,7 @@ public class Vec<T> implements Iterable<T> {
 
     @Override
     public String toString() {
-        StringBuilder builder = new StringBuilder("[");
-        builder.append(this.length());
-        builder.append("]{ ");
+        StringBuilder builder = new StringBuilder("[ ");
         for (int i = 0;
              i < this.length();
              i++
@@ -130,7 +128,7 @@ public class Vec<T> implements Iterable<T> {
             builder.append(", ");
         }
         builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
-        builder.append(" }");
+        builder.append(" ]");
         return builder.toString();
     }
 

@@ -40,18 +40,26 @@ public class DoublyLinkedList<T> {
     private Node<T> head;
     private Node<T> tail;
 
-    private DoublyLinkedList(Node<T> head, Node<T> tail) {
-        this.length = 0;
+    private DoublyLinkedList(int length, Node<T> head, Node<T> tail) {
+        this.length = length;
         this.head = head;
         this.tail = tail;
     }
 
     public DoublyLinkedList() {
-        this(null, null);
+        this(0, null, null);
     }
 
     public int length() {
         return this.length;
+    }
+
+    public boolean isEmpty() {
+        return this.length() < 1;
+    }
+
+    public Node<T> frontNode() {
+        return this.head;
     }
 
     public T front() {
@@ -60,6 +68,10 @@ public class DoublyLinkedList<T> {
             return null;
         }
         return node.getValue();
+    }
+
+    public Node<T> backNode() {
+        return this.tail;
     }
 
     public T back() {
@@ -76,6 +88,9 @@ public class DoublyLinkedList<T> {
         node.next = oldHead;
         if (oldHead != null) {
             oldHead.prev = node;
+        }
+        if (this.isEmpty()) {
+            this.tail = node;
         }
         this.length++;
         this.head = node;
@@ -102,6 +117,9 @@ public class DoublyLinkedList<T> {
         if (oldTail != null) {
             oldTail.next = node;
         }
+        if (this.isEmpty()) {
+            this.head = node;
+        }
         this.length++;
         this.tail = node;
     }
@@ -124,16 +142,23 @@ public class DoublyLinkedList<T> {
         throws IndexOutOfBoundsException {
         int atValue = at.getValue();
         int len = this.length();
-        if (atValue < len) {
+        if (atValue >= len) {
             throw new IndexOutOfBoundsException();
         }
 
         if (atValue == 0) {
-            Node<T> otherHead = new Node<>(this.popFront());
-            return new DoublyLinkedList<>(otherHead, null);
-        } else if (atValue == len) {
+            DoublyLinkedList<T> other = new DoublyLinkedList<>(
+                this.length,
+                this.head,
+                this.tail
+            );
+            this.head = null;
+            this.tail = null;
+            this.length = 0;
+            return other;
+        } else if (atValue == len - 1) {
             Node<T> otherTail = new Node<>(this.popBack());
-            return new DoublyLinkedList<>(null, otherTail);
+            return new DoublyLinkedList<>(1, otherTail, otherTail);
         }
 
         Node<T> cur;
@@ -141,7 +166,7 @@ public class DoublyLinkedList<T> {
         if (atValue - 1 <= len - 1 - (atValue - 1)) {
             cur = this.head;
             for (int i = 0;
-                 i < atValue;
+                 i < atValue - 1;
                  i++
             ) {
                 cur = cur.next(); // should exist
@@ -150,7 +175,7 @@ public class DoublyLinkedList<T> {
         } else {
             cur = this.tail;
             for (int i = 0;
-                 i < atValue;
+                 i < len - 1 - (atValue - 1);
                  i++
             ) {
                 cur = cur.prev(); // should exist
@@ -159,11 +184,12 @@ public class DoublyLinkedList<T> {
         }
         otherHead.prev = null;
         cur.next = null;
+        int otherLen = this.length() - atValue - 1;
         DoublyLinkedList<T> other = new DoublyLinkedList<>(
+            otherLen,
             otherHead,
             this.tail
         );
-        other.length = this.length() - atValue - 1;
         this.tail = cur;
         this.length = atValue + 1;
         return other;
@@ -184,5 +210,19 @@ public class DoublyLinkedList<T> {
             cur = cur.next();
         }
         return false;
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder builder = new StringBuilder("[ ");
+        Node<T> cur = this.head;
+        while (cur != null) {
+            builder.append(cur.getValue());
+            builder.append(", ");
+            cur = cur.next();
+        }
+        builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
+        builder.append(" ]");
+        return builder.toString();
     }
 }
