@@ -3,39 +3,6 @@ package com.stellarith.collections;
 import com.stellarith.range.NonNegative;
 
 public class DoublyLinkedList<T> {
-    public static class Node<T> {
-        private final T value;
-
-        private Node<T> prev;
-        private Node<T> next;
-
-        public Node(T value, Node<T> prev, Node<T> next) {
-            this.value = value;
-            this.prev = prev;
-            this.next = next;
-        }
-
-        public Node(T value, Node<T> prev) {
-            this(value, prev, null);
-        }
-
-        public Node(T value) {
-            this(value, null, null);
-        }
-
-        public T getValue() {
-            return this.value;
-        }
-
-        public Node<T> prev() {
-            return this.prev;
-        }
-
-        public Node<T> next() {
-            return this.next;
-        }
-    }
-
     private int length;
     private Node<T> head;
     private Node<T> tail;
@@ -224,5 +191,38 @@ public class DoublyLinkedList<T> {
         builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
         builder.append(" ]");
         return builder.toString();
+    }
+
+    public static class Node<T> {
+        private final T value;
+
+        private Node<T> prev;
+        private Node<T> next;
+
+        public Node(T value, Node<T> prev, Node<T> next) {
+            this.value = value;
+            this.prev = prev;
+            this.next = next;
+        }
+
+        public Node(T value, Node<T> prev) {
+            this(value, prev, null);
+        }
+
+        public Node(T value) {
+            this(value, null, null);
+        }
+
+        public T getValue() {
+            return this.value;
+        }
+
+        public Node<T> prev() {
+            return this.prev;
+        }
+
+        public Node<T> next() {
+            return this.next;
+        }
     }
 }

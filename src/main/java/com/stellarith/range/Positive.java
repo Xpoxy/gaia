@@ -7,6 +7,11 @@ public class Positive<T extends Number & Comparable<T>> extends Constrained<T> {
         super(value);
     }
 
+    public static <T extends Number & Comparable<T>> Positive<T> of(T value)
+        throws IllegalArgumentException {
+        return new Positive<T>(value);
+    }
+
     @Override
     protected boolean accepts(double value) {
         return value > 0.0;
@@ -19,10 +24,5 @@ public class Positive<T extends Number & Comparable<T>> extends Constrained<T> {
 
     public <U extends Number & Comparable<U>> Positive<U> map(Function<T, U> factory) {
         return Positive.of(factory.apply(this.getValue()));
-    }
-
-    public static <T extends Number & Comparable<T>> Positive<T> of(T value)
-        throws IllegalArgumentException {
-        return new Positive<T>(value);
     }
 }

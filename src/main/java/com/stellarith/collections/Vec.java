@@ -72,7 +72,8 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds `many` elements from `values` to the back of this vector.
-    public void push(T[] values, Positive<Integer> many) throws OutOfMemoryError {
+    public void push(T[] values, Positive<Integer> many)
+        throws OutOfMemoryError {
         if (this.needExpand()) {
             this.expand(values.length);
         }
@@ -92,7 +93,8 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds `many` elements from `values` to the back of this vector.
-    public void push(Vec<T> values, Positive<Integer> many) throws OutOfMemoryError {
+    public void push(Vec<T> values, Positive<Integer> many)
+        throws OutOfMemoryError {
         this.push(values.contents, many);
     }
 
