@@ -74,7 +74,9 @@ public class HashMap<K, V> {
             @Override
             public StringBuilder writeString(StringBuilder builder) {
                 for (Entry<K, V> entry : this.entries) {
-                    if (entry == null) continue;
+                    if (entry == null) {
+                        continue;
+                    }
                     entry.writeString(builder);
                     builder.append(", ");
                 }
@@ -133,7 +135,9 @@ public class HashMap<K, V> {
 
     public V get(K key) {
         Entry<K, V> e = this.getEntry(key);
-        if (e != null) return e.value();
+        if (e != null) {
+            return e.value();
+        }
         return null;
     }
 
@@ -141,7 +145,7 @@ public class HashMap<K, V> {
         return this.bucketsLength > this.threshold;
     }
 
-    private static<K, V> boolean place(
+    private static <K, V> boolean place(
         Bucket<K, V>[] buckets,
         int index,
         Entry<K, V> entry
