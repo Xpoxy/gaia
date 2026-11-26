@@ -1,5 +1,6 @@
 package com.stellarith.gaia;
 
+import com.stellarith.Math;
 import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.range.NonNegative;
 
@@ -14,5 +15,6 @@ public class Main {
         System.out.println(ll);
         System.out.println(ll.splitOff(NonNegative.of(0)));
         System.out.println(ll);
+        System.out.println(Math.nextPrime(Math.nextPrime(53 * 2) * 2));
     }
 }

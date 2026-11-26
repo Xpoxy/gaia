@@ -1,22 +1,27 @@
 package com.stellarith.collections;
 
+import com.stellarith.Math;
 import com.stellarith.hash.Hasher;
 import org.jetbrains.annotations.NotNull;
 
 public class HashMap<K, V> {
-    private static final float LOAD_FACTOR = 0.75f;
-    private static final int INITIAL_CAPACITY = 16;
+    private static final float LOAD_FACTOR = 0.7f;
+    private static final int INITIAL_CAPACITY = 53;
     private final Hasher<K> hasher;
     private int bucketsLength;
     private int threshold;
     private Bucket<K, V>[] buckets;
 
     @SuppressWarnings("unchecked")
-    public HashMap(Hasher<K> hasher) {
+    public HashMap(Hasher<K> hasher, int capacity) {
         this.hasher = hasher;
         this.bucketsLength = 0;
-        this.threshold = (int) (INITIAL_CAPACITY * LOAD_FACTOR);
-        this.buckets = new Bucket[INITIAL_CAPACITY];
+        this.threshold = (int) (capacity * LOAD_FACTOR);
+        this.buckets = new Bucket[capacity];
+    }
+
+    public HashMap(Hasher<K> hasher) {
+        this(hasher, INITIAL_CAPACITY);
     }
 
     private static <K, V> boolean place(
@@ -103,7 +108,7 @@ public class HashMap<K, V> {
 
     @SuppressWarnings("unchecked")
     private void expand() {
-        int newCap = this.capacity() * 2;
+        int newCap = Math.nextPrime(this.capacity() * 2);
         this.threshold = (int) (newCap * LOAD_FACTOR);
         Bucket<K, V>[] newBuckets = new Bucket[newCap];
         for (Bucket<K, V> bucket : this.buckets) {
