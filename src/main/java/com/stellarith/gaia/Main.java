@@ -12,7 +12,7 @@ public class Main {
         ll.pushBack(24);
         ll.pushFront(87);
         System.out.println(ll);
-        System.out.println(ll.splitOff(NonNegative.of(0)));
+        System.out.println(ll.splitOff(NonNegative.of(2)));
         System.out.println(ll);
     }
 }
