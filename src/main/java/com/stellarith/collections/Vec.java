@@ -5,6 +5,7 @@ import com.stellarith.range.Positive;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /// A growable array of objects of type `T`.
 public class Vec<T> implements Iterable<T> {
@@ -40,16 +41,44 @@ public class Vec<T> implements Iterable<T> {
         return this.capacity() - this.length;
     }
 
+    public T get(NonNegative<Integer> index) throws IndexOutOfBoundsException {
+        return this.contents[index.getValue()];
+    }
+
+    @Nullable
+    public T getOrNull(NonNegative<Integer> index) {
+        int indexValue = index.getValue();
+        if (indexValue >= this.length()) {
+            return null;
+        }
+        return this.contents[indexValue];
+    }
+
+    public void set(NonNegative<Integer> index, T value)
+        throws IndexOutOfBoundsException {
+        this.contents[index.getValue()] = value;
+    }
+
+    public boolean trySet(NonNegative<Integer> index, T value) {
+        int indexValue = index.getValue();
+        if (indexValue >= this.length()) {
+            return false;
+        }
+        this.contents[indexValue] = value;
+        return true;
+    }
+
     private void expand(int least) throws OutOfMemoryError {
-        int required = this.length + least;
-        if (required <= this.contents.length) {
+        int cap = this.capacity();
+        int required = cap + least;
+        if (required <= cap) {
             return;
         }
         if (required > Integer.MAX_VALUE - 8) {
             throw new OutOfMemoryError(Messages.VEC_TOO_LARGE);
         }
 
-        int newCap = Math.max(required, Math.max(4, this.contents.length * 2));
+        int newCap = Math.max(required, Math.max(4, cap * 2));
         newCap = Math.min(newCap, Integer.MAX_VALUE - 8);
         this.contents = Arrays.expand(this.contents, newCap);
     }
