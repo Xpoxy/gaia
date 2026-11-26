@@ -1,6 +1,6 @@
-package com.stellarith;
+package com.stellarith.math;
 
-public class Math {
+public class NumberTheory {
     /// Whether `value` is even or not.
     public static <T extends Number> boolean isEven(T value) {
         long l = value.longValue();

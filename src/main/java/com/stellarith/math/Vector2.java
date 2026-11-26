@@ -38,8 +38,16 @@ public class Vector2 {
         return new Vector2(this.x * rhs.x, this.y * rhs.y);
     }
 
+    public Vector2 mul(double rhs) {
+        return new Vector2(this.x * rhs, this.y * rhs);
+    }
+
     public Vector2 div(Vector2 rhs) {
         return new Vector2(this.x / rhs.x, this.y / rhs.y);
+    }
+
+    public Vector2 div(double rhs) {
+        return new Vector2(this.x / rhs, this.y / rhs);
     }
 
     public double dot(Vector2 rhs) {

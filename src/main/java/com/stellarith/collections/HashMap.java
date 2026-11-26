@@ -1,7 +1,7 @@
 package com.stellarith.collections;
 
-import com.stellarith.Math;
 import com.stellarith.hash.Hasher;
+import com.stellarith.math.NumberTheory;
 import org.jetbrains.annotations.NotNull;
 
 public class HashMap<K, V> {
@@ -108,7 +108,7 @@ public class HashMap<K, V> {
 
     @SuppressWarnings("unchecked")
     private void expand() {
-        int newCap = Math.nextPrime(this.capacity() * 2);
+        int newCap = NumberTheory.nextPrime(this.capacity() * 2);
         this.threshold = (int) (newCap * LOAD_FACTOR);
         Bucket<K, V>[] newBuckets = new Bucket[newCap];
         for (Bucket<K, V> bucket : this.buckets) {
