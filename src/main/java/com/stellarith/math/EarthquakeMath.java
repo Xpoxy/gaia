@@ -3,10 +3,6 @@ package com.stellarith.math;
 import java.lang.Math;
 
 public class EarthquakeMath {
-    public static double logBaseTwo(double n) {
-        return Math.log(n) / Math.log(2);
-    }
-
     // Haversine formula
     public static double calculateHaversineDistance(Vector2 point1, Vector2 point2) {
         /*
@@ -38,5 +34,5 @@ public class EarthquakeMath {
         double c = 2 * Math.atan2(a, 1 - a);
 
         return Constants.EARTH_RADIUS * c;
-     }
+    }
 }

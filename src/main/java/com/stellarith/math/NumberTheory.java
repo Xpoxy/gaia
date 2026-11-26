@@ -1,6 +1,10 @@
 package com.stellarith.math;
 
 public class NumberTheory {
+    public static double logBaseTwo(double n) {
+        return Math.log(n) / Math.log(2);
+    }
+
     /// Whether `value` is even or not.
     public static <T extends Number> boolean isEven(T value) {
         long l = value.longValue();

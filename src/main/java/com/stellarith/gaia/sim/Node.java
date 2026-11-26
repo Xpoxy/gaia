@@ -1,7 +1,7 @@
 package com.stellarith.gaia.sim;
 
 import com.stellarith.math.Vector2;
-import com.stellarith.math.EarthquakeMath;
+import com.stellarith.math.NumberTheory;
 
 public class Node {
     public String id;
@@ -13,6 +13,6 @@ public class Node {
     }
 
     public static double calculateImpactIntensity(double magnitude, double distance) {
-        return magnitude - EarthquakeMath.logBaseTwo(1.0 + distance);
+        return magnitude - NumberTheory.logBaseTwo(1.0 + distance);
     }
 }
