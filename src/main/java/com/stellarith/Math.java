@@ -1,16 +1,19 @@
 package com.stellarith;
 
 public class Math {
-    public static <T extends Number & Comparable<T>> boolean isPrime(T value) {
+    /// Whether `value` is even or not.
+    public static <T extends Number> boolean isEven(T value) {
         long l = value.longValue();
-        if (l % 2 == 0) {
-            return false;
-        }
+        return l % 2 == 0;
+    }
+
+    private static <T extends Number> boolean isOddNumberPrime(T value) {
+        long l = value.longValue();
         if (l % 3 == 0) {
             return false;
         }
         for (int i = 5;
-             i < java.lang.Math.sqrt(l);
+             i <= java.lang.Math.sqrt(l);
              i += 2
         ) {
             if (l % i == 0) {
@@ -20,16 +23,28 @@ public class Math {
         return true;
     }
 
+    /// Whether `value` is prime or not.
+    public static <T extends Number> boolean isPrime(T value) {
+        if (isEven(value)) {
+            return false;
+        }
+        return isOddNumberPrime(value);
+    }
+
+    /// Returns `start` it is prime. Returns the first prime number after
+    /// `start` otherwise.
     public static long nextPrime(long start) {
-        if (start % 2 == 0) {
+        if (isEven(start)) {
             start++;
         }
-        while (!isPrime(start)) {
+        while (!isOddNumberPrime(start)) {
             start += 2;
         }
         return start;
     }
 
+    /// Returns `start` it is prime. Returns the first prime number after `
+    /// start` otherwise.
     public static int nextPrime(int start) {
         return (int) nextPrime((long) start);
     }
