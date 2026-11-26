@@ -26,7 +26,7 @@ public class Vec<T> implements Iterable<T> {
         this(0);
     }
 
-    /// Count of elements inside this vector.
+    /// Amount of elements inside this vector.
     public int length() {
         return this.length;
     }

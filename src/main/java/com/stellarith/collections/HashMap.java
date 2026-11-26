@@ -11,6 +11,7 @@ public class HashMap<K, V> {
     private int bucketsLength;
     private int threshold;
     private Bucket<K, V>[] buckets;
+    private int length;
 
     @SuppressWarnings("unchecked")
     public HashMap(Hasher<K> hasher, int capacity) {
@@ -18,6 +19,7 @@ public class HashMap<K, V> {
         this.bucketsLength = 0;
         this.threshold = (int) (capacity * LOAD_FACTOR);
         this.buckets = new Bucket[capacity];
+        this.length = 0;
     }
 
     public HashMap(Hasher<K> hasher) {
@@ -40,9 +42,14 @@ public class HashMap<K, V> {
         }
     }
 
-    /// Maximum amount of elements this vector can hold before expanding.
+    /// Maximum amount of buckets this map can hold.
     public int capacity() {
         return this.buckets.length;
+    }
+
+    /// Amount of elements inside this map.
+    public int length() {
+        return this.length;
     }
 
     private int indexOf(K key, int capacity) {
@@ -137,6 +144,7 @@ public class HashMap<K, V> {
         if (place(this.buckets, ind, e)) {
             this.bucketsLength++;
         }
+        this.length++;
     }
 
     @Override
