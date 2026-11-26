@@ -23,7 +23,7 @@ public class NumberTheory {
         return true;
     }
 
-    /// Whether `value` is prime or not.
+    /// Returns whether `value` is prime or not.
     public static <T extends Number> boolean isPrime(T value) {
         if (isEven(value)) {
             return false;
@@ -31,7 +31,7 @@ public class NumberTheory {
         return isOddNumberPrime(value);
     }
 
-    /// Returns `start` it is prime. Returns the first prime number after
+    /// Returns `start` if it is prime. Returns the first prime number after
     /// `start` otherwise.
     public static long nextPrime(long start) {
         if (isEven(start)) {
@@ -43,8 +43,8 @@ public class NumberTheory {
         return start;
     }
 
-    /// Returns `start` it is prime. Returns the first prime number after `
-    /// start` otherwise.
+    /// Returns `start` it is prime. Returns the first prime number after
+    /// `start` otherwise.
     public static int nextPrime(int start) {
         return (int) nextPrime((long) start);
     }
