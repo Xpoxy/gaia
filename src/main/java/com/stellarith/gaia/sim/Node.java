@@ -1,10 +1,11 @@
 package com.stellarith.gaia.sim;
 
+import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
 import com.stellarith.math.NumberTheory;
 
 public class Node {
-    public String id;
+    public final String id;
     public Vector2 point;
 
     public Node(String id, double latitude, double longitude) {
@@ -12,7 +13,13 @@ public class Node {
         this.point = new Vector2(latitude, longitude);
     }
 
-    public static double calculateImpactIntensity(double magnitude, double distance) {
+    public double calculateImpactIntensity(double magnitude, Node centralNode) {
+        double distance = EarthquakeMath.calculateHaversineDistance(this.point, centralNode.point);
         return magnitude - NumberTheory.logBaseTwo(1.0 + distance);
+    }
+
+    @Override
+    public String toString() {
+        return this.id;
     }
 }
