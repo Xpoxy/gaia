@@ -2,6 +2,7 @@ package com.stellarith.hash;
 
 public record Hashers() {
     public static final Hasher<Integer> INTEGER;
+    public static final Hasher<Long> LONG;
     public static final Hasher<String> STRING_CASE_INSENSITIVE;
     public static final Hasher<String> STRING;
     private static final int CASE_SENSITIVE_PRIME;
@@ -17,6 +18,18 @@ public record Hashers() {
 
             @Override
             public boolean similar(Integer lhs, Integer rhs) {
+                return lhs.equals(rhs);
+            }
+        };
+        LONG = new Hasher<Long>() {
+            @Override
+            @SuppressWarnings("all")
+            public int hash(Long value) {
+                return (int) (value ^ (value >>> 32));
+            }
+
+            @Override
+            public boolean similar(Long lhs, Long rhs) {
                 return lhs.equals(rhs);
             }
         };

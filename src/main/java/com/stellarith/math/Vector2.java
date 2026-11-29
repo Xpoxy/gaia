@@ -1,6 +1,11 @@
 package com.stellarith.math;
 
 public class Vector2 {
+    public static final Vector2 ZERO = new Vector2(0.0, 0.0);
+    public static final Vector2 ONE = new Vector2(0.0, 0.0);
+    public static final Vector2 X_AXIS = new Vector2(1.0, 0.0);
+    public static final Vector2 Y_AXIS = new Vector2(0.0, 1.0);
+
     public double x;
     public double y;
 
@@ -64,5 +69,9 @@ public class Vector2 {
 
     public Vector2 round() {
         return new Vector2(Math.round(this.x), Math.round(this.y));
+    }
+
+    public Vector2 translate(Vector2 delta) {
+        return new Vector2(this.x + delta.x, this.y + delta.y);
     }
 }
