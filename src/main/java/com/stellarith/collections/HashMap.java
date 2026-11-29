@@ -205,10 +205,10 @@ public class HashMap<K, V> implements Iterable<HashMap.Entry<K, V>> {
                     throw new NoSuchElementException();
                 }
 
-                Bucket<K, V> bucket = HashMap.this.buckets[cursor];
+                Bucket<K, V> bucket = HashMap.this.buckets[this.cursor];
                 while (bucket == null || this.manyCursor >= bucket.length()) {
                     this.manyCursor = 0;
-                    bucket = HashMap.this.buckets[++cursor];
+                    bucket = HashMap.this.buckets[++this.cursor];
                 }
 
                 this.manyCursor++;
@@ -216,7 +216,7 @@ public class HashMap<K, V> implements Iterable<HashMap.Entry<K, V>> {
                 return switch (bucket) {
                     case Bucket.Single(Entry<K, V> e) -> e;
                     case Bucket.Many(Vec<Entry<K, V>> es) ->
-                        es.get(NonNegative.of(this.manyCursor));
+                        es.get(NonNegative.of(this.manyCursor - 1));
                 };
             }
         };

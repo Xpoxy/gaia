@@ -6,7 +6,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class Main {
     public static void main(String[] args) {
-        AtomicInteger v = new AtomicInteger();
         HashMap<Integer, String> dict = new HashMap<>(Hashers.INTEGER);
         for (int i = 0;
              i < 200;
@@ -14,13 +13,8 @@ public class Main {
         ) {
             dict.insert(i, "pee");
         }
-        var s = dict.toString();
-        System.out.println(s);
-        s.chars().forEach(a -> {
-            if (a == ',') {
-                v.getAndIncrement();
-            }
-        });
-        System.out.println(v);
+        for (HashMap.Entry<Integer, String> pair : dict) {
+            System.out.println(pair);
+        }
     }
 }
