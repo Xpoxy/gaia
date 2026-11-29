@@ -4,6 +4,8 @@ import com.stellarith.range.NonNegative;
 import com.stellarith.range.Positive;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.function.Predicate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,6 +14,11 @@ public class Vec<T> implements Iterable<T> {
     private int length;
     private T[] contents;
 
+    public Vec(T[] contents, int length) {
+        this.length = length;
+        this.contents = contents.clone();
+    }
+
     public Vec(T[] contents) {
         this.length = contents.length;
         this.contents = contents.clone();
@@ -19,7 +26,7 @@ public class Vec<T> implements Iterable<T> {
 
     @SuppressWarnings("unchecked")
     public Vec(int capacity) {
-        this((T[]) new Object[capacity]);
+        this((T[]) new Object[capacity], 0);
     }
 
     public Vec() {
@@ -146,6 +153,70 @@ public class Vec<T> implements Iterable<T> {
     /// Clears all elements of this vector.
     public void clear() {
         this.truncate(NonNegative.of(0));
+    }
+
+    public Optional<Integer> findFirst(Predicate<T> filter) {
+        for (int i = 0;
+             i < this.contents.length;
+             i++
+        ) {
+            if (filter.test(this.contents[i])) {
+                return Optional.of(i);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Nullable
+    public T findFirstValue(Predicate<T> filter) {
+        return this
+            .findFirst(filter)
+            .map(i -> this.get(NonNegative.of(i)))
+            .orElse(null);
+    }
+
+    public boolean any(Predicate<T> filter) {
+        return this.findFirst(filter).isPresent();
+    }
+
+    public boolean all(Predicate<T> filter) {
+        return this.findFirst(filter.negate()).isEmpty();
+    }
+
+    public boolean contains(T value) {
+        return this.findFirst(v -> v.equals(value)).isPresent();
+    }
+
+    public T swapRemove(NonNegative<Integer> index)
+        throws IndexOutOfBoundsException {
+        int len = this.length();
+        int indexValue = index.getValue();
+        if (indexValue >= len) {
+            throw new IndexOutOfBoundsException();
+        }
+
+        T value = this.contents[indexValue];
+        if (len < 2) {
+            this.clear();
+            return value;
+        }
+
+        this.contents[indexValue] = this.contents[len - 1];
+        this.length--;
+        return value;
+    }
+
+    @Nullable
+    public T swapRemoveFirst(Predicate<T> filter) {
+        for (int i = 0;
+             i < this.contents.length;
+             i++
+        ) {
+            if (filter.test(this.contents[i])) {
+                return this.swapRemove(NonNegative.of(i));
+            }
+        }
+        return null;
     }
 
     @Override

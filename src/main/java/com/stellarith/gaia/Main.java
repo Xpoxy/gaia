@@ -1,18 +1,26 @@
 package com.stellarith.gaia;
 
-import com.stellarith.collections.DoublyLinkedList;
-import com.stellarith.range.NonNegative;
+import com.stellarith.collections.HashMap;
+import com.stellarith.hash.Hashers;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class Main {
     public static void main(String[] args) {
-        DoublyLinkedList<Integer> ll = new DoublyLinkedList<>();
-        ll.pushBack(5);
-        ll.pushBack(12);
-        ll.pushBack(8);
-        ll.pushBack(24);
-        ll.pushFront(87);
-        System.out.println(ll);
-        System.out.println(ll.splitOff(NonNegative.of(2)));
-        System.out.println(ll);
+        AtomicInteger v = new AtomicInteger();
+        HashMap<Integer, String> dict = new HashMap<>(Hashers.INTEGER);
+        for (int i = 0;
+             i < 200;
+             i++
+        ) {
+            dict.insert(i, "pee");
+        }
+        var s = dict.toString();
+        System.out.println(s);
+        s.chars().forEach(a -> {
+            if (a == ',') {
+                v.getAndIncrement();
+            }
+        });
+        System.out.println(v);
     }
 }

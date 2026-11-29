@@ -2,13 +2,14 @@ package com.stellarith.collections;
 
 import com.stellarith.hash.Hasher;
 import com.stellarith.math.NumberTheory;
+import com.stellarith.range.NonNegative;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class HashMap<K, V> {
     private static final float LOAD_FACTOR = 0.7f;
     private static final int INITIAL_CAPACITY = 53;
     private final Hasher<K> hasher;
-    private int bucketsLength;
     private int threshold;
     private Bucket<K, V>[] buckets;
     private int length;
@@ -16,7 +17,6 @@ public class HashMap<K, V> {
     @SuppressWarnings("unchecked")
     public HashMap(Hasher<K> hasher, int capacity) {
         this.hasher = hasher;
-        this.bucketsLength = 0;
         this.threshold = (int) (capacity * LOAD_FACTOR);
         this.buckets = new Bucket[capacity];
         this.length = 0;
@@ -28,18 +28,33 @@ public class HashMap<K, V> {
 
     private static <K, V> boolean place(
         Bucket<K, V>[] buckets,
+        @NotNull Hasher<K> hasher,
         int index,
-        Entry<K, V> entry
+        @NotNull Entry<K, V> entry
     ) {
-        var has = buckets[index];
+        Bucket<K, V> has = buckets[index];
         if (has == null) {
-            has = new Bucket.Single<>(entry);
-            buckets[index] = has;
+            buckets[index] = new Bucket.Single<>(entry);
             return true;
-        } else {
-            buckets[index] = has.insert(entry);
+        }
+        int lenBefore = has.length();
+        buckets[index] = has.insert(hasher, entry);
+        return lenBefore != has.length();
+    }
+
+    private static <K, V> boolean pop(
+        Bucket<K, V>[] buckets,
+        int index,
+        @NotNull K key
+    ) {
+        Bucket<K, V> has = buckets[index];
+        if (has == null) {
             return false;
         }
+        int oldLen = has.length();
+        buckets[index] = has.remove(key);
+        int len = has.length();
+        return oldLen != len;
     }
 
     /// Maximum amount of buckets this map can hold.
@@ -52,24 +67,24 @@ public class HashMap<K, V> {
         return this.length;
     }
 
-    private int indexOf(K key, int capacity) {
+    private int indexOf(@NotNull K key, int capacity) {
         int h = this.hasher.hash(key);
         // make sure h lies inside [0, capacity]:
         h ^= (h >>> 16);
         return h & (capacity - 1);
     }
 
-    private int indexOf(K key) {
+    private int indexOf(@NotNull K key) {
         return indexOf(key, this.capacity());
     }
 
-    private Bucket<K, V> getBucket(K key) {
+    private Bucket<K, V> getBucket(@NotNull K key) {
         return this.buckets[this.indexOf(key)];
     }
 
     /// Whether this map contains `key` or not.
     @SuppressWarnings("unused")
-    public boolean contains(K key) {
+    public boolean contains(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> false;
             case Bucket.Single<K, V> _s -> true;
@@ -79,17 +94,18 @@ public class HashMap<K, V> {
 
     /// Gets the entry of `key`. Returns `null` if `key` doesn't exist on the
     /// map.
-    public Entry<K, V> getEntry(K key) {
+    public Entry<K, V> getEntry(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> null;
-            case Bucket.Single<K, V>(var e) -> e;
+            case Bucket.Single<K, V>(Entry<K, V> e) -> e;
             case Bucket.Many<K, V> m -> m.findEntry(key);
         };
     }
 
     /// Gets the value of `key`. Returns `null` if `key` doesn't exist on the
     /// map.
-    public V get(K key) {
+    @Nullable
+    public V get(@NotNull K key) {
         Entry<K, V> e = this.getEntry(key);
         if (e != null) {
             return e.value();
@@ -98,19 +114,16 @@ public class HashMap<K, V> {
     }
 
     private boolean needExpand() {
-        return this.bucketsLength > this.threshold;
+        return this.length() > this.threshold;
     }
 
     private void rehash(
         Bucket<K, V>[] buckets,
-        Entry<K, V> entry,
+        @NotNull Entry<K, V> entry,
         int capacity
     ) {
-        if (entry == null) {
-            return;
-        }
         int ind = this.indexOf(entry.key(), capacity);
-        place(buckets, ind, entry);
+        place(buckets, this.hasher, ind, entry);
     }
 
     @SuppressWarnings("unchecked")
@@ -122,8 +135,9 @@ public class HashMap<K, V> {
             switch (bucket) {
                 case null -> {
                 }
-                case Bucket.Single<K, V>(var e) ->
+                case Bucket.Single<K, V>(Entry<K, V> e) -> {
                     rehash(newBuckets, e, newCap);
+                }
                 case Bucket.Many<K, V> m -> {
                     for (Entry<K, V> e : m.entries) {
                         rehash(newBuckets, e, newCap);
@@ -134,17 +148,25 @@ public class HashMap<K, V> {
         this.buckets = newBuckets;
     }
 
-    /// Adds the pair `key`, `value` to the map.
-    public void insert(K key, V value) {
+    public boolean remove(@NotNull K key) {
+        int ind = this.indexOf(key);
+        if (pop(this.buckets, ind, key)) {
+            this.length--;
+            return true;
+        }
+        return false;
+    }
+
+    /// Adds the pair `key`, `value` to the map. Returns the old value.
+    public void insert(@NotNull K key, V value) {
         if (this.needExpand()) {
             this.expand();
         }
         int ind = this.indexOf(key);
         Entry<K, V> e = new Entry<>(key, value);
-        if (place(this.buckets, ind, e)) {
-            this.bucketsLength++;
+        if (place(this.buckets, this.hasher, ind, e)) {
+            this.length++;
         }
-        this.length++;
     }
 
     @Override
@@ -157,23 +179,50 @@ public class HashMap<K, V> {
             bucket.writeString(builder);
             builder.append(", ");
         }
-        builder.setLength(builder.length() - (this.bucketsLength > 0 ? 2 : 1));
+        builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
         builder.append(" }");
         return builder.toString();
     }
 
     private sealed interface Bucket<K, V> {
-        Bucket<K, V> insert(Entry<K, V> entry);
+        int length();
+
+        Bucket<K, V> insert(
+            @NotNull Hasher<K> hasher,
+            @NotNull Entry<K, V> entry
+        );
+
+        @Nullable Bucket<K, V> remove(K key);
 
         void writeString(StringBuilder builder);
 
-        record Single<K, V>(Entry<K, V> entry) implements Bucket<K, V> {
+        record Single<K, V>(
+            @NotNull
+            Entry<K, V> entry
+        ) implements Bucket<K, V>
+        {
             @Override
-            public Bucket<K, V> insert(Entry<K, V> entry) {
+            public Bucket<K, V> insert(
+                @NotNull Hasher<K> hasher,
+                @NotNull Entry<K, V> entry
+            ) {
+                if (hasher.similar(this.entry.key(), entry.key())) {
+                    return new Bucket.Single<>(entry);
+                }
                 Vec<Entry<K, V>> entries = new Vec<>(2);
                 entries.push(this.entry);
                 entries.push(entry);
                 return new Bucket.Many<>(entries);
+            }
+
+            @Override
+            public int length() {
+                return 1;
+            }
+
+            @Override
+            public Bucket<K, V> remove(K key) {
+                return null;
             }
 
             @Override
@@ -182,28 +231,53 @@ public class HashMap<K, V> {
             }
         }
 
-        record Many<K, V>(Vec<Entry<K, V>> entries) implements Bucket<K, V> {
+        record Many<K, V>(
+            @NotNull
+            Vec<Entry<K, V>> entries
+        ) implements Bucket<K, V>
+        {
             public boolean contains(K key) {
-                for (Entry<K, V> entry : entries) {
-                    if (entry.key() == key) {
-                        return true;
-                    }
-                }
-                return false;
+                return this.entries.any(e -> e.key().equals(key));
             }
 
             public Entry<K, V> findEntry(K key) {
-                for (Entry<K, V> entry : entries) {
-                    if (entry.key() == key) {
-                        return entry;
-                    }
-                }
-                return null;
+                return this.entries.findFirstValue(e -> e.key().equals(key));
             }
 
             @Override
-            public Bucket<K, V> insert(Entry<K, V> entry) {
+            public int length() {
+                return this.entries.length();
+            }
+
+            @Override
+            public Bucket<K, V> insert(
+                @NotNull Hasher<K> hasher,
+                @NotNull Entry<K, V> entry
+            ) {
+                for (int i = 0;
+                     i < this.entries.length();
+                     i++
+                ) {
+                    NonNegative<Integer> in = NonNegative.of(i);
+                    var e = this.entries.get(in);
+                    if (e != null && hasher.similar(e.key(), entry.key())) {
+                        this.entries.set(in, entry);
+                        return this;
+                    }
+                }
                 this.entries.push(entry);
+                return this;
+            }
+
+            @Override
+            @NotNull
+            public Bucket<K, V> remove(K key) {
+                Entry<K, V> removed = this.entries.swapRemoveFirst(e -> e
+                    .key()
+                    .equals(key));
+                if (removed != null && this.entries.length() < 2) {
+                    return new Bucket.Single<>(removed);
+                }
                 return this;
             }
 
