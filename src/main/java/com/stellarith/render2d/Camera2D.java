@@ -2,7 +2,7 @@ package com.stellarith.render2d;
 
 import com.stellarith.math.Vector2;
 
-public class Camera2D extends Dirtable {
+public class Camera2D {
     private Vector2 position;
     private Vector2 zoom;
 
@@ -21,7 +21,6 @@ public class Camera2D extends Dirtable {
 
     public void setPosition(Vector2 position) {
         this.position = position;
-        this.markDirty();
     }
 
     public Vector2 getZoom() {
@@ -30,10 +29,21 @@ public class Camera2D extends Dirtable {
 
     public void setZoom(Vector2 zoom) {
         this.zoom = zoom;
-        this.markDirty();
     }
 
-    public Vector2 toScreenPosition(Vector2 worldPosition) {
-        return worldPosition.mul(this.zoom).translate(this.position);
+    public Vector2 toScreenPosition(
+        Vector2 halfScreenSize,
+        Vector2 worldPosition
+    ) {
+        return worldPosition
+            .mul(this.zoom)
+            .translate(this.position)
+            .translate(halfScreenSize);
+    }
+
+    public Vector2 toScreenScale(
+        Vector2 worldScale
+    ) {
+        return worldScale.mul(this.zoom);
     }
 }

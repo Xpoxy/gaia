@@ -2,24 +2,39 @@ package com.stellarith.render2d;
 
 import com.stellarith.collections.Vec;
 import com.stellarith.math.Vector2;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
-public class Sculpture2D extends Dirtable {
+public class Sculpture2D<R> {
     private final Vec<Instance> instances;
-    private Renderer2D renderer;
+    private Renderer2D<R> renderer;
 
-    public Sculpture2D(Renderer2D renderer) {
+    public Sculpture2D(Renderer2D<R> renderer) {
         this.instances = new Vec<>();
         this.renderer = renderer;
+    }
+
+    public Renderer2D<R> getRenderer() {
+        return renderer;
+    }
+
+    public void setRenderer(Renderer2D<R> renderer) {
+        this.renderer = renderer;
+    }
+
+    public void forInstances(Consumer<Instance> f) {
+        for (Instance instance : this.instances) {
+            f.accept(instance);
+        }
     }
 
     public Instance instantiate() {
         Instance inst = new Instance(this);
         this.instances.push(inst);
-        this.markDirty();
         return inst;
     }
 
-    public static class Instance extends Dirtable {
+    public static class Instance {
         private final Sculpture2D sculpture;
         private Vector2 position;
         private double rotation;
@@ -51,8 +66,6 @@ public class Sculpture2D extends Dirtable {
 
         public void setScale(Vector2 scale) {
             this.scale = scale;
-            this.markDirty();
-            this.sculpture.markDirty();
         }
 
         public double getRotation() {
@@ -61,8 +74,6 @@ public class Sculpture2D extends Dirtable {
 
         public void setRotation(double rotation) {
             this.rotation = rotation;
-            this.markDirty();
-            this.sculpture.markDirty();
         }
 
         public Vector2 getPosition() {
@@ -71,8 +82,6 @@ public class Sculpture2D extends Dirtable {
 
         public void setPosition(Vector2 position) {
             this.position = position;
-            this.markDirty();
-            this.sculpture.markDirty();
         }
     }
 }

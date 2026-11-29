@@ -2,10 +2,11 @@ package com.stellarith.render2d;
 
 import com.stellarith.collections.HashMap;
 import com.stellarith.hash.Hashers;
+import com.stellarith.math.Vector2;
 
-public class World2D {
+public class World2D<R> {
     private static long nextSculptureId = 0;
-    private final HashMap<Long, Sculpture2D> sculptures;
+    private final HashMap<Long, Sculpture2D<R>> sculptures;
     private Camera2D mainCamera;
 
     public World2D() {
@@ -21,11 +22,11 @@ public class World2D {
         this.mainCamera = mainCamera;
     }
 
-    public void addSculpture(long id, Sculpture2D sculpture) {
+    public void addSculpture(long id, Sculpture2D<R> sculpture) {
         this.sculptures.insert(id, sculpture);
     }
 
-    public long addSculpture(Sculpture2D sculpture) {
+    public long addSculpture(Sculpture2D<R> sculpture) {
         while (this.sculptures.contains(nextSculptureId)) {
             nextSculptureId++;
         }
@@ -37,7 +38,20 @@ public class World2D {
         return this.sculptures.get(id);
     }
 
-    public <R> void redraw(R rendererContext) {
-        // TODO: redraw all dirty objects.
+    public void redraw(Vector2 halfScreenSize, R rendererContext) {
+        Camera2D cam = this.getMainCamera();
+        for (HashMap.Entry<Long, Sculpture2D<R>> pair : this.sculptures) {
+            Sculpture2D<R> sculpt = pair.value();
+            Renderer2D<R> rend = sculpt.getRenderer();
+
+            sculpt.forInstances(i -> {
+                rend.redraw(
+                    rendererContext,
+                    cam.toScreenPosition(halfScreenSize, i.getPosition()),
+                    i.getRotation(),
+                    cam.toScreenScale(i.getScale())
+                );
+            });
+        }
     }
 }

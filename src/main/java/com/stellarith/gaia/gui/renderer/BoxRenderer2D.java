@@ -36,9 +36,17 @@ public class BoxRenderer2D implements Renderer2D<Graphics2D> {
     }
 
     @Override
-    public void redraw(Graphics2D g, Vector2 screenPosition, double rotation) {
+    public void redraw(
+        Graphics2D g,
+        Vector2 screenPosition,
+        double rotation,
+        Vector2 screenScale
+    ) {
         Color col = this.color.get();
         Color borderCol = this.borderColor.get();
+
+        double w = this.width * screenScale.x;
+        double h = this.height * screenScale.y;
 
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(
@@ -49,12 +57,7 @@ public class BoxRenderer2D implements Renderer2D<Graphics2D> {
         g2.translate(screenPosition.x, screenPosition.y);
         g2.rotate(rotation);
 
-        Rectangle2D shape = new Rectangle2D.Double(
-            -this.width / 2.0,
-            -this.height / 2.0,
-            this.width,
-            this.height
-        );
+        Rectangle2D shape = new Rectangle2D.Double(-w / 2.0, -h / 2.0, w, h);
 
         g2.setColor(col);
         g2.fill(shape);
