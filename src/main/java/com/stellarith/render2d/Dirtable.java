@@ -1,7 +1,7 @@
-package com.stellarith.rendering;
+package com.stellarith.render2d;
 
 public abstract class Dirtable {
-    private boolean dirty = false;
+    private boolean dirty = true;
 
     public boolean isDirty() {
         return this.dirty;

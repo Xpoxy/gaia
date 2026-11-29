@@ -1,4 +1,4 @@
-package com.stellarith.rendering;
+package com.stellarith.render2d;
 
 import com.stellarith.math.Vector2;
 

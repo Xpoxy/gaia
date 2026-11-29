@@ -1,7 +1,12 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.Themes;
+import com.stellarith.gui.color.DiffuseColor;
+import com.stellarith.render2d.Sculpture2D;
+import com.stellarith.render2d.World2D;
+import com.stellarith.render2d.gui.WorldView2D;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -12,9 +17,19 @@ import javax.swing.JSplitPane;
 public class SimWindow {
     private static int count = 0;
     private final JFrame frame;
+    private World2D world;
+    private WorldView2D worldView;
     private Theme theme;
 
     public SimWindow(String projectName) {
+        World2D world = new World2D();
+        world.addSculpture(new Sculpture2D(new BoxRenderer2D(
+            new DiffuseColor(
+                () -> this.theme,
+            "foreground"
+        ), 40.0, 40.0
+        )));
+
         JFrame frame = new JFrame(projectName + " - Gaia");
 
         frame.setSize(1200, 800);
@@ -27,7 +42,7 @@ public class SimWindow {
         count++;
     }
 
-    private void redraw() {
+    private void repopulate() {
         JPanel main = new JPanel(new BorderLayout());
         //        main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         this.frame.setContentPane(main);
@@ -40,10 +55,14 @@ public class SimWindow {
         footer.setPreferredSize(new Dimension(0, 40));
         main.add(footer, BorderLayout.SOUTH);
 
-        JPanel left = new JPanel();
-        left.setBackground(this.theme.background);
+        JPanel left = new JPanel(new BorderLayout());
+        left.setBackground(this.theme.getColor("background"));
         JPanel right = new JPanel();
         right.setBackground(Color.BLUE);
+
+        WorldView2D worldView = new WorldView2D(this.world);
+        left.add(worldView);
+        this.worldView = worldView;
 
         JSplitPane split = new JSplitPane(
             JSplitPane.HORIZONTAL_SPLIT,
@@ -57,8 +76,12 @@ public class SimWindow {
         this.frame.setVisible(true);
     }
 
+    public void update() {
+
+    }
+
     public void setTheme(Theme theme) {
         this.theme = theme;
-        this.redraw();
+        this.repopulate();
     }
 }

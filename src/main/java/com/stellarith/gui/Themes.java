@@ -9,9 +9,15 @@ public record Themes() {
     public static final Theme DEFAULT;
 
     static {
-        LIGHT = new Theme.Builder().background(Color.WHITE).build();
-        DARK = new Theme.Builder().background(Color.BLACK).build();
+        LIGHT = new Theme.Builder()
+            .withColor("background", Color.WHITE)
+            .withColor("foreground", Color.BLACK)
+            .build();
+        DARK = new Theme.Builder()
+            .withColor("background", Color.BLACK)
+            .withColor("foreground", Color.WHITE)
+            .build();
 
-        DEFAULT = DARK;
+        DEFAULT = LIGHT;
     }
 }

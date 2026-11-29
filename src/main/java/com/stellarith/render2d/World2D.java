@@ -1,4 +1,4 @@
-package com.stellarith.rendering;
+package com.stellarith.render2d;
 
 import com.stellarith.collections.HashMap;
 import com.stellarith.hash.Hashers;
@@ -37,6 +37,7 @@ public class World2D {
         return this.sculptures.get(id);
     }
 
-    public void redraw() {
+    public <R> void redraw(R rendererContext) {
+        // TODO: redraw all dirty objects.
     }
 }
