@@ -3,10 +3,12 @@ package com.stellarith.collections;
 import com.stellarith.hash.Hasher;
 import com.stellarith.math.NumberTheory;
 import com.stellarith.range.NonNegative;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class HashMap<K, V> {
+public class HashMap<K, V> implements Iterable<HashMap.Entry<K, V>> {
     private static final float LOAD_FACTOR = 0.7f;
     private static final int INITIAL_CAPACITY = 53;
     private final Hasher<K> hasher;
@@ -182,6 +184,42 @@ public class HashMap<K, V> {
         builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
         builder.append(" }");
         return builder.toString();
+    }
+
+    @Override
+    @NotNull
+    public Iterator<Entry<K, V>> iterator() {
+        return new Iterator<>() {
+            private int found = 0;
+            private int cursor = 0;
+            private int manyCursor = 0;
+
+            @Override
+            public boolean hasNext() {
+                return this.found < HashMap.this.length;
+            }
+
+            @Override
+            public Entry<K, V> next() {
+                if (this.found >= HashMap.this.length) {
+                    throw new NoSuchElementException();
+                }
+
+                Bucket<K, V> bucket = HashMap.this.buckets[this.cursor];
+                while (bucket == null || this.manyCursor >= bucket.length()) {
+                    this.manyCursor = 0;
+                    bucket = HashMap.this.buckets[++this.cursor];
+                }
+
+                this.manyCursor++;
+                this.found++;
+                return switch (bucket) {
+                    case Bucket.Single(Entry<K, V> e) -> e;
+                    case Bucket.Many(Vec<Entry<K, V>> es) ->
+                        es.get(NonNegative.of(this.manyCursor - 1));
+                };
+            }
+        };
     }
 
     private sealed interface Bucket<K, V> {
