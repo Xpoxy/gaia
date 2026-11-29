@@ -2,12 +2,11 @@ package com.stellarith.gaia.sim;
 
 import com.stellarith.math.EarthquakeMath;
 
-public class EvacuationZone {
-    public final Node node;
+public class EvacuationZone extends Node {
     public int capacity;
 
-    public EvacuationZone(Node node, int capacity) {
-        this.node = node;
+    public EvacuationZone(String id, double latitude, double longitude, int capacity) {
+        super(id, latitude, longitude);
         this.capacity = capacity;
     }
 }

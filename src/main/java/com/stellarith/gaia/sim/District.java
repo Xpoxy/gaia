@@ -1,12 +1,11 @@
 package com.stellarith.gaia.sim;
 
-public class District {
-    public Node node;
+public class District extends Node {
     public int population;
     public int populationToEvacuate;
 
-    public District(Node node, int population, int populationToEvacuate) {
-        this.node = node;
+    public District(String id, double latitude, double longitude, int population, int populationToEvacuate) {
+        super(id, latitude, longitude);
 
         // can't rescue more than what we have :p
         if (populationToEvacuate > population) {
