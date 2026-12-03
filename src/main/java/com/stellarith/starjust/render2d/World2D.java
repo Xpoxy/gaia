@@ -1,17 +1,24 @@
-package com.stellarith.render2d;
+package com.stellarith.starjust.render2d;
 
 import com.stellarith.collections.HashMap;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
+import com.stellarith.starjust.Behavior;
 
 public class World2D<R> {
     private static long nextSculptureId = 0;
+    private static long nextBehaviorId = 0;
+
     private final HashMap<Long, Sculpture2D<R>> sculptures;
+    private final HashMap<Long, Behavior> behaviors;
     private Camera2D mainCamera;
+    private long lastUpdate;
 
     public World2D() {
         this.mainCamera = new Camera2D();
         this.sculptures = new HashMap<>(Hashers.LONG);
+        this.behaviors = new HashMap<>(Hashers.LONG);
+        this.lastUpdate = System.currentTimeMillis();
     }
 
     public Camera2D getMainCamera() {
@@ -34,8 +41,20 @@ public class World2D<R> {
         return nextSculptureId++;
     }
 
-    public Sculpture2D getSculpture(long id) {
+    public Sculpture2D<R> getSculpture(long id) {
         return this.sculptures.get(id);
+    }
+
+    public void addBehavior(long id, Behavior behavior) {
+        this.behaviors.insert(id, behavior);
+    }
+
+    public long addBehavior(Behavior behavior) {
+        while (this.behaviors.contains(nextBehaviorId)) {
+            nextBehaviorId++;
+        }
+        this.addBehavior(nextBehaviorId, behavior);
+        return nextBehaviorId++;
     }
 
     public void redraw(Vector2 halfScreenSize, R rendererContext) {
@@ -53,5 +72,20 @@ public class World2D<R> {
                 );
             });
         }
+    }
+
+    public void update() {
+        long current = System.currentTimeMillis();
+        long dtMillis = current - this.lastUpdate;
+        double dt = dtMillis / 1000.0;
+        for (HashMap.Entry<Long, Behavior> pair : this.behaviors) {
+            Behavior behavior = pair.value();
+            behavior.update(dt);
+        }
+        try {
+            Thread.sleep(1);
+        } catch (InterruptedException ignored) {
+        }
+        this.lastUpdate = current;
     }
 }

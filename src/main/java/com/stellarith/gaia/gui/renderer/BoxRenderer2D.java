@@ -2,7 +2,7 @@ package com.stellarith.gaia.gui.renderer;
 
 import com.stellarith.gui.color.ThemedColor;
 import com.stellarith.math.Vector2;
-import com.stellarith.render2d.Renderer2D;
+import com.stellarith.starjust.render2d.Renderer2D;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;

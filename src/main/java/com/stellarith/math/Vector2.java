@@ -71,10 +71,6 @@ public class Vector2 {
         return new Vector2(Math.round(this.x), Math.round(this.y));
     }
 
-    public Vector2 translate(Vector2 delta) {
-        return new Vector2(this.x + delta.x, this.y + delta.y);
-    }
-
     @Override
     public String toString() {
         return "{" + x + ", " + y + '}';

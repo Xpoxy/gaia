@@ -4,9 +4,9 @@ import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.Themes;
 import com.stellarith.gui.color.DiffuseColor;
-import com.stellarith.render2d.Sculpture2D;
-import com.stellarith.render2d.World2D;
-import com.stellarith.render2d.gui.WorldView2D;
+import com.stellarith.starjust.render2d.Sculpture2D;
+import com.stellarith.starjust.render2d.World2D;
+import com.stellarith.starjust.render2d.gui.WorldView2D;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -24,8 +24,9 @@ public class SimWindow {
 
     public SimWindow(String projectName) {
         World2D<Graphics2D> world = new World2D<>();
-        var sculpt = new Sculpture2D<Graphics2D>(new BoxRenderer2D(
-            new DiffuseColor(() -> this.theme,
+        var sculpt = new Sculpture2D<>(new BoxRenderer2D(
+            new DiffuseColor(
+            () -> this.theme,
             "foreground"
         ), 40.0, 40.0
         ));
@@ -47,7 +48,7 @@ public class SimWindow {
 
     private void repopulate() {
         JPanel main = new JPanel(new BorderLayout());
-        //        main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        //main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         this.frame.setContentPane(main);
 
         JPanel header = new JPanel();
@@ -83,5 +84,9 @@ public class SimWindow {
     public void setTheme(Theme theme) {
         this.theme = theme;
         this.repopulate();
+    }
+
+    public void update() {
+        this.world.update();
     }
 }

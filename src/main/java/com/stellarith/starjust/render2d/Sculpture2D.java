@@ -1,9 +1,8 @@
-package com.stellarith.render2d;
+package com.stellarith.starjust.render2d;
 
 import com.stellarith.collections.Vec;
 import com.stellarith.math.Vector2;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 public class Sculpture2D<R> {
     private final Vec<Instance> instances;

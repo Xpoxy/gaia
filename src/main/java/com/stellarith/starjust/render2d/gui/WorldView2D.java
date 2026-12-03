@@ -1,8 +1,7 @@
-package com.stellarith.render2d.gui;
+package com.stellarith.starjust.render2d.gui;
 
 import com.stellarith.math.Vector2;
-import com.stellarith.render2d.World2D;
-import java.awt.Color;
+import com.stellarith.starjust.render2d.World2D;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -29,5 +28,6 @@ public class WorldView2D extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         this.redraw(g2);
         g2.dispose();
+        this.repaint();
     }
 }

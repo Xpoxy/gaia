@@ -1,4 +1,4 @@
-package com.stellarith.render2d;
+package com.stellarith.starjust.render2d;
 
 import com.stellarith.math.Vector2;
 
@@ -37,8 +37,8 @@ public class Camera2D {
     ) {
         return worldPosition
             .mul(this.zoom)
-            .translate(this.position)
-            .translate(halfScreenSize);
+            .add(this.position)
+            .add(halfScreenSize);
     }
 
     public Vector2 toScreenScale(
