@@ -3,11 +3,39 @@ package com.stellarith.gaia.sim.earthquake;
 import com.stellarith.math.Vector2;
 
 public class Earthquake {
-    public Scenario scenario;
-    public Vector2 point; // point in space
-    public Vector2 gridPosition;
+    private final Vector2 point; // point in space
+    private final Vector2 gridPosition;
+    private final double magnitude;
+    private final int earthquakeId;
 
-    public int getEarthquakeId(int gridSize, int magnitudeCount, ) {
+    public Earthquake(Vector2 gridPosition, Scenario scenario, int magnitudeIndex) {
+        this.gridPosition = gridPosition;
+        this.point = new Vector2(calculateLatitude(scenario, gridPosition), calculateLongitude(scenario, gridPosition));
+        this.magnitude = scenario.getMagnitudes()[magnitudeIndex];
+        this.earthquakeId = (int) ((this.gridPosition.x * scenario.getGridSize() + this.gridPosition.y) * scenario.getMagnitudes().length + 1);
+    }
 
+    public static double calculateLatitude(Scenario scenario, Vector2 gridPosition) {
+        return scenario.minLatitude + (scenario.maxLatitude - scenario.minLatitude) * gridPosition.x / (scenario.getGridSize() - 1);
+    }
+
+    public static double calculateLongitude(Scenario scenario, Vector2 gridPosition) {
+        return scenario.minLongitude + (scenario.maxLongitude - scenario.minLongitude) * gridPosition.y / (scenario.getGridSize() - 1);
+    }
+
+    public Vector2 getPoint() {
+        return this.point;
+    }
+
+    public Vector2 getGridPosition() {
+        return this.gridPosition;
+    }
+
+    public double getMagnitude() {
+        return this.magnitude;
+    }
+
+    public int getEarthquakeId() {
+        return this.earthquakeId;
     }
 }
