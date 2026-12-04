@@ -1,33 +1,43 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.gaia.sim.earthquake.Earthquake;
-import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.NotNull;
 
-public record Road(
-    @NotNull
-    String id,
-    @NotNull
-    Node start,
-    @NotNull
-    Node end,
-    double length,
-    double durability
-)
-{
+public final class Road extends Place {
+    private final @NotNull Node start;
+    private final @NotNull Node end;
+    private final double length;
+    private final double durability;
+
+    public Road(
+        @NotNull String id,
+        @NotNull Node start,
+        @NotNull Node end,
+        double length,
+        double durability
+    ) {
+        super(id);
+        this.start = start;
+        this.end = end;
+        this.length = length;
+        this.durability = durability;
+    }
+
     public Vector2 getMidpoint() {
-        return this.start.point.add(this.end.point).mul(0.5);
+        return this.start.getPosition().add(this.end.getPosition()).mul(0.5);
+    }
+
+    @Override
+    public Vector2 getPosition() {
+        return this.getMidpoint();
     }
 
     /// Whether this road would get destroyed if struct by an earthquake with
     /// `magnitude` on `origin`.
     public boolean wouldGetDestroyed(double magnitude, Vector2 origin) {
-        return EarthquakeMath.calculateImpactIntensity(
-            magnitude,
-            origin,
-            this.getMidpoint()
-        ) >= this.durability();
+        return this.calculateImpactIntensity(magnitude, origin) >=
+               this.getDurability();
     }
 
     /// Whether this road would get destroyed if struct by `earthquake`.
@@ -36,5 +46,21 @@ public record Road(
             earthquake.getMagnitude(),
             earthquake.getPoint()
         );
+    }
+
+    public @NotNull Node getStart() {
+        return this.start;
+    }
+
+    public @NotNull Node getEnd() {
+        return this.end;
+    }
+
+    public double getLength() {
+        return this.length;
+    }
+
+    public double getDurability() {
+        return this.durability;
     }
 }
