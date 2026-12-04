@@ -3,16 +3,19 @@ package com.stellarith.gaia.sim.registry;
 import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
-import com.stellarith.collections.Pair;
 import com.stellarith.gaia.Constants;
-import com.stellarith.gaia.sim.types.*;
+import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.EvacuationZone;
+import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.hash.Hashers;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
-
+import com.stellarith.range.NonNegative;
+import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.io.IOException;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 
 public class Registrar {
     private static final Logger logger = Logger.getLogger(Registrar.class.getName());
@@ -236,11 +239,21 @@ public class Registrar {
         if (!this.isLocked()) {
             throw new RegistrarNotLockedException();
         }
-        return this.nodeRegistry.toList(
-            pair -> pair
-                .value()
-                .getConnectedRoads(this),
-            _c -> new DoublyLinkedList<>()
+        // TODO: maybe add starts too????????????
+        return this.roadRegistry.toList(
+            pair -> {
+                Road r = pair.value();
+                List<Road> all = (List<Road>) r
+                    .getEnd()
+                    .getConnectedRoads(this)
+                    .clone();
+                all.insert(NonNegative.of(0), r);
+                return all;
+            }, _c -> new DoublyLinkedList<List<Road>>()
         );
+    }
+
+    public HashMap<String, Road> getRoadRegistry() {
+        return this.roadRegistry;
     }
 }

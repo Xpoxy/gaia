@@ -39,6 +39,6 @@ public abstract class Place {
 
     @Override
     public String toString() {
-        return this.id;
+        return "Place{" + this.id + '}';
     }
 }

@@ -4,7 +4,6 @@ import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.List;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
-import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +34,7 @@ public class Node extends Place {
         this.connectedRoads.push(road);
     }
 
-    @Nullable
+    /// forbidden method
     public List<Road> getConnectedRoads(Registrar registrar) {
         if (!registrar.isLocked()) {
             return null;
