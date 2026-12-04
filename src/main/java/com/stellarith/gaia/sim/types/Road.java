@@ -4,7 +4,7 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.NotNull;
 
-public final class Road extends Place {
+public class Road extends Place {
     private final @NotNull Node start;
     private final @NotNull Node end;
     private final double length;

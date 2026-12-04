@@ -30,8 +30,12 @@ public class EvacuationZone extends NamedPlace {
         this.population = Math.min(this.getCapacity(), population);
     }
 
-    public void addPopulation(int delta) {
+    public void addPopulation(int delta) throws IllegalArgumentException {
         this.setPopulation(this.getPopulation() + delta);
+    }
+
+    public void addPopulationClamped(int delta) {
+        this.setPopulationClamped(this.getPopulation() + delta);
     }
 
     public int getCapacity() {
