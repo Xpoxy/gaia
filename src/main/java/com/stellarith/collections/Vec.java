@@ -189,9 +189,10 @@ public class Vec<T> extends ExpandingList<T> {
         if (this.needExpand(manyValue)) {
             this.expand(manyValue);
         }
-        int i = this.length();
-        for (T t : stream) {
-            this.contents[i] = t;
+        int i = 0;
+        int len = this.length();
+        for (T ele : stream) {
+            this.contents[i + len] = ele;
             i++;
             if (i >= manyValue) {
                 break;
