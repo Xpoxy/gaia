@@ -4,6 +4,7 @@ public record Hashers() {
     public static final Hasher<Integer> INTEGER;
     public static final Hasher<String> STRING_CASE_INSENSITIVE;
     public static final Hasher<String> STRING;
+
     private static final int CASE_SENSITIVE_PRIME;
     private static final int CASE_INSENSITIVE_PRIME;
     private static final int MAX_HASH;
