@@ -1,0 +1,133 @@
+package com.stellarith.collections;
+
+import com.stellarith.range.NonNegative;
+import com.stellarith.range.Positive;
+import java.util.Iterator;
+import java.util.Optional;
+import java.util.function.Predicate;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public abstract class List<T> extends Collection<NonNegative<Integer>, T>
+    implements Iterable<T>, Filterable<Integer, T>, EndianFilterable<Integer, T>
+{
+    @Override
+    public abstract T get(NonNegative<Integer> index)
+        throws IndexOutOfBoundsException;
+
+    @Nullable
+    public T tryGet(NonNegative<Integer> index) {
+        try {
+            return this.get(index);
+        } catch (Exception _ignored) {
+            return null;
+        }
+    }
+
+    public abstract void set(NonNegative<Integer> index, T value)
+        throws IndexOutOfBoundsException;
+
+    public boolean trySet(NonNegative<Integer> index, T value) {
+        try {
+            this.set(index, value);
+        } catch (Exception _ignored) {
+            return false;
+        }
+        return true;
+    }
+
+    /// Adds the `value` to the back of this list.
+    public abstract void push(T value) throws OutOfMemoryError;
+
+    /// Adds `many` elements from `values` to the back of this list.
+    public void push(T[] values, Positive<Integer> many) {
+        int i = 0;
+        int manyValue = many.getValue();
+        for (T value : values) {
+            this.push(value);
+            i++;
+            if (i >= manyValue) {
+                return;
+            }
+        }
+    }
+
+    /// Adds all elements of `values` to the back of this list.
+    public void push(T[] values) throws OutOfMemoryError {
+        this.push(values, Positive.of(values.length));
+    }
+
+    /// Adds `many` elements from `stream` to the back of this list.
+    public <I extends Iterable<T>> void push(I stream, Positive<Integer> many)
+        throws OutOfMemoryError {
+        int i = 0;
+        int manyValue = many.getValue();
+        for (T ele : stream) {
+            this.push(ele);
+            i++;
+            if (i >= manyValue) {
+                return;
+            }
+        }
+    }
+
+    ///  Adds all elements of `list` to the back of this list.
+    public void push(List<T> list) throws OutOfMemoryError {
+        this.push(list, Positive.of(list.length()));
+    }
+
+    @Override
+    public abstract @NotNull Iterator<T> iterator();
+
+    @Override
+    public Optional<Integer> find(Predicate<T> filter) {
+        int i = 0;
+        for (T e : this) {
+            if (filter.test(e)) {
+                return Optional.of(i);
+            }
+            i++;
+        }
+        return Optional.empty();
+    }
+
+    @Nullable
+    public T findValue(Predicate<T> filter) {
+        return this
+            .find(filter)
+            .map(i -> this.get(NonNegative.of(i)))
+            .orElse(null);
+    }
+
+    public abstract Optional<Integer> findLast(Predicate<T> filter);
+
+    public Object[] toArray() {
+        Object[] arr = new Object[this.length()];
+        int i = 0;
+        for (T pair : this) {
+            arr[i] = pair;
+            i++;
+        }
+        return arr;
+    }
+
+    @Nullable
+    public T findLastValue(Predicate<T> filter) {
+        return this
+            .findLast(filter)
+            .map(i -> this.get(NonNegative.of(i)))
+            .orElse(null);
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder builder = new StringBuilder("[ ");
+        for (T t : this) {
+            builder.append(t);
+            builder.append(", ");
+        }
+        builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
+        builder.append(" ]");
+        return builder.toString();
+    }
+}

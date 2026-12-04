@@ -1,12 +1,15 @@
 package com.stellarith.collections;
 
 import com.stellarith.range.NonNegative;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class DoublyLinkedList<T> {
+public class DoublyLinkedList<T> extends List<T> {
     private int length;
     private Node<T> head;
     private Node<T> tail;
@@ -21,6 +24,7 @@ public class DoublyLinkedList<T> {
         this(0, null, null);
     }
 
+    @Override
     public int length() {
         return this.length;
     }
@@ -96,7 +100,8 @@ public class DoublyLinkedList<T> {
         return node.getValue();
     }
 
-    public void pushBack(T value) {
+    @Override
+    public void push(T value) {
         Node<T> oldTail = this.tail;
         Node<T> node = new Node<>(value);
         node.prev = oldTail;
@@ -110,8 +115,9 @@ public class DoublyLinkedList<T> {
         this.tail = node;
     }
 
+    /// Remove the node value from the back and return it.
     @Nullable
-    private Node<T> popBackNode() {
+    private Node<T> popNode() {
         Node<T> tail = this.tail;
         if (tail == null) {
             return null;
@@ -126,18 +132,25 @@ public class DoublyLinkedList<T> {
         return tail;
     }
 
+    /// Remove the node value from the back and return its value.
     @Nullable
-    public T popBack() {
-        Node<T> node = this.popBackNode();
+    public T pop() {
+        Node<T> node = this.popNode();
         if (node == null) {
             return null;
         }
         return node.getValue();
     }
 
-    private Node<T> getNodeUnchecked(int index) {
+    protected Node<T> getNodeRaw(int index) {
         Node<T> cur;
+        if (index == 0) {
+            return this.frontNode();
+        }
         int len = this.length();
+        if (index == len - 1) {
+            return this.backNode();
+        }
         if (this.isCloserToHead(index)) {
             cur = this.head.skipUnchecked(index - 1);
         } else {
@@ -186,24 +199,25 @@ public class DoublyLinkedList<T> {
 
     public Node<T> getNode(NonNegative<Integer> index)
         throws IndexOutOfBoundsException {
-        int indexValue = index.getValue();
-
-        Node<T> boundsGuard = this.boundsGuard(
-            indexValue,
-            this::frontNode,
-            this::backNode
-        );
-        if (boundsGuard != null) {
-            return boundsGuard;
+        int at = index.getValue();
+        if (at >= this.length()) {
+            throw new IndexOutOfBoundsException();
         }
-
-        return this.getNodeUnchecked(index.getValue());
+        return this.getNodeRaw(at);
     }
 
-    public T get(NonNegative<Integer> index) {
+    @Override
+    public T get(NonNegative<Integer> index) throws IndexOutOfBoundsException {
         return this.getNode(index).getValue();
     }
 
+    @Override
+    public void set(NonNegative<Integer> index, T value)
+        throws IndexOutOfBoundsException {
+        this.getNode(index).value = value;
+    }
+
+    @Override
     public void insert(NonNegative<Integer> index, T value)
         throws IndexOutOfBoundsException {
         int indexValue = index.getValue();
@@ -212,13 +226,13 @@ public class DoublyLinkedList<T> {
             indexValue,
             1,
             () -> this.pushFront(value),
-            () -> this.pushBack(value)
+            () -> this.push(value)
         );
         if (boundsGuard) {
             return;
         }
 
-        Node<T> cur = this.getNodeUnchecked(indexValue);
+        Node<T> cur = this.getNodeRaw(indexValue);
         Node<T> inserted = new Node<>(value, cur, cur.next());
         cur.next.prev = inserted;
         cur.next = inserted;
@@ -236,13 +250,13 @@ public class DoublyLinkedList<T> {
         Node<T> boundsGuard = this.boundsGuard(
             indexValue,
             this::popFrontNode,
-            this::popBackNode
+            this::popNode
         );
         if (boundsGuard != null) {
             return boundsGuard;
         }
 
-        Node<T> cur = this.getNodeUnchecked(indexValue + 1);
+        Node<T> cur = this.getNodeRaw(indexValue + 1);
         cur.prev.next = cur.next();
         cur.next.prev = cur.prev();
         //cur.unlinkSelf();
@@ -250,8 +264,32 @@ public class DoublyLinkedList<T> {
         return cur;
     }
 
+    @Override
     public T remove(NonNegative<Integer> index) {
         return this.removeNode(index).getValue();
+    }
+
+    @Override
+    public @NotNull Iterator<T> iterator() {
+        Node<T> start = this.head;
+        return new Iterator<>() {
+            private Node<T> cursor = start;
+
+            @Override
+            public boolean hasNext() {
+                return cursor != null;
+            }
+
+            @Override
+            public T next() {
+                if (cursor == null) {
+                    throw new NoSuchElementException();
+                }
+                T value = cursor.getValue();
+                cursor = cursor.next();
+                return value;
+            }
+        };
     }
 
     public DoublyLinkedList<T> splitOff(NonNegative<Integer> index)
@@ -270,7 +308,7 @@ public class DoublyLinkedList<T> {
                 this.length = 0;
                 return other;
             }, () -> {
-                Node<T> otherTail = new Node<>(this.popBack());
+                Node<T> otherTail = new Node<>(this.pop());
                 return new DoublyLinkedList<>(1, otherTail, otherTail);
             }
         );
@@ -278,7 +316,7 @@ public class DoublyLinkedList<T> {
             return boundsGuard;
         }
 
-        Node<T> cur = this.getNodeUnchecked(indexValue);
+        Node<T> cur = this.getNodeRaw(indexValue);
         Node<T> otherHead;
         if (this.isCloserToHead(indexValue)) {
             otherHead = cur.next;
@@ -299,25 +337,14 @@ public class DoublyLinkedList<T> {
         return other;
     }
 
+    @Override
     public void clear() {
         this.length = 0;
         this.head = null;
         this.tail = null;
     }
 
-    public Optional<Integer> findFirst(Predicate<T> filter) {
-        Node<T> cur = this.head;
-        int i = 0;
-        while (cur != null) {
-            if (filter.test(cur.getValue())) {
-                return Optional.of(i);
-            }
-            cur = cur.next();
-            i++;
-        }
-        return Optional.empty();
-    }
-
+    @Override
     public Optional<Integer> findLast(Predicate<T> filter) {
         Node<T> cur = this.tail;
         int i = this.length() - 1;
@@ -331,30 +358,8 @@ public class DoublyLinkedList<T> {
         return Optional.empty();
     }
 
-    public boolean contains(T value) {
-        return this.findFirst((v) -> v == value).isPresent();
-    }
-
-    public boolean containsEndian(T value) {
-        return this.findLast((v) -> v == value).isPresent();
-    }
-
-    @Override
-    public String toString() {
-        StringBuilder builder = new StringBuilder("[ ");
-        Node<T> cur = this.head;
-        while (cur != null) {
-            builder.append(cur.getValue());
-            builder.append(", ");
-            cur = cur.next();
-        }
-        builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
-        builder.append(" ]");
-        return builder.toString();
-    }
-
     public static class Node<T> {
-        private final T value;
+        private T value;
 
         private Node<T> prev;
         private Node<T> next;
@@ -375,6 +380,10 @@ public class DoublyLinkedList<T> {
 
         public T getValue() {
             return this.value;
+        }
+
+        public void setValue(T value) {
+            this.value = value;
         }
 
         @Nullable
@@ -428,6 +437,17 @@ public class DoublyLinkedList<T> {
                 cur = cur.prev;
             }
             return cur;
+        }
+
+        @Override
+        public String toString() {
+            return "Node{value=" +
+                   value +
+                   ", prev=" +
+                   (prev == null ? null : prev.hashCode()) +
+                   ", next=" +
+                   (next == null ? null : next.hashCode()) +
+                   '}';
         }
     }
 }
