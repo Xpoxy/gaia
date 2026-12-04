@@ -10,7 +10,12 @@ public class Scenario {
     public double minLongitude;
     public double maxLongitude;
 
-    public Scenario(String scenarioName, int gridSize, double[] magnitudes, int reinforcementCount) {
+    public Scenario(
+        String scenarioName,
+        int gridSize,
+        double[] magnitudes,
+        int reinforcementCount
+    ) {
         this.scenarioName = scenarioName;
         this.gridSize = gridSize;
         this.magnitudes = magnitudes;

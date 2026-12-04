@@ -18,6 +18,9 @@ public abstract class Place {
 
     public abstract Vector2 getPosition();
 
+    public void reset() {
+    }
+
     public double calculateImpactIntensity(double magnitude, Vector2 origin) {
         return EarthquakeMath.calculateImpactIntensity(
             magnitude,

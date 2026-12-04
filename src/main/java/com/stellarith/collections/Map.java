@@ -68,14 +68,21 @@ public abstract class Map<K, V> extends Collection<K, V>
         return map;
     }
 
-    public <L extends List<Pair<K, V>>> L toList(
+    public <U, L extends List<U>> L toList(
+        Function<Pair<K, V>, U> mapper,
         Function<Integer, L> constructor
     ) {
         L list = constructor.apply(this.length());
         for (Pair<K, V> pair : this) {
-            list.push(pair);
+            list.push(mapper.apply(pair));
         }
         return list;
+    }
+
+    public <L extends List<Pair<K, V>>> L toList(
+        Function<Integer, L> constructor
+    ) {
+        return this.toList(v -> v, constructor);
     }
 
     @SuppressWarnings("unchecked")

@@ -1,5 +1,7 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.gaia.sim.registry.Registrar;
+
 public class EvacuationZone extends NamedPlace {
     private final int capacity;
     private int population;
@@ -48,5 +50,10 @@ public class EvacuationZone extends NamedPlace {
 
     public int getRemainingCapacity() {
         return this.getCapacity() - this.getPopulation();
+    }
+
+    @Override
+    public void reset() {
+        this.population = 0;
     }
 }

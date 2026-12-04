@@ -1,6 +1,7 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.NotNull;
 
@@ -9,6 +10,7 @@ public class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
+
     private boolean isDestroyed;
 
     public Road(
@@ -65,6 +67,11 @@ public class Road extends Place {
         if (this.wouldGetDestroyed(magnitude, origin)) {
             this.destroy();
         }
+    }
+
+    @Override
+    public void reset() {
+        this.isDestroyed = false;
     }
 
     public void strike(Earthquake earthquake) {
