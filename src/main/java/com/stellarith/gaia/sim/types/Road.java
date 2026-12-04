@@ -44,7 +44,7 @@ public final class Road extends Place {
     public boolean wouldGetDestroyed(Earthquake earthquake) {
         return this.wouldGetDestroyed(
             earthquake.getMagnitude(),
-            earthquake.getPoint()
+            earthquake.getPosition()
         );
     }
 
