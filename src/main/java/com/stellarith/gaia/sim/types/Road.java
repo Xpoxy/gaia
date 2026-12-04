@@ -9,6 +9,7 @@ public final class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
+    private boolean isDestroyed;
 
     public Road(
         @NotNull String id,
@@ -22,6 +23,11 @@ public final class Road extends Place {
         this.end = end;
         this.length = length;
         this.durability = durability;
+        this.isDestroyed = false;
+    }
+
+    public boolean isDestroyed() {
+        return this.isDestroyed;
     }
 
     public Vector2 getMidpoint() {
@@ -46,6 +52,23 @@ public final class Road extends Place {
             earthquake.getMagnitude(),
             earthquake.getPosition()
         );
+    }
+
+    public void destroy() {
+        this.isDestroyed = true;
+    }
+
+    public void strike(double magnitude, Vector2 origin) {
+        if (this.isDestroyed) {
+            return;
+        }
+        if (this.wouldGetDestroyed(magnitude, origin)) {
+            this.destroy();
+        }
+    }
+
+    public void strike(Earthquake earthquake) {
+        this.strike(earthquake.getMagnitude(), earthquake.getPosition());
     }
 
     public @NotNull Node getStart() {

@@ -2,13 +2,47 @@ package com.stellarith.gaia.sim.types;
 
 public class EvacuationZone extends NamedPlace {
     private final int capacity;
+    private int population;
 
     public EvacuationZone(String id, String name, int capacity, Node node) {
         super(id, name, node);
         this.capacity = capacity;
+        this.population = 0;
+    }
+
+    public int getPopulation() {
+        return this.population;
+    }
+
+    // TODO: Bir depremde bir alana yerleştirilen toplam nüfus kapasitesinin en
+    // az yüzde 90'ı ise (yerleşen × 10 ≥ kapasite × 9) alan o depremde
+    // dolmuş sayılır. Her depremin ataması, tüm alanların kapasiteleri
+    // başlangıç değerlerine döndürülerek yapılır
+
+    public void setPopulation(int population) throws IllegalArgumentException {
+        if (population > this.getCapacity()) {
+            throw new IllegalArgumentException();
+        }
+        this.population = population;
+    }
+
+    public void setPopulationClamped(int population) {
+        this.population = Math.min(this.getCapacity(), population);
+    }
+
+    public void addPopulation(int delta) {
+        this.setPopulation(this.getPopulation() + delta);
     }
 
     public int getCapacity() {
-        return capacity;
+        return this.capacity;
+    }
+
+    public boolean isFull() {
+        return this.getCapacity() <= this.getPopulation();
+    }
+
+    public int getRemainingCapacity() {
+        return this.getCapacity() - this.getPopulation();
     }
 }

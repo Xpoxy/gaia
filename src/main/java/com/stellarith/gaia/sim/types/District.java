@@ -33,15 +33,10 @@ public final class District extends NamedPlace {
     public double getEvacuatedPopulationPercentage(
         Earthquake earthquake
     ) {
-        double intensity = this.calculateImpactIntensity(earthquake);
-        if (intensity >= 6.0) {
-            return 1.0;
-        } else if (intensity >= 5.0) {
-            return 0.6;
-        } else if (intensity >= 4.0) {
-            return 3.0;
-        }
-        return 0.0;
+        return this.getEvacuatedPopulationPercentage(
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
+        );
     }
 
     public int getEvacuatedPopulation(double magnitude, Vector2 origin) {
