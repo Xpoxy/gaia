@@ -219,7 +219,10 @@ public class Registrar {
         return this.isLocked;
     }
 
-    public void register() {
+    public void register() throws RegistrarAlreadyLockedException {
+        if (this.isLocked()) {
+            throw new RegistrarAlreadyLockedException();
+        }
         this.registerNodes();
         this.registerDistricts();
         this.registerEvacuationZones();
@@ -228,7 +231,7 @@ public class Registrar {
         this.lock();
     }
 
-    public DoublyLinkedList<List<Road>> buildCityGraph()
+    public DoublyLinkedList<List<Road>> buildRoadGraph()
         throws RegistrarNotLockedException {
         if (!this.isLocked()) {
             throw new RegistrarNotLockedException();
@@ -237,7 +240,7 @@ public class Registrar {
             pair -> pair
                 .value()
                 .getConnectedRoads(this),
-            _c -> new DoublyLinkedList<List<Road>>()
+            _c -> new DoublyLinkedList<>()
         );
     }
 }
