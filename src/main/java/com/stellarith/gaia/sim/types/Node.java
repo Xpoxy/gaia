@@ -1,4 +1,4 @@
-package com.stellarith.gaia.sim;
+package com.stellarith.gaia.sim.types;
 
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
