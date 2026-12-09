@@ -1,17 +1,13 @@
 package com.stellarith.gaia.sim.earthquake;
 
-import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.Constants;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Iterator;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Scenario {
