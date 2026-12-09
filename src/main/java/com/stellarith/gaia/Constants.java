@@ -16,4 +16,5 @@ public record Constants() {
     public static final Path DISTRICTS_PATH = Path.of("senaryo", "mahalleler.csv").toAbsolutePath();
     public static final Path EVACUATION_ZONES_PATH = Path.of("senaryo", "toplanma_alanlari.csv").toAbsolutePath();
     public static final Path ROADS_PATH = Path.of("senaryo", "yollar.csv").toAbsolutePath();
+    public static final Path SCENARIO_PATH = Path.of("senaryo", "senaryo.txt").toAbsolutePath();
 }

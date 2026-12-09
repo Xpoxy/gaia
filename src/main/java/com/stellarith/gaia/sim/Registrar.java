@@ -1,0 +1,156 @@
+package com.stellarith.gaia.sim;
+
+import com.stellarith.collections.HashMap;
+import com.stellarith.gaia.Constants;
+import com.stellarith.gaia.sim.types.*;
+import com.stellarith.hash.Hashers;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.io.IOException;
+
+public class Registrar {
+    private static final Logger logger = Logger.getLogger(Registrar.class.getName());
+
+    private final HashMap<String, Node> nodeRegistry = new HashMap<>(Hashers.STRING);
+    private final HashMap<String, District> districtRegistry = new HashMap<>(Hashers.STRING);
+    private final HashMap<String, EvacuationZone> evacuationZoneRegistry = new HashMap<>(Hashers.STRING);
+    private final HashMap<String, Storage> storageRegistry = new HashMap<>(Hashers.STRING);
+    private final HashMap<String, Road> roadRegistry = new HashMap<>(Hashers.STRING);
+
+    public void registerNodes() {
+        try {
+            CSVParser parser = CSVParser.parse(Constants.NODES_PATH, Constants.CHARSET, Constants.CSV_FORMAT);
+            for (CSVRecord record : parser.getRecords()) {
+                String id = record.get(0);
+                double latitude = Double.parseDouble(record.get(1));
+                double longitude = Double.parseDouble(record.get(2));
+
+                Node node = new Node(id, latitude, longitude);
+
+                nodeRegistry.insert(id, node);
+            }
+        } catch (IOException exception) {
+            logger.log(Level.SEVERE, "Failed to load NODES from CSV file: " + Constants.NODES_PATH, exception);
+        }
+    }
+
+    public void registerDistricts() {
+        try {
+            CSVParser parser = CSVParser.parse(Constants.DISTRICTS_PATH, Constants.CHARSET, Constants.CSV_FORMAT);
+            for (CSVRecord record : parser.getRecords()) {
+                String id = record.get(0);
+                String name = record.get(1);
+                int population = Integer.parseInt(record.get(2));
+                String nodeId = record.get(3);
+
+                Node node = nodeRegistry.get(nodeId);
+                District district = new District(id, name, population, node);
+
+                districtRegistry.insert(id, district);
+            }
+        } catch (IOException exception) {
+            logger.log(Level.SEVERE, "Failed to load DISTRICTS from CSV file: " + Constants.NODES_PATH, exception);
+        }
+    }
+
+    public void registerEvacuationZones() {
+        try {
+            CSVParser parser = CSVParser.parse(Constants.EVACUATION_ZONES_PATH, Constants.CHARSET, Constants.CSV_FORMAT);
+            for (CSVRecord record : parser.getRecords()) {
+                String id = record.get(0);
+                String name = record.get(1);
+                int capacity = Integer.parseInt(record.get(2));
+                String nodeId = record.get(3);
+
+                Node node = nodeRegistry.get(nodeId);
+                EvacuationZone evacuationZone = new EvacuationZone(id, name, capacity, node);
+
+                evacuationZoneRegistry.insert(id, evacuationZone);
+            }
+        } catch (IOException exception) {
+            logger.log(Level.SEVERE, "Failed to load EVACUATION ZONES from CSV file: " + Constants.NODES_PATH, exception);
+        }
+    }
+
+    public void registerStorages() {
+        try {
+            CSVParser parser = CSVParser.parse(Constants.STORAGES_PATH, Constants.CHARSET, Constants.CSV_FORMAT);
+            for (CSVRecord record : parser.getRecords()) {
+                String id = record.get(0);
+                String name = record.get(1);
+                String nodeId = record.get(2);
+
+                Node node = nodeRegistry.get(nodeId);
+                Storage storage = new Storage(id, name, node);
+
+                storageRegistry.insert(id, storage);
+            }
+        } catch (IOException exception) {
+            logger.log(Level.SEVERE, "Failed to load  from CSV file: " + Constants.NODES_PATH, exception);
+        }
+    }
+
+    public void registerRoads() {
+        try {
+            CSVParser parser = CSVParser.parse(Constants.ROADS_PATH, Constants.CHARSET, Constants.CSV_FORMAT);
+            for (CSVRecord record : parser.getRecords()) {
+                String id = record.get(0);
+                String startNodeId = record.get(1);
+                String endNodeId = record.get(2);
+                double length = Double.parseDouble(record.get(3));
+                double durability = Double.parseDouble(record.get(4));
+
+                Node startNode = nodeRegistry.get(startNodeId);
+                Node endNode = nodeRegistry.get(endNodeId);
+
+                roadRegistry.insert(id, new Road(id, startNode, endNode, length, durability));
+            }
+        } catch (IOException exception) {
+            logger.log(Level.SEVERE, "Failed to load NODES from CSV file: " + Constants.NODES_PATH, exception);
+        }
+    }
+
+    public HashMap<String, Node> getNodeRegistry() {
+        return nodeRegistry;
+    }
+
+    public HashMap<String, District> getDistrictRegistry() {
+        return districtRegistry;
+    }
+
+    public HashMap<String, EvacuationZone> getEvacuationZoneRegistry() {
+        return evacuationZoneRegistry;
+    }
+
+    public HashMap<String, Storage> getStorageRegistry() {
+        return storageRegistry;
+    }
+
+    public Node getNode(String id) {
+        return nodeRegistry.get(id);
+    }
+
+    public District getDistrict(String id) {
+        return districtRegistry.get(id);
+    }
+
+    public EvacuationZone getEvacuationZone(String id) {
+        return evacuationZoneRegistry.get(id);
+    }
+
+    public Storage getStorage(String id) {
+        return storageRegistry.get(id);
+    }
+
+    public void register() {
+        registerNodes();
+        registerDistricts();
+        registerEvacuationZones();
+        registerStorages();
+        registerRoads();
+    }
+}
+
