@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 
 public class Node extends Place {
     private final Vector2 position;
-    private final List<Road> connectedRoads;
+    private List<Road> connectedRoads;
     private List<Road> initialConnectedRoads;
 
     public Node(
@@ -55,6 +55,11 @@ public class Node extends Place {
     @Override
     public Vector2 getPosition() {
         return this.position;
+    }
+
+    @Override
+    public void reset() {
+        this.connectedRoads = (List<Road>) this.initialConnectedRoads.clone();
     }
 
     public void buildRoad(Road road) {
