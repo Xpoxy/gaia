@@ -1,14 +1,16 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.collections.Graph;
 import com.stellarith.collections.Iterators;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Vec;
-import com.stellarith.gaia.sim.registry.Registrar;
+import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 import java.util.Iterator;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class Node extends Place {
@@ -33,6 +35,21 @@ public class Node extends Place {
 
     public Node(String id, double latitude, double longitude) {
         this(id, new Vector2(latitude, longitude));
+    }
+
+    public static Visitor<Node> visitor() {
+        Visitor<Place> v = Place.baseVisitor();
+        return new Visitor<>() {
+            @Override
+            public void visit(Node o) {
+                v.visit(o);
+            }
+
+            @Override
+            public boolean hasVisited(Node o) {
+                return v.hasVisited(o);
+            }
+        };
     }
 
     @Override
@@ -92,5 +109,13 @@ public class Node extends Place {
 
     public Iterator<Node> getConnectedNodes() {
         return Iterators.map(this.getConnectedRoads(), Road::getEnd);
+    }
+
+    public void walkBfs(Predicate<Node> earlyExit) {
+        Graph.of(this, Node::getConnectedNodes).bfs(earlyExit, visitor());
+    }
+
+    public void walkDfs(Predicate<Node> earlyExit) {
+        Graph.of(this, Node::getConnectedNodes).dfs(earlyExit, visitor());
     }
 }
