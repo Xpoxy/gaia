@@ -169,8 +169,8 @@ public class Registrar {
                     durability
                 );
 
-                startNode.buildRoad(road);
-                endNode.buildRoad(road);
+                startNode.buildOutboundRoad(road);
+                endNode.buildInboundRoad(road);
 
                 roadRegistry.insert(id, road);
             }
@@ -207,6 +207,10 @@ public class Registrar {
         return this.storageRegistry.iterator();
     }
 
+    public Iterator<Pair<String, Road>> getRoads() {
+        return this.roadRegistry.iterator();
+    }
+
     public Node getNode(String id) {
         return nodeRegistry.get(id);
     }
@@ -221,6 +225,10 @@ public class Registrar {
 
     public Storage getStorage(String id) {
         return storageRegistry.get(id);
+    }
+
+    public Road getRoad(String id) {
+        return roadRegistry.get(id);
     }
 
     private void lock() {
@@ -262,8 +270,4 @@ public class Registrar {
     //            }, _c -> new DoublyLinkedList<>()
     //        );
     //    }
-
-    public Iterator<Pair<String, Road>> getRoads() {
-        return this.roadRegistry.iterator();
-    }
 }

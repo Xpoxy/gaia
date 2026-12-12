@@ -39,6 +39,10 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
     /// Adds the `value` to the back of this list.
     public abstract void push(T value) throws OutOfMemoryError;
 
+    public T pop() {
+        return this.remove(NonNegative.of(this.length() - 1));
+    }
+
     /// Adds `many` elements from `values` to the back of this list.
     public void push(T[] values, Positive<Integer> many) {
         int i = 0;

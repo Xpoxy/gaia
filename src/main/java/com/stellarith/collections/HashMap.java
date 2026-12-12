@@ -41,7 +41,7 @@ public class HashMap<K, V> extends Map<K, V> {
         }
         int lenBefore = has.length();
         buckets[index] = has.insert(hasher, entry);
-        return lenBefore != has.length();
+        return lenBefore != buckets[index].length();
     }
 
     private static <K, V> V pop(
@@ -317,7 +317,7 @@ public class HashMap<K, V> extends Map<K, V> {
                 ) {
                     NonNegative<Integer> in = NonNegative.of(i);
                     var e = this.entries.get(in);
-                    if (e != null && hasher.similar(e.key(), entry.key())) {
+                    if (hasher.similar(e.key(), entry.key())) {
                         this.entries.set(in, entry);
                         return this;
                     }

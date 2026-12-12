@@ -82,10 +82,11 @@ public class Vec<T> extends ExpandingList<T> {
         int len = this.length();
         if (at == len) {
             this.push(value);
-        }
-        if (at > len) {
+            return;
+        } else if (at > len) {
             throw new IndexOutOfBoundsException();
         }
+
         if (this.needExpand()) {
             this.expand();
         }
@@ -94,10 +95,23 @@ public class Vec<T> extends ExpandingList<T> {
     }
 
     @Override
+    public @Nullable T pop() {
+        int len = this.length();
+        if (len < 1) {
+            return null;
+        }
+        this.length--;
+        return this.contents[len - 1];
+    }
+
+    @Override
     public T remove(NonNegative<Integer> index) {
         int at = index.getValue();
-        if (at >= this.length()) {
+        int len = this.length();
+        if (at >= len) {
             throw new IndexOutOfBoundsException();
+        } else if (at == len - 1) {
+            return this.pop();
         }
         T value = this.contents[at];
         this.shift(at, -1);

@@ -1,5 +1,6 @@
 package com.stellarith.gaia.sim;
 
+import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 
@@ -18,5 +19,9 @@ public class Simulation {
 
     public Scenario getScenario() {
         return scenario;
+    }
+
+    public void strike(Earthquake earthquake) {
+        // TODO: strike everything
     }
 }

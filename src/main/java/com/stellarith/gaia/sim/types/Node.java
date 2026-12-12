@@ -12,8 +12,11 @@ import java.util.function.Supplier;
 
 public class Node extends Place {
     private final Vector2 position;
-    private final List<Road> connectedRoads;
-    private List<Road> initialConnectedRoads;
+
+    private final List<Road> outboundRoads;
+    private final List<Road> inboundRoads;
+    private List<Road> initialOutboundRoads;
+    private List<Road> initialInboundRoads;
 
     public Node(
         String id,
@@ -22,8 +25,10 @@ public class Node extends Place {
     ) {
         super(id);
         this.position = position;
-        this.connectedRoads = connectedRoadsConstructor.get();
-        this.initialConnectedRoads = null;
+        this.outboundRoads = connectedRoadsConstructor.get();
+        this.inboundRoads = connectedRoadsConstructor.get();
+        this.initialOutboundRoads = null;
+        this.initialInboundRoads = null;
     }
 
     public Node(String id, Vector2 position) {
@@ -39,30 +44,43 @@ public class Node extends Place {
         return this.position;
     }
 
-    public void buildRoad(Road road) {
-        if (this.initialConnectedRoads != null) {
+    public void buildOutboundRoad(Road road) {
+        if (this.initialOutboundRoads != null) {
             throw new RuntimeException(new RegistrarAlreadyLockedException());
         }
-        this.connectRoad(road);
+        this.connectOutboundRoad(road);
+    }
+
+    public void buildInboundRoad(Road road) {
+        if (this.initialOutboundRoads != null) {
+            throw new RuntimeException(new RegistrarAlreadyLockedException());
+        }
+        this.connectInboundRoad(road);
     }
 
     public void finalizeBuildingRoads() {
-        if (this.initialConnectedRoads != null) {
+        if (this.initialOutboundRoads != null) {
             throw new RuntimeException(new RegistrarAlreadyLockedException());
         }
-        this.initialConnectedRoads = (List<Road>) this.connectedRoads.clone();
+        this.initialOutboundRoads = (List<Road>) this.outboundRoads.clone();
+        this.initialInboundRoads = (List<Road>) this.inboundRoads.clone();
     }
 
-    public void connectRoad(Road road) {
-        this.connectedRoads.push(road);
+    public void connectOutboundRoad(Road road) {
+        this.outboundRoads.push(road);
     }
 
-    public void disconnectRoad(NonNegative<Integer> index) {
-        this.connectedRoads.remove(index);
+    public void connectInboundRoad(Road road) {
+        this.inboundRoads.push(road);
     }
 
-    public boolean hasRoad(Road road) {
-        for (Road connectedRoad : this.connectedRoads) {
+    public boolean isConnectedTo(Road road) {
+        for (Road connectedRoad : this.outboundRoads) {
+            if (connectedRoad.equals(road)) {
+                return true;
+            }
+        }
+        for (Road connectedRoad : this.inboundRoads) {
             if (connectedRoad.equals(road)) {
                 return true;
             }
@@ -72,9 +90,17 @@ public class Node extends Place {
 
     public boolean disconnectRoad(Road road) {
         int i = 0;
-        for (Road connectedRoad : this.connectedRoads) {
+        for (Road connectedRoad : this.outboundRoads) {
             if (connectedRoad.equals(road)) {
-                this.disconnectRoad(NonNegative.of(i));
+                this.outboundRoads.remove(NonNegative.of(i));
+                return true;
+            }
+            i++;
+        }
+        i = 0;
+        for (Road connectedRoad : this.inboundRoads) {
+            if (connectedRoad.equals(road)) {
+                this.inboundRoads.remove(NonNegative.of(i));
                 return true;
             }
             i++;
@@ -82,10 +108,17 @@ public class Node extends Place {
         return false;
     }
 
-    public Iterator<Road> getConnectedRoads() {
-        if (this.initialConnectedRoads == null) {
+    public Iterator<Road> getOutboundRoads() {
+        if (this.initialOutboundRoads == null) {
             throw new RuntimeException(new RegistrarNotLockedException());
         }
-        return this.connectedRoads.iterator();
+        return this.outboundRoads.iterator();
+    }
+
+    public Iterator<Road> getInboundRoads() {
+        if (this.initialInboundRoads == null) {
+            throw new RuntimeException(new RegistrarNotLockedException());
+        }
+        return this.outboundRoads.iterator();
     }
 }

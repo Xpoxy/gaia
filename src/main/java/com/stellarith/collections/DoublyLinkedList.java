@@ -150,6 +150,7 @@ public class DoublyLinkedList<T> extends List<T> {
     }
 
     /// Remove the node value from the back and return its value.
+    @Override
     @Nullable
     public T pop() {
         Node<T> node = this.popNode();
