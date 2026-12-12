@@ -1,5 +1,8 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.collections.Graph;
+import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.NotNull;

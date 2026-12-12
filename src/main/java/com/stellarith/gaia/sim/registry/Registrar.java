@@ -169,8 +169,8 @@ public class Registrar {
                     durability
                 );
 
-                startNode.buildOutboundRoad(road);
-                endNode.buildInboundRoad(road);
+                startNode.buildRoad(road);
+                endNode.buildRoad(road);
 
                 roadRegistry.insert(id, road);
             }

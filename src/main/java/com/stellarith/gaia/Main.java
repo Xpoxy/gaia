@@ -2,12 +2,10 @@ package com.stellarith.gaia;
 
 import com.stellarith.collections.Graph;
 import com.stellarith.collections.HashMap;
-import com.stellarith.collections.Pair;
-import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.registry.Registrar;
+import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
-import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 
@@ -40,46 +38,23 @@ public class Main {
             }
         };
 
-        var rv = new Visitor<Road>() {
+        var nv = new Visitor<Node>() {
             @Override
-            public void visit(Road o) {
+            public void visit(Node o) {
                 v.visit(o);
             }
 
             @Override
-            public boolean hasVisited(Road o) {
+            public boolean hasVisited(Node o) {
                 return v.hasVisited(o);
             }
         };
 
-        var forward = Graph.of(
-            reg.getRoads(),
-            Pair::value,
-            r -> r.getEnd().getOutboundRoads(),
-            Vec::new
-        );
-
-        var backward = Graph.of(
-            reg.getRoads(),
-            Pair::value,
-            r -> r.getStart().getInboundRoads(),
-            Vec::new
-        );
-
-        Graph.bfs(
-            forward.iterator(), r -> {
-                System.out.println(r);
+        Graph.of(reg.getNode("D00001"), Node::getConnectedNodes).bfs(
+            r -> {
+                System.out.println("visited: " + r);
                 return false;
-            }, rv
-        );
-
-        System.out.println();
-
-        Graph.bfs(
-            backward.iterator(), r -> {
-                System.out.println(r);
-                return false;
-            }, rv
+            }, nv
         );
     }
 }

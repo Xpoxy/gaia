@@ -88,7 +88,8 @@ public class HashMap<K, V> extends Map<K, V> {
     public boolean contains(Pair<K, V> pair) {
         return switch (this.getBucket(pair.key())) {
             case null -> false;
-            case Bucket.Single<K, V>(var e) -> e.value().equals(pair.value());
+            case Bucket.Single<K, V>(var e) ->
+                e.key().equals(pair.key()) && e.value().equals(pair.value());
             case Bucket.Many<K, V> m -> m.containsValue(pair.value());
         };
     }
@@ -98,7 +99,7 @@ public class HashMap<K, V> extends Map<K, V> {
     public boolean containsKey(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> false;
-            case Bucket.Single<K, V> _s -> true;
+            case Bucket.Single<K, V> s -> s.entry().key().equals(key);
             case Bucket.Many<K, V> m -> m.containsKey(key);
         };
     }

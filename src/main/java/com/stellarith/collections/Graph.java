@@ -1,133 +1,38 @@
 package com.stellarith.collections;
 
 import java.util.Iterator;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class Graph {
-    public static <S, T, G extends List<Node<T>>> G of(
-        Iterator<S> src,
+    public static <S, T> Node<T> of(
+        S src,
         Function<? super S, ? extends T> valueOf,
-        Function<? super T, ? extends Iterator<? extends T>> adjFactory,
-        Supplier<G> constructor
+        Function<? super T, ? extends Iterator<? extends T>> adjFactory
     ) {
-        G graph = constructor.get();
-        src.forEachRemaining(s -> graph.push(FunctionalNode.of(
-            valueOf.apply(s),
-            adjFactory
-        )));
-        return graph;
+        return FunctionalNode.of(valueOf.apply(src), adjFactory);
     }
 
-    public static <T, G extends List<Node<T>>> G of(
-        Iterator<T> src,
-        Function<? super T, ? extends Iterator<? extends T>> adjFactory,
-        Supplier<G> constructor
+    public static <T> Node<T> of(
+        T src,
+        Function<? super T, ? extends Iterator<? extends T>> adjFactory
     ) {
-        return of(src, Function.identity(), adjFactory, constructor);
+        return of(src, Function.identity(), adjFactory);
     }
 
-    public static <T> void bfsPass(
-        Node<T> node,
-        Predicate<T> earlyExit,
-        Visitor<T> visitor,
-        List<Node<T>> queue
-    ) {
-        T cur = node.self();
-        visitor.visit(cur);
-        if (earlyExit.test(cur)) {
-            queue.clear();
-            return;
+    private static final class FunctionalNode<T> extends Node<T> {
+        private final T value;
+        private final Function<? super T, ? extends Iterator<? extends T>> neighbors;
+
+        private FunctionalNode(
+            T value,
+            Function<? super T, ? extends Iterator<? extends T>> neighbors
+        ) {
+            this.value = value;
+            this.neighbors = neighbors;
         }
-
-        node.adj().forEachRemaining(otherNode -> {
-            T o = otherNode.self();
-            if (!visitor.hasVisited(o)) {
-                queue.push(otherNode);
-            }
-        });
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    public static <T, G extends Iterator<Node<T>>> void bfs(
-        G graph,
-        Predicate<T> earlyExit,
-        Visitor<T> visitor
-    ) {
-        DoublyLinkedList<Node<T>> queue = new DoublyLinkedList<>();
-        Node<T> srcNode = graph.next();
-        queue.push(srcNode);
-
-        while (!queue.isEmpty()) {
-            Node<T> cur = queue.popFront();
-            bfsPass(cur, earlyExit, visitor, queue);
-        }
-    }
-
-    public static <T, L extends List<T>, G extends Iterator<Node<T>>> L bfs(
-        G graph,
-        Predicate<T> filter,
-        Visitor<T> visitor,
-        Supplier<L> constructor
-    ) {
-        L list = constructor.get();
-        bfs(
-            graph, t -> {
-                if (filter.test(t)) {
-                    list.push(t);
-                }
-                return false;
-            }, visitor
-        );
-        return list;
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    public static <T, G extends Iterator<Node<T>>> void dfs(
-        G graph,
-        Predicate<T> earlyExit,
-        Visitor<T> visitor
-    ) {
-        List<Node<T>> queue = new Vec<>();
-        Node<T> srcNode = graph.next();
-        queue.push(srcNode);
-
-        while (!queue.isEmpty()) {
-            Node<T> cur = queue.pop();
-            bfsPass(cur, earlyExit, visitor, queue);
-        }
-    }
-
-    public static <T, L extends List<T>, G extends Iterator<Node<T>>> L dfs(
-        G graph,
-        Predicate<T> filter,
-        Visitor<T> visitor,
-        Supplier<L> constructor
-    ) {
-        L list = constructor.get();
-        dfs(
-            graph, t -> {
-                if (filter.test(t)) {
-                    list.push(t);
-                }
-                return false;
-            }, visitor
-        );
-        return list;
-    }
-
-    public interface Node<T> {
-        T self();
-
-        Iterator<Node<T>> adj();
-    }
-
-    private record FunctionalNode<T>(
-        T value,
-        Function<? super T, ? extends Iterator<? extends T>> neighbors
-    ) implements Node<T>
-    {
 
         private static <T> Node<T> of(
             T value,
@@ -155,6 +60,114 @@ public class Graph {
                     return new FunctionalNode<>(it.next(), neighbors);
                 }
             };
+        }
+
+        public T value() {
+            return value;
+        }
+
+        public Function<? super T, ? extends Iterator<? extends T>> neighbors() {
+            return neighbors;
+        }
+    }
+
+    public static abstract class Node<T> {
+        public abstract T self();
+
+        public abstract Iterator<Node<T>> adj();
+
+        public void searchPass(
+            Predicate<T> earlyExit,
+            Visitor<T> visitor,
+            List<Node<T>> checkNext
+        ) {
+            T cur = this.self();
+            visitor.visit(cur);
+            if (earlyExit.test(cur)) {
+                checkNext.clear();
+                return;
+            }
+
+            this.adj().forEachRemaining(otherNode -> {
+                T o = otherNode.self();
+                if (!visitor.hasVisited(o)) {
+                    checkNext.push(otherNode);
+                }
+            });
+        }
+
+        @SuppressWarnings("ConstantConditions")
+        public void bfs(Predicate<T> earlyExit, Visitor<T> visitor) {
+            DoublyLinkedList<Node<T>> queue = new DoublyLinkedList<>();
+            queue.push(this);
+
+            while (!queue.isEmpty()) {
+                Node<T> cur = queue.popFront();
+                cur.searchPass(earlyExit, visitor, queue);
+            }
+        }
+
+        public <L extends List<T>> L bfs(
+            Predicate<T> filter,
+            Visitor<T> visitor,
+            Supplier<L> constructor
+        ) {
+            L list = constructor.get();
+            this.bfs(
+                t -> {
+                    if (filter.test(t)) {
+                        list.push(t);
+                    }
+                    return false;
+                }, visitor
+            );
+            return list;
+        }
+
+        public void bfs(Consumer<T> each, Visitor<T> visitor) {
+            this.bfs(
+                t -> {
+                    each.accept(t);
+                    return false;
+                }, visitor
+            );
+        }
+
+        @SuppressWarnings("ConstantConditions")
+        public void dfs(Predicate<T> earlyExit, Visitor<T> visitor) {
+            List<Node<T>> queue = new Vec<>();
+            queue.push(this);
+
+            while (!queue.isEmpty()) {
+                Node<T> cur = queue.pop();
+                cur.searchPass(earlyExit, visitor, queue);
+            }
+        }
+
+        public <L extends List<T>> L dfs(
+            Predicate<T> filter,
+            Visitor<T> visitor,
+            Supplier<L> constructor
+        ) {
+            L list = constructor.get();
+            this.dfs(
+                t -> {
+                    if (filter.test(t)) {
+                        list.push(t);
+                    }
+                    return false;
+                }, visitor
+            );
+            return list;
+        }
+
+        public void dfs(Consumer<T> each, Visitor<T> visitor) {
+            this.dfs(
+                t -> {
+                    each.accept(t);
+                    return false;
+                }, visitor
+            );
         }
     }
 }
