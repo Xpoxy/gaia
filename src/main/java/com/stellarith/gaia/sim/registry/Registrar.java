@@ -3,6 +3,7 @@ package com.stellarith.gaia.sim.registry;
 import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.gaia.Constants;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.EvacuationZone;
@@ -12,6 +13,7 @@ import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.hash.Hashers;
 import com.stellarith.range.NonNegative;
 import java.io.IOException;
+import java.util.Iterator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.apache.commons.csv.CSVParser;
@@ -167,13 +169,12 @@ public class Registrar {
                     durability
                 );
 
-                startNode.connectRoad(this, road);
-                endNode.connectRoad(this, road);
+                startNode.buildRoad(road);
+                endNode.buildRoad(road);
 
                 roadRegistry.insert(id, road);
             }
-        } catch (IOException |
-                 RegistrarAlreadyLockedException exception) {
+        } catch (IOException exception) {
             logger.log(
                 Level.SEVERE,
                 "Failed to load ROADS from CSV file: " + Constants.ROADS_PATH,
@@ -182,20 +183,28 @@ public class Registrar {
         }
     }
 
-    public HashMap<String, Node> getNodeRegistry() {
-        return nodeRegistry;
+    private void finalizeBuildingRoads() {
+        for (Iterator<Pair<String, Node>> it = this.getNodes();
+             it.hasNext(); ) {
+            Node n = it.next().value();
+            n.finalizeBuildingRoads();
+        }
     }
 
-    public HashMap<String, District> getDistrictRegistry() {
-        return districtRegistry;
+    public Iterator<Pair<String, Node>> getNodes() {
+        return nodeRegistry.iterator();
     }
 
-    public HashMap<String, EvacuationZone> getEvacuationZoneRegistry() {
-        return evacuationZoneRegistry;
+    public Iterator<Pair<String, District>> getDistricts() {
+        return districtRegistry.iterator();
     }
 
-    public HashMap<String, Storage> getStorageRegistry() {
-        return storageRegistry;
+    public Iterator<Pair<String, EvacuationZone>> getEvacuationZones() {
+        return evacuationZoneRegistry.iterator();
+    }
+
+    public Iterator<Pair<String, Storage>> getStorages() {
+        return this.storageRegistry.iterator();
     }
 
     public Node getNode(String id) {
@@ -222,38 +231,39 @@ public class Registrar {
         return this.isLocked;
     }
 
-    public void register() throws RegistrarAlreadyLockedException {
+    public void register() {
         if (this.isLocked()) {
-            throw new RegistrarAlreadyLockedException();
+            throw new RuntimeException(new RegistrarAlreadyLockedException());
         }
         this.registerNodes();
         this.registerDistricts();
         this.registerEvacuationZones();
         this.registerStorages();
         this.registerRoads();
+        this.finalizeBuildingRoads();
+
         this.lock();
     }
 
-    public DoublyLinkedList<List<Road>> buildRoadGraph()
-        throws RegistrarNotLockedException {
-        if (!this.isLocked()) {
-            throw new RegistrarNotLockedException();
-        }
-        // TODO: maybe add starts too????????????
-        return this.roadRegistry.toList(
-            pair -> {
-                Road r = pair.value();
-                List<Road> all = (List<Road>) r
-                    .getEnd()
-                    .getConnectedRoads(this)
-                    .clone();
-                all.insert(NonNegative.of(0), r);
-                return all;
-            }, _c -> new DoublyLinkedList<List<Road>>()
-        );
-    }
+    //    public DoublyLinkedList<List<Road>> buildRoadGraph() {
+    //        if (!this.isLocked()) {
+    //            throw new RuntimeException(new RegistrarNotLockedException());
+    //        }
+    //        // TODO: maybe add starts too????????????
+    //        return this.roadRegistry.toList(
+    //            pair -> {
+    //                Road r = pair.value();
+    //                List<Road> all = (List<Road>) r
+    //                    .getEnd()
+    //                    .getConnectedRoads(this)
+    //                    .clone();
+    //                all.insert(NonNegative.of(0), r);
+    //                return all;
+    //            }, _c -> new DoublyLinkedList<>()
+    //        );
+    //    }
 
-    public HashMap<String, Road> getRoadRegistry() {
-        return this.roadRegistry;
+    public Iterator<Pair<String, Road>> getRoads() {
+        return this.roadRegistry.iterator();
     }
 }

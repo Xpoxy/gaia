@@ -41,4 +41,12 @@ public abstract class Place {
     public String toString() {
         return "Place{" + this.id + '}';
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof Place place) {
+            return this.id.equals(place.id);
+        }
+        return false;
+    }
 }

@@ -1,19 +1,19 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.gaia.sim.registry.Registrar;
+import com.stellarith.range.Defaulted;
 
 public class EvacuationZone extends NamedPlace {
-    private final int capacity;
-    private int population;
+    private final Defaulted<Integer> capacity;
+    private final Defaulted<Integer> population;
 
     public EvacuationZone(String id, String name, int capacity, Node node) {
         super(id, name, node);
-        this.capacity = capacity;
-        this.population = 0;
+        this.capacity = Defaulted.of(capacity);
+        this.population = Defaulted.of(0);
     }
 
     public int getPopulation() {
-        return this.population;
+        return this.population.getValue();
     }
 
     // TODO: Bir depremde bir alana yerleştirilen toplam nüfus kapasitesinin en
@@ -25,11 +25,11 @@ public class EvacuationZone extends NamedPlace {
         if (population > this.getCapacity()) {
             throw new IllegalArgumentException();
         }
-        this.population = population;
+        this.population.setValue(population);
     }
 
     public void setPopulationClamped(int population) {
-        this.population = Math.min(this.getCapacity(), population);
+        this.population.setValue(Math.min(this.getCapacity(), population));
     }
 
     public void addPopulation(int delta) throws IllegalArgumentException {
@@ -40,8 +40,12 @@ public class EvacuationZone extends NamedPlace {
         this.setPopulationClamped(this.getPopulation() + delta);
     }
 
+    public int getInitialCapacity() {
+        return this.capacity.getDefault();
+    }
+
     public int getCapacity() {
-        return this.capacity;
+        return this.capacity.getValue();
     }
 
     public boolean isFull() {
@@ -54,6 +58,7 @@ public class EvacuationZone extends NamedPlace {
 
     @Override
     public void reset() {
-        this.population = 0;
+        this.capacity.revert();
+        this.population.revert();
     }
 }

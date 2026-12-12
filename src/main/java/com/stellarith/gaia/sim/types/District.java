@@ -2,17 +2,30 @@ package com.stellarith.gaia.sim.types;
 
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.Defaulted;
 
-public final class District extends NamedPlace {
-    private final int population;
+public class District extends NamedPlace {
+    private final Defaulted<Integer> population;
 
     public District(String id, String name, int population, Node node) {
         super(id, name, node);
-        this.population = population;
+        this.population = Defaulted.of(population);
+    }
+
+    public int getInitialPopulation() {
+        return this.population.getDefault();
     }
 
     public int getPopulation() {
-        return this.population;
+        return this.population.getValue();
+    }
+
+    public void setPopulation(int population) {
+        this.population.setValue(Math.max(population, 0));
+    }
+
+    public void removePopulation(int population) {
+        this.setPopulation(this.getPopulation() - population);
     }
 
     public double getEvacuatedPopulationPercentage(

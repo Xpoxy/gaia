@@ -14,14 +14,31 @@ public class DoublyLinkedList<T> extends List<T> {
     private Node<T> head;
     private Node<T> tail;
 
+    @Nullable
+    private Node<T> cur;
+    private int curIndex;
+
     private DoublyLinkedList(int length, Node<T> head, Node<T> tail) {
         this.length = length;
         this.head = head;
         this.tail = tail;
+
+        this.cur = null;
+        this.curIndex = -1;
     }
 
     public DoublyLinkedList() {
         this(0, null, null);
+    }
+
+    private void resetCur() {
+        this.cur = null;
+        this.curIndex = -1;
+    }
+
+    private void setCur(Node<T> node, int index) {
+        this.cur = node;
+        this.curIndex = index;
     }
 
     @Override
@@ -143,20 +160,35 @@ public class DoublyLinkedList<T> extends List<T> {
     }
 
     protected Node<T> getNodeRaw(int index) {
-        Node<T> cur;
-        if (index == 0) {
-            return this.frontNode();
-        }
         int len = this.length();
-        if (index == len - 1) {
-            return this.backNode();
-        }
-        if (this.isCloserToHead(index)) {
-            cur = this.head.skipUnchecked(index - 1);
+        Node<T> node;
+
+        if (this.cur != null && index == this.curIndex) {
+            return this.cur;
+        } else if (index == 0) {
+            node = this.frontNode();
+        } else if (index == len - 1) {
+            node = this.backNode();
         } else {
-            cur = this.tail.reverseSkipUnchecked(len - 1 - (index - 1));
+            int distTail = len - 1 - index;
+            int distCur = this.cur != null
+                ? Math.abs(index - this.curIndex)
+                : Integer.MAX_VALUE;
+
+            if (distCur < Math.min(index, distTail)) {
+                node = index > this.curIndex
+                    ? this.cur.skipUnchecked(index -
+                                             this.curIndex)
+                    : this.cur.reverseSkipUnchecked(this.curIndex - index);
+            } else if (this.isCloserToHead(index)) {
+                node = this.head.skipUnchecked(index);
+            } else {
+                node = this.tail.reverseSkipUnchecked(distTail);
+            }
         }
-        return cur;
+
+        this.setCur(node, index);
+        return node;
     }
 
     @Nullable
@@ -240,7 +272,7 @@ public class DoublyLinkedList<T> extends List<T> {
     }
 
     public boolean isCloserToHead(int index) {
-        return index - 1 <= this.length() - 1 - (index - 1);
+        return index <= this.length() - 1 - index;
     }
 
     private Node<T> removeNode(NonNegative<Integer> index)
@@ -256,12 +288,17 @@ public class DoublyLinkedList<T> extends List<T> {
             return boundsGuard;
         }
 
-        Node<T> cur = this.getNodeRaw(indexValue + 1);
-        cur.prev.next = cur.next();
-        cur.next.prev = cur.prev();
-        //cur.unlinkSelf();
+        Node<T> removed = this.getNodeRaw(indexValue + 1);
+        removed.prev.next = removed.next();
+        removed.next.prev = removed.prev();
+        //removed.unlinkSelf();
         this.length--;
-        return cur;
+
+        if (this.cur == removed) {
+            this.resetCur();
+        }
+
+        return removed;
     }
 
     @Override
@@ -332,6 +369,11 @@ public class DoublyLinkedList<T> extends List<T> {
             otherHead,
             this.tail
         );
+
+        if (this.curIndex >= indexValue) {
+            this.resetCur();
+        }
+
         this.tail = cur;
         this.length = indexValue + 1;
         return other;
