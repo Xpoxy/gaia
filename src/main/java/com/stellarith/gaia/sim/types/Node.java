@@ -1,5 +1,6 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.Graph;
 import com.stellarith.collections.Iterators;
 import com.stellarith.collections.List;
@@ -10,6 +11,7 @@ import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -113,7 +115,54 @@ public class Node extends Place {
     }
 
     public Iterator<Node> getConnectedNodes() {
-        return Iterators.map(this.getConnectedRoads(), Road::getEnd);
+        var roads = this.getConnectedRoads();
+        return new Iterator<>() {
+            private Road current;
+            private boolean endNext;
+            private Node next;
+
+            private void advance() {
+                while (next == null) {
+                    if (current == null) {
+                        if (!roads.hasNext()) {
+                            return;
+                        }
+                        current = roads.next();
+                        endNext = false;
+                    }
+
+                    Node candidate;
+                    if (!endNext) {
+                        candidate = current.getStart();
+                        endNext = true;
+                    } else {
+                        candidate = current.getEnd();
+                        current = null;
+                    }
+
+                    if (!candidate.equals(Node.this)) {
+                        next = candidate;
+                    }
+                }
+            }
+
+            @Override
+            public boolean hasNext() {
+                advance();
+                return next != null;
+            }
+
+            @Override
+            public Node next() {
+                advance();
+                if (next == null) {
+                    throw new NoSuchElementException();
+                }
+                Node result = next;
+                next = null;
+                return result;
+            }
+        };
     }
 
     public void walkBfs(Predicate<Node> earlyExit) {
