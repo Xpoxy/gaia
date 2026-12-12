@@ -82,7 +82,6 @@ public class Graph {
             List<Node<T>> checkNext
         ) {
             T cur = this.self();
-            visitor.visit(cur);
             if (earlyExit.test(cur)) {
                 checkNext.clear();
                 return;
@@ -91,6 +90,7 @@ public class Graph {
             this.adj().forEachRemaining(otherNode -> {
                 T o = otherNode.self();
                 if (!visitor.hasVisited(o)) {
+                    visitor.visit(o);
                     checkNext.push(otherNode);
                 }
             });
@@ -99,11 +99,11 @@ public class Graph {
         @SuppressWarnings("ConstantConditions")
         public void bfs(Predicate<T> earlyExit, Visitor<T> visitor) {
             DoublyLinkedList<Node<T>> queue = new DoublyLinkedList<>();
+            visitor.visit(this.self());
             queue.push(this);
 
             while (!queue.isEmpty()) {
-                Node<T> cur = queue.popFront();
-                cur.searchPass(earlyExit, visitor, queue);
+                queue.popFront().searchPass(earlyExit, visitor, queue);
             }
         }
 
@@ -136,11 +136,11 @@ public class Graph {
         @SuppressWarnings("ConstantConditions")
         public void dfs(Predicate<T> earlyExit, Visitor<T> visitor) {
             List<Node<T>> queue = new Vec<>();
+            visitor.visit(this.self());
             queue.push(this);
 
             while (!queue.isEmpty()) {
-                Node<T> cur = queue.pop();
-                cur.searchPass(earlyExit, visitor, queue);
+                queue.pop().searchPass(earlyExit, visitor, queue);
             }
         }
 

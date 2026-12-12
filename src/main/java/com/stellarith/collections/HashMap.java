@@ -90,7 +90,7 @@ public class HashMap<K, V> extends Map<K, V> {
             case null -> false;
             case Bucket.Single<K, V>(var e) ->
                 e.key().equals(pair.key()) && e.value().equals(pair.value());
-            case Bucket.Many<K, V> m -> m.containsValue(pair.value());
+            case Bucket.Many<K, V> m -> m.contains(pair);
         };
     }
 
@@ -99,7 +99,7 @@ public class HashMap<K, V> extends Map<K, V> {
     public boolean containsKey(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> false;
-            case Bucket.Single<K, V> s -> s.entry().key().equals(key);
+            case Bucket.Single<K, V>(var e) -> e.key().equals(key);
             case Bucket.Many<K, V> m -> m.containsKey(key);
         };
     }
@@ -290,6 +290,10 @@ public class HashMap<K, V> extends Map<K, V> {
             Vec<Pair<K, V>> entries
         ) implements Bucket<K, V>
         {
+            public boolean contains(Pair<K, V> pair) {
+                return this.entries.any(e -> e.equals(pair));
+            }
+
             public boolean containsKey(K key) {
                 return this.entries.any(e -> e.key().equals(key));
             }

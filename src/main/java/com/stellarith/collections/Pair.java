@@ -40,4 +40,12 @@ public record Pair<K, V>(
     public String toString() {
         return this.key() + ": " + this.value();
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof Pair(Object key1, Object value1)) {
+            return key1.equals(this.key()) && value1.equals(this.value());
+        }
+        return false;
+    }
 }

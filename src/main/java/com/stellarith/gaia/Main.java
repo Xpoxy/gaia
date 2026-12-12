@@ -8,6 +8,7 @@ import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class Main {
     public static void main(String[] args) {
@@ -23,7 +24,7 @@ public class Main {
 
                 @Override
                 public boolean similar(Place lhs, Place rhs) {
-                    return Hashers.STRING.similar(lhs.getId(), rhs.getId());
+                    return lhs.equals(rhs);
                 }
             });
 
@@ -50,11 +51,13 @@ public class Main {
             }
         };
 
+        AtomicInteger i = new AtomicInteger();
         Graph.of(reg.getNode("D00001"), Node::getConnectedNodes).bfs(
-            r -> {
-                System.out.println("visited: " + r);
-                return false;
+            n -> {
+                System.out.println("visited: " + n);
+                i.getAndIncrement();
             }, nv
         );
+        System.out.println("visited: " + i);
     }
 }
