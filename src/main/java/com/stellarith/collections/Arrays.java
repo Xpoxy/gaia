@@ -36,4 +36,13 @@ public class Arrays {
         }
         return resize(array, to);
     }
+
+    public static <T> void fill(T[] a, T val) {
+        for (int i = 0, len = a.length;
+             i < len;
+             i++
+        ) {
+            a[i] = val;
+        }
+    }
 }

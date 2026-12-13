@@ -5,12 +5,13 @@ public record Hashers() {
     public static final Hasher<Long> LONG;
     public static final Hasher<String> STRING_CASE_INSENSITIVE;
     public static final Hasher<String> STRING;
+
     private static final int CASE_SENSITIVE_PRIME;
     private static final int CASE_INSENSITIVE_PRIME;
     private static final int MAX_HASH;
 
     static {
-        INTEGER = new Hasher<Integer>() {
+        INTEGER = new Hasher<>() {
             @Override
             public int hash(Integer value) {
                 return value;
@@ -36,7 +37,7 @@ public record Hashers() {
         CASE_SENSITIVE_PRIME = 53;
         CASE_INSENSITIVE_PRIME = 31;
         MAX_HASH = (int) 1e9 + 7;
-        STRING = new Hasher<String>() {
+        STRING = new Hasher<>() {
             @Override
             public int hash(String value) {
                 return hashString(value, CASE_SENSITIVE_PRIME);
@@ -47,7 +48,7 @@ public record Hashers() {
                 return lhs.equals(rhs);
             }
         };
-        STRING_CASE_INSENSITIVE = new Hasher<String>() {
+        STRING_CASE_INSENSITIVE = new Hasher<>() {
             @Override
             public int hash(String value) {
                 return hashStringCaseInsensitive(value, CASE_INSENSITIVE_PRIME);

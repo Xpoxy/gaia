@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /// A growable array of objects of type `T`.
-public class Vec<T> implements Iterable<T> {
+public class Vec<T> extends ExpandingList<T> {
     private int length;
     private T[] contents;
 
@@ -33,72 +33,150 @@ public class Vec<T> implements Iterable<T> {
         this(0);
     }
 
-    /// Amount of elements inside this vector.
-    public int length() {
-        return this.length;
+    private static <T> void shift(T[] src, int at, T[] dest, int offset) {
+        System.arraycopy(src, at, dest, at + offset, src.length - at);
     }
 
-    /// Maximum amount of elements this vector can hold before expanding.
-    public int capacity() {
-        return this.contents.length;
-    }
-
-    /// Amount of elements that can be added to this vector until it expands.
-    public int spaceLeft() {
-        return this.capacity() - this.length;
-    }
-
-    public T get(NonNegative<Integer> index) throws IndexOutOfBoundsException {
-        return this.contents[index.getValue()];
-    }
-
-    @Nullable
-    public T getOrNull(NonNegative<Integer> index) {
-        int indexValue = index.getValue();
-        if (indexValue >= this.length()) {
-            return null;
-        }
-        return this.contents[indexValue];
-    }
-
-    public void set(NonNegative<Integer> index, T value)
-        throws IndexOutOfBoundsException {
-        this.contents[index.getValue()] = value;
-    }
-
-    public boolean trySet(NonNegative<Integer> index, T value) {
-        int indexValue = index.getValue();
-        if (indexValue >= this.length()) {
-            return false;
-        }
-        this.contents[indexValue] = value;
-        return true;
-    }
-
-    private void expand(int least) throws OutOfMemoryError {
-        int cap = this.capacity();
-        int required = cap + least;
-        if (required <= cap) {
-            return;
+    private static int calculateNewCap(int capacity, int least) {
+        int required = capacity + least;
+        if (required <= capacity) {
+            return capacity;
         }
         if (required > Integer.MAX_VALUE - 8) {
             throw new OutOfMemoryError(Messages.VEC_TOO_LARGE);
         }
 
-        int newCap = Math.max(required, Math.max(4, cap * 2));
+        int newCap = Math.max(required, Math.max(4, capacity * 2));
         newCap = Math.min(newCap, Integer.MAX_VALUE - 8);
-        this.contents = Arrays.expand(this.contents, newCap);
+
+        return newCap;
     }
 
-    private void expand() {
+    private void shift(int at, int offset) {
+        shift(this.contents, at, this.contents, offset);
+        this.length += offset;
+    }
+
+    /// Amount of elements inside this vector.
+    @Override
+    public int length() {
+        return this.length;
+    }
+
+    @Override
+    public T get(NonNegative<Integer> index) throws IndexOutOfBoundsException {
+        return this.contents[index.getValue()];
+    }
+
+    @Override
+    public void set(NonNegative<Integer> index, T value)
+        throws IndexOutOfBoundsException {
+        this.contents[index.getValue()] = value;
+    }
+
+    /// Inserts `value` at `index`, shifting all elements once.
+    @Override
+    public void insert(NonNegative<Integer> index, T value)
+        throws IndexOutOfBoundsException {
+        int at = index.getValue();
+        int len = this.length();
+        if (at == len) {
+            this.push(value);
+            return;
+        } else if (at > len) {
+            throw new IndexOutOfBoundsException();
+        }
+
+        if (this.needExpand()) {
+            this.expand();
+        }
+        this.shift(at, 1);
+        this.contents[at] = value;
+    }
+
+    @Override
+    public @Nullable T pop() {
+        int len = this.length();
+        if (len < 1) {
+            return null;
+        }
+        this.length--;
+        return this.contents[len - 1];
+    }
+
+    @Override
+    public T remove(NonNegative<Integer> index) {
+        int at = index.getValue();
+        int len = this.length();
+        if (at >= len) {
+            throw new IndexOutOfBoundsException();
+        } else if (at == len - 1) {
+            return this.pop();
+        }
+        T value = this.contents[at];
+        this.shift(at, -1);
+        return value;
+    }
+
+    /// Clears all elements of this vector.
+    @Override
+    public void clear() {
+        this.truncate(NonNegative.of(0));
+    }
+
+    /// Maximum amount of elements this vector can hold before expanding.
+    @Override
+    public int capacity() {
+        return this.contents.length;
+    }
+
+    protected void expand(int least) throws OutOfMemoryError {
+        int cap = this.capacity();
+        int newCap = calculateNewCap(cap, least);
+        if (cap != newCap) {
+            this.contents = Arrays.expand(this.contents, newCap);
+        }
+    }
+
+    protected void expand() {
         this.expand(1);
     }
 
-    private boolean needExpand() {
-        return this.length() >= this.capacity();
+    @SuppressWarnings("unchecked")
+    protected void expandShifted(int at, int least, int offset)
+        throws IndexOutOfBoundsException {
+        int len = this.length();
+        if (at >= len) {
+            throw new IndexOutOfBoundsException();
+        }
+        if (offset > least) {
+            throw new IndexOutOfBoundsException();
+        }
+        int cap = this.capacity();
+        int newCap = calculateNewCap(cap, least);
+        if (cap != newCap) {
+            T[] newContents = (T[]) new Object[newCap];
+            System.arraycopy(
+                this.contents,
+                at,
+                newContents,
+                at + offset,
+                this.contents.length - at
+            );
+            this.contents = newContents;
+        }
+    }
+
+    protected void expandShifted(int at, int by) {
+        this.expandShifted(at, by, by);
+    }
+
+    protected void expandShifted(int at) {
+        this.expandShifted(at, 1, 1);
     }
 
     /// Adds the `value` to the back of this vector.
+    @Override
     public void push(T value) throws OutOfMemoryError {
         if (this.needExpand()) {
             this.expand();
@@ -108,35 +186,33 @@ public class Vec<T> implements Iterable<T> {
     }
 
     /// Adds `many` elements from `values` to the back of this vector.
+    @Override
     public void push(T[] values, Positive<Integer> many)
         throws OutOfMemoryError {
-        if (this.needExpand()) {
-            this.expand(values.length);
+        int manyValue = many.getValue();
+        if (this.needExpand(manyValue)) {
+            this.expand(manyValue);
         }
-        System.arraycopy(
-            values,
-            0,
-            this.contents,
-            this.length,
-            many.getValue()
-        );
-        this.length += many.getValue();
+        System.arraycopy(values, 0, this.contents, this.length, manyValue);
+        this.length += manyValue;
     }
 
-    /// Adds all elements of `values` to the back of this vector.
-    public void push(T[] values) throws OutOfMemoryError {
-        this.push(values, Positive.of(values.length));
-    }
-
-    /// Adds `many` elements from `values` to the back of this vector.
-    public void push(Vec<T> values, Positive<Integer> many)
-        throws OutOfMemoryError {
-        this.push(values.contents, many);
-    }
-
-    ///  Adds all elements of `values` to the back of this vector.
-    public void push(Vec<T> values) throws OutOfMemoryError {
-        this.push(values.contents, Positive.of(values.length()));
+    @Override
+    public <I extends Iterable<T>> void push(I stream, Positive<Integer> many) {
+        int manyValue = many.getValue();
+        if (this.needExpand(manyValue)) {
+            this.expand(manyValue);
+        }
+        int i = 0;
+        int len = this.length();
+        for (T ele : stream) {
+            this.contents[i + len] = ele;
+            i++;
+            if (i >= manyValue) {
+                break;
+            }
+        }
+        this.length += manyValue;
     }
 
     /// Resizes the vector to fit its length many elements.
@@ -148,43 +224,6 @@ public class Vec<T> implements Iterable<T> {
     /// elements.
     public void truncate(NonNegative<Integer> to) {
         this.length = to.getValue();
-    }
-
-    /// Clears all elements of this vector.
-    public void clear() {
-        this.truncate(NonNegative.of(0));
-    }
-
-    public Optional<Integer> findFirst(Predicate<T> filter) {
-        for (int i = 0;
-             i < this.contents.length;
-             i++
-        ) {
-            if (filter.test(this.contents[i])) {
-                return Optional.of(i);
-            }
-        }
-        return Optional.empty();
-    }
-
-    @Nullable
-    public T findFirstValue(Predicate<T> filter) {
-        return this
-            .findFirst(filter)
-            .map(i -> this.get(NonNegative.of(i)))
-            .orElse(null);
-    }
-
-    public boolean any(Predicate<T> filter) {
-        return this.findFirst(filter).isPresent();
-    }
-
-    public boolean all(Predicate<T> filter) {
-        return this.findFirst(filter.negate()).isEmpty();
-    }
-
-    public boolean contains(T value) {
-        return this.findFirst(v -> v.equals(value)).isPresent();
     }
 
     public T swapRemove(NonNegative<Integer> index)
@@ -220,21 +259,6 @@ public class Vec<T> implements Iterable<T> {
     }
 
     @Override
-    public String toString() {
-        StringBuilder builder = new StringBuilder("[ ");
-        for (int i = 0;
-             i < this.length();
-             i++
-        ) {
-            builder.append(this.contents[i]);
-            builder.append(", ");
-        }
-        builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
-        builder.append(" ]");
-        return builder.toString();
-    }
-
-    @Override
     @NotNull
     public Iterator<T> iterator() {
         return new Iterator<>() {
@@ -253,5 +277,24 @@ public class Vec<T> implements Iterable<T> {
                 return Vec.this.contents[cursor++];
             }
         };
+    }
+
+    @Override
+    public Optional<Integer> findLast(Predicate<T> filter) {
+        int len = this.length();
+        for (int i = 0;
+             i < len;
+             i++
+        ) {
+            if (filter.test(this.contents[len - i - 1])) {
+                return Optional.of(len - i - 1);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Object[] toArray() {
+        return Arrays.shrink(this.contents, this.length());
     }
 }

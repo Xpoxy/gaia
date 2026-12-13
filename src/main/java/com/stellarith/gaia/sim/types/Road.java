@@ -1,0 +1,100 @@
+package com.stellarith.gaia.sim.types;
+
+import com.stellarith.collections.Graph;
+import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
+import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.math.Vector2;
+import org.jetbrains.annotations.NotNull;
+
+public class Road extends Place {
+    private final @NotNull Node start;
+    private final @NotNull Node end;
+    private final double length;
+    private final double durability;
+
+    private boolean isDestroyed;
+
+    public Road(
+        @NotNull String id,
+        @NotNull Node start,
+        @NotNull Node end,
+        double length,
+        double durability
+    ) {
+        super(id);
+        this.start = start;
+        this.end = end;
+        this.length = length;
+        this.durability = durability;
+        this.isDestroyed = false;
+    }
+
+    public boolean isDestroyed() {
+        return this.isDestroyed;
+    }
+
+    public Vector2 getMidpoint() {
+        return this.start.getPosition().add(this.end.getPosition()).mul(0.5);
+    }
+
+    @Override
+    public Vector2 getPosition() {
+        return this.getMidpoint();
+    }
+
+    /// Whether this road would get destroyed if struct by an earthquake with
+    /// `magnitude` on `origin`.
+    public boolean wouldGetDestroyed(double magnitude, Vector2 origin) {
+        return this.calculateImpactIntensity(magnitude, origin) >=
+               this.getDurability();
+    }
+
+    /// Whether this road would get destroyed if struct by `earthquake`.
+    public boolean wouldGetDestroyed(Earthquake earthquake) {
+        return this.wouldGetDestroyed(
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
+        );
+    }
+
+    public void destroy() {
+        this.start.disconnectRoad(this);
+        this.end.disconnectRoad(this);
+        this.isDestroyed = true;
+    }
+
+    public void strike(double magnitude, Vector2 origin) {
+        if (this.isDestroyed) {
+            return;
+        }
+        if (this.wouldGetDestroyed(magnitude, origin)) {
+            this.destroy();
+        }
+    }
+
+    @Override
+    public void reset() {
+        this.isDestroyed = false;
+    }
+
+    public void strike(Earthquake earthquake) {
+        this.strike(earthquake.getMagnitude(), earthquake.getPosition());
+    }
+
+    public @NotNull Node getStart() {
+        return this.start;
+    }
+
+    public @NotNull Node getEnd() {
+        return this.end;
+    }
+
+    public double getLength() {
+        return this.length;
+    }
+
+    public double getDurability() {
+        return this.durability;
+    }
+}
