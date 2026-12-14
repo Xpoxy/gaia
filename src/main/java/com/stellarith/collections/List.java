@@ -2,6 +2,7 @@ package com.stellarith.collections;
 
 import com.stellarith.range.NonNegative;
 import com.stellarith.range.Positive;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -133,5 +134,29 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
         builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
         builder.append(" ]");
         return builder.toString();
+    }
+
+    // TODO: use better algo
+    public void sort(@NotNull Comparator<? super T> cmp) {
+        int end = this.length();
+        boolean swapped = true;
+        while (swapped && end > 1) {
+            swapped = false;
+            int lastSwap = 0;
+            for (int i = 1;
+                 i < end;
+                 i++
+            ) {
+                T left = this.get(NonNegative.of(i - 1));
+                T right = this.get(NonNegative.of(i));
+                if (cmp.compare(left, right) > 0) {
+                    this.set(NonNegative.of(i - 1), right);
+                    this.set(NonNegative.of(i), left);
+                    swapped = true;
+                    lastSwap = i;
+                }
+            }
+            end = lastSwap;
+        }
     }
 }

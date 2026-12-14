@@ -33,10 +33,6 @@ public class Vec<T> extends ExpandingList<T> {
         this(0);
     }
 
-    private static <T> void shift(T[] src, int at, T[] dest, int offset) {
-        System.arraycopy(src, at, dest, at + offset, src.length - at);
-    }
-
     private static int calculateNewCap(int capacity, int least) {
         int required = capacity + least;
         if (required <= capacity) {
@@ -52,8 +48,20 @@ public class Vec<T> extends ExpandingList<T> {
         return newCap;
     }
 
+    @SuppressWarnings("unchecked")
     private void shift(int at, int offset) {
-        shift(this.contents, at, this.contents, offset);
+        if (offset > 0) {
+            if (this.needExpand(offset)) {
+                int newCap = calculateNewCap(this.capacity(), offset);
+                T[] newContents = (T[]) new Object[newCap];
+                Arrays.shift(this.contents, newContents, at, offset);
+                this.contents = newContents;
+            } else {
+                Arrays.shift(this.contents, at, offset);
+            }
+        } else {
+            Arrays.shift(this.contents, at, offset);
+        }
         this.length += offset;
     }
 
@@ -87,9 +95,6 @@ public class Vec<T> extends ExpandingList<T> {
             throw new IndexOutOfBoundsException();
         }
 
-        if (this.needExpand()) {
-            this.expand();
-        }
         this.shift(at, 1);
         this.contents[at] = value;
     }
@@ -114,7 +119,7 @@ public class Vec<T> extends ExpandingList<T> {
             return this.pop();
         }
         T value = this.contents[at];
-        this.shift(at, -1);
+        this.shift(at + 1, -1);
         return value;
     }
 

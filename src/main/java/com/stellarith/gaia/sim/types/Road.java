@@ -3,7 +3,6 @@ package com.stellarith.gaia.sim.types;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
-import com.stellarith.range.NonNegative;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,11 +16,11 @@ public class Road extends Place {
     private int endConnectionIndex;
 
     public Road(
-            @NotNull String id,
-            @NotNull Node start,
-            @NotNull Node end,
-            double length,
-            double durability
+        @NotNull String id,
+        @NotNull Node start,
+        @NotNull Node end,
+        double length,
+        double durability
     ) {
         super(id);
         this.start = start;
@@ -58,14 +57,14 @@ public class Road extends Place {
     /// `magnitude` on `origin`.
     public boolean wouldGetDestroyed(double magnitude, Vector2 origin) {
         return this.calculateImpactIntensity(magnitude, origin) >=
-                this.getDurability();
+               this.getDurability();
     }
 
     /// Whether this road would get destroyed if struct by `earthquake`.
     public boolean wouldGetDestroyed(Earthquake earthquake) {
         return this.wouldGetDestroyed(
-                earthquake.getMagnitude(),
-                earthquake.getPosition()
+            earthquake.magnitude(),
+            earthquake.position()
         );
     }
 
@@ -73,16 +72,12 @@ public class Road extends Place {
         this.start.disconnectRoad(this);
         this.end.disconnectRoad(this);
         this.isDestroyed.setValue(true);
-        System.out.println(this + " destroyed");
     }
 
     public void strike(double magnitude, Vector2 origin) {
         if (this.isDestroyed.getValue()) {
             return;
         }
-
-        System.out.println(this + " attempt struck");
-
         if (this.wouldGetDestroyed(magnitude, origin)) {
             this.destroy();
         }
@@ -94,7 +89,7 @@ public class Road extends Place {
     }
 
     public void strike(Earthquake earthquake) {
-        this.strike(earthquake.getMagnitude(), earthquake.getPosition());
+        this.strike(earthquake.magnitude(), earthquake.position());
     }
 
     public @NotNull Node getStart() {

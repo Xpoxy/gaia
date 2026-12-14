@@ -2,6 +2,7 @@ package com.stellarith.collections;
 
 import java.util.Iterator;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public final class Iterators {
     private Iterators() {
@@ -22,5 +23,14 @@ public final class Iterators {
                 return f.apply(it.next());
             }
         };
+    }
+
+    public static <T, L extends List<T>> L collect(
+        Iterator<T> it,
+        Supplier<L> constructor
+    ) {
+        L list = constructor.get();
+        it.forEachRemaining(list::push);
+        return list;
     }
 }

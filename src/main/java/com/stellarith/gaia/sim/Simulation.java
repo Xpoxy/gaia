@@ -1,11 +1,18 @@
 package com.stellarith.gaia.sim;
 
+import com.stellarith.collections.Iterators;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
+import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.math.Vector2;
 
+import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class Simulation {
@@ -26,31 +33,48 @@ public class Simulation {
     }
 
     public void strike(Earthquake earthquake) {
+        System.out.println("striking: " + earthquake);
+
         // pre pass
-        this.registrar.getDistricts().forEachRemaining(stringDistrictPair -> {
-            stringDistrictPair.value().markIsolated();
-        });
+        this
+            .getRegistrar()
+            .getDistricts()
+            .forEachRemaining(p -> p.value().markIsolated());
 
-        this.registrar.getRoads().forEachRemaining(stringRoadPair -> {
-            stringRoadPair.value().strike(earthquake);
-        });
+        // strikes
+        this
+            .getRegistrar()
+            .getRoads()
+            .forEachRemaining(p -> p.value().strike(earthquake));
 
-        this.registrar.getDistricts().forEachRemaining(stringDistrictPair -> {
-            stringDistrictPair.value().strike(earthquake);
-        });
+        List<District> distsByPopu = Iterators.collect(
+            Iterators.map(
+                this.registrar.getDistricts(),
+                Pair::value
+            ),
+            Vec::new
+        );
+        distsByPopu.sort(Comparator
+            .comparingInt(District::getPopulation)
+            .reversed());
+
+        for (District district : distsByPopu) {
+            district.strike(earthquake);
+        }
 
         // post pass
         AtomicInteger count = new AtomicInteger();
 
-        this.registrar.getStorages().forEachRemaining(stringStoragePair -> {
-            Storage storage = stringStoragePair.value();
-            new Thread(() -> {
-                storage.updateIsolatedDistricts(
-                    count,
-                    this.registrar.getDistrictCount()
-                );
-            }).start();
-        });
+        var visitorFactory = Place.sharedVisitorFactory();
+        this
+            .getRegistrar()
+            .getStorages()
+            .forEachRemaining(stringStoragePair -> {
+                Storage storage = stringStoragePair.value();
+                new Thread(() -> {
+                    storage.updateIsolatedDistricts(visitorFactory.get());
+                }).start();
+            });
     }
 
     public void run() {
@@ -72,5 +96,9 @@ public class Simulation {
                 }
             }
         }
+    }
+
+    public void reset() {
+        this.getRegistrar().forAllPlaces(p -> p.value().reset());
     }
 }

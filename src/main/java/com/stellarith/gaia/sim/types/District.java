@@ -1,11 +1,8 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.Graph;
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Pair;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
-import com.stellarith.gaia.sim.registry.Registrar;
-import com.stellarith.math.Dijkstra;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
 import org.jetbrains.annotations.Nullable;
@@ -67,8 +64,8 @@ public class District extends Association {
         Earthquake earthquake
     ) {
         return this.getEvacuatedPopulationPercentage(
-            earthquake.getMagnitude(),
-            earthquake.getPosition()
+            earthquake.magnitude(),
+            earthquake.position()
         );
     }
 
@@ -79,8 +76,8 @@ public class District extends Association {
 
     public int getEvacuatedPopulation(Earthquake earthquake) {
         return getEvacuatedPopulation(
-            earthquake.getMagnitude(),
-            earthquake.getPosition()
+            earthquake.magnitude(),
+            earthquake.position()
         );
     }
 

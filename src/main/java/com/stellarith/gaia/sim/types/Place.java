@@ -7,6 +7,7 @@ import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Place {
@@ -43,6 +44,27 @@ public abstract class Place {
         };
     }
 
+    public static Supplier<Visitor<Place>> sharedVisitorFactory() {
+        final HashMap<Place, Boolean> visited = new HashMap<>(HASHER);
+        final Object lock = new Object();
+
+        return () -> new Visitor<>() {
+            @Override
+            public void visit(Place r) {
+                synchronized (lock) {
+                    visited.insert(r, true);
+                }
+            }
+
+            @Override
+            public boolean hasVisited(Place r) {
+                synchronized (lock) {
+                    return visited.containsKey(r);
+                }
+            }
+        };
+    }
+
     public @NotNull String getId() {
         return this.id;
     }
@@ -62,8 +84,8 @@ public abstract class Place {
 
     public double calculateImpactIntensity(Earthquake earthquake) {
         return EarthquakeMath.calculateImpactIntensity(
-            earthquake.getMagnitude(),
-            earthquake.getPosition(),
+            earthquake.magnitude(),
+            earthquake.position(),
             this.getPosition()
         );
     }

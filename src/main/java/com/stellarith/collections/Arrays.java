@@ -45,4 +45,23 @@ public class Arrays {
             a[i] = val;
         }
     }
+
+    public static <T> void shift(T[] a, int at, int by) {
+        if (by < 0 && at <= 0) {
+            System.arraycopy(a, at - by, a, at, a.length + by);
+        } else {
+            System.arraycopy(
+                a,
+                at,
+                a,
+                at + by,
+                a.length - Math.max(by, 0) - at
+            );
+        }
+    }
+
+    public static <T> void shift(T[] src, T[] dest, int at, int by) {
+        System.arraycopy(src, 0, dest, 0, at);
+        shift(dest, at, by);
+    }
 }

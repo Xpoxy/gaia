@@ -5,6 +5,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
+import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
@@ -161,12 +162,26 @@ public class Node extends Place {
         };
     }
 
+    public void walkBfs(
+        Predicate<Node> earlyExit,
+        Visitor<? super Node> visitor
+    ) {
+        Graph.of(this, Node::getConnectedNodes).bfs(earlyExit, visitor);
+    }
+
     public void walkBfs(Predicate<Node> earlyExit) {
-        Graph.of(this, Node::getConnectedNodes).bfs(earlyExit, visitor());
+        this.walkBfs(earlyExit, visitor());
+    }
+
+    public void walkDfs(
+        Predicate<Node> earlyExit,
+        Visitor<? super Node> visitor
+    ) {
+        Graph.of(this, Node::getConnectedNodes).dfs(earlyExit, visitor);
     }
 
     public void walkDfs(Predicate<Node> earlyExit) {
-        Graph.of(this, Node::getConnectedNodes).dfs(earlyExit, visitor());
+        this.walkDfs(earlyExit, visitor());
     }
 
     /// dijkstra
