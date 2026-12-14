@@ -3,6 +3,9 @@ package com.stellarith.gaia;
 import com.stellarith.collections.Graph;
 import com.stellarith.collections.HashMap;
 import com.stellarith.gaia.gui.SimWindow;
+import com.stellarith.gaia.sim.Simulation;
+import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.Storage;
@@ -16,18 +19,9 @@ public class Main {
         Registrar reg = new Registrar();
         reg.register();
 
-        AtomicInteger count = new AtomicInteger();
-        AtomicReference<District> district = new AtomicReference<>(null);
+        Scenario sce = new Scenario();
 
-        reg.getStorages().forEachRemaining(stringStoragePair -> {
-            Storage storage = stringStoragePair.value();
-            new Thread(() -> {
-                storage.updateIsolatedDistricts(count, reg.getDistrictCount());
-            }).start();
-        });
-
-        Thread.sleep(1000);
-
-        System.out.println(count);
+        Simulation sim = new Simulation(reg, sce);
+        sim.run();
     }
 }

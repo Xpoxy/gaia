@@ -25,7 +25,6 @@ public class District extends Association {
     }
 
     public void cleanIsolation() {
-        System.out.println(this + ": cleaned isolation");
         this.isIsolated.setValue(false);
     }
 

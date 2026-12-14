@@ -4,6 +4,7 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.Storage;
+import com.stellarith.math.Vector2;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -35,7 +36,7 @@ public class Simulation {
         });
 
         this.registrar.getDistricts().forEachRemaining(stringDistrictPair -> {
-            stringDistrictPair.value().strike(earthquake);
+            stringDistrictPair.value().strike(registrar, earthquake);
         });
 
         // post pass
@@ -47,5 +48,16 @@ public class Simulation {
                 storage.updateIsolatedDistricts(count, this.registrar.getDistrictCount());
             }).start();
         });
+    }
+
+    public void run() {
+        for (int row = 0; row < this.scenario.getGridSize(); row++) {
+            for (int col = 0; col < this.scenario.getGridSize(); col++) {
+                for (double mag : this.getScenario().getMagnitudes()) {
+                    Earthquake earthquake = new Earthquake(this.getScenario().toRealPosition(new Vector2(row, col)), mag);
+                    this.strike(earthquake);
+                }
+            }
+        }
     }
 }
