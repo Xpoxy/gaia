@@ -19,19 +19,13 @@ public class Scenario {
     private final int gridSize;
     private final Vec<Double> magnitudes;
     private final int reinforcementCount;
-    public double minLatitude;
-    public double maxLatitude;
-    public double minLongitude;
-    public double maxLongitude;
 
-    public Scenario(String scenarioName, int gridSize, Vec<Double> magnitudes, int reinforcementCount) {
-        this.scenarioName = scenarioName;
-        this.gridSize = gridSize;
-        this.magnitudes = magnitudes;
-        this.reinforcementCount = reinforcementCount;
-    }
+    private final double minLatitude;
+    private final double maxLatitude;
+    private final double minLongitude;
+    private final double maxLongitude;
 
-    public Scenario() {
+    public Scenario(double minLatitude, double maxLatitude, double minLongitude, double maxLongitude) {
         String scenarioName = "";
         int gridSize = 0;
         Vec<Double> magnitudes = new Vec<>();
@@ -66,6 +60,14 @@ public class Scenario {
         this.gridSize = gridSize;
         this.magnitudes = magnitudes;
         this.reinforcementCount = reinforcementCount;
+        this.minLatitude = minLatitude;
+        this.maxLatitude = maxLatitude;
+        this.minLongitude = minLongitude;
+        this.maxLongitude = maxLongitude;
+        System.out.println(minLatitude);
+        System.out.println(maxLatitude);
+        System.out.println(minLongitude);
+        System.out.println(maxLongitude);
     }
 
     public String getScenarioName() {
