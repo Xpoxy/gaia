@@ -30,9 +30,9 @@ public class Node extends Place {
     private Association associated;
 
     public Node(
-            String id,
-            Vector2 position,
-            Supplier<List<Road>> connectedRoadsConstructor
+        String id,
+        Vector2 position,
+        Supplier<List<Road>> connectedRoadsConstructor
     ) {
         super(id);
         this.position = position;
@@ -191,12 +191,11 @@ public class Node extends Place {
     /// dijkstra
     public HashMap<Node, Double> getShortestDistances() {
         HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
-        // TODO: write own prio queue
         PriorityQueue<Pair<Node, Double>> queue = new PriorityQueue<>(Comparator.comparingDouble(
-                Pair::right));
+            Pair::right));
 
         distances.insert(this, 0.0);
-        queue.add(Pair.of(this, 0.0));
+        queue.push(Pair.of(this, 0.0));
 
         while (!queue.isEmpty()) {
             Pair<Node, Double> curr = queue.poll();
@@ -214,7 +213,7 @@ public class Node extends Place {
 
                 if (!distances.containsKey(v) || candidate < distances.get(v)) {
                     distances.insert(v, candidate);
-                    queue.add(Pair.of(v, candidate));
+                    queue.push(Pair.of(v, candidate));
                 }
             });
         }

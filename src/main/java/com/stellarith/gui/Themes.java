@@ -12,10 +12,16 @@ public record Themes() {
         LIGHT = new Theme.Builder()
             .withColor("background", Color.WHITE)
             .withColor("foreground", Color.BLACK)
+            .withColor("road.diffuse", Color.GRAY)
+            .withColor("evac_zone.diffuse", Color.GREEN)
+            .withContrast(Color::darker)
             .build();
         DARK = new Theme.Builder()
             .withColor("background", Color.BLACK)
             .withColor("foreground", Color.WHITE)
+            .withColor("road.diffuse", Color.GRAY)
+            .withColor("evac_zone.diffuse", Color.GREEN)
+            .withContrast(Color::brighter)
             .build();
 
         DEFAULT = LIGHT;

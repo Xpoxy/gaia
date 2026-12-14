@@ -120,6 +120,10 @@ public class District extends Association {
         return closest;
     }
 
+    public boolean isEmpty() {
+        return this.getPopulation() <= 0;
+    }
+
     @Override
     public void reset() {
         this.population.revert();

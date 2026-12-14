@@ -6,16 +6,29 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class ThemedColor {
-    protected final Supplier<Theme> themeSupplier;
+    protected final @NotNull Supplier<@NotNull Theme> themeSupplier;
 
-    public ThemedColor(Supplier<Theme> themeSupplier) {
+    public ThemedColor(@NotNull Supplier<@NotNull Theme> themeSupplier) {
         this.themeSupplier = themeSupplier;
     }
 
+    @NotNull
     public Theme getTheme() {
         return this.themeSupplier.get();
     }
 
     @NotNull
     public abstract Color get();
+
+    public ModulatedColor darker() {
+        return new ModulatedColor(this, Color::darker);
+    }
+
+    public ModulatedColor brighter() {
+        return new ModulatedColor(this, Color::brighter);
+    }
+
+    public ModulatedColor contrasted() {
+        return new ModulatedColor(this, this.getTheme().getContrast());
+    }
 }

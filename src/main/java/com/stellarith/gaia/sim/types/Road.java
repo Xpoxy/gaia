@@ -57,6 +57,7 @@ public class Road extends Place {
     }
 
     public void destroy() {
+        System.out.println(this + " got destroyed");
         this.start.disconnectRoad(this);
         this.end.disconnectRoad(this);
         this.isDestroyed.setValue(true);

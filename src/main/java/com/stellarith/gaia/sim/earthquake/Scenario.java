@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 import java.util.logging.Logger;
 
 public class Scenario {
-    public static final Pattern LINE_PATTERN = Pattern.compile("^\\s*(?<key>\\w+)\\s*=\\s*(?<value>.*?)\\s*$");
+    public static final Pattern LINE_PATTERN = Pattern.compile(
+        "^\\s*(?<key>\\w+)\\s*=\\s*(?<value>.*?)\\s*$");
     public static final Logger logger = Logger.getLogger(Scenario.class.getName());
 
     private final String scenarioName;
@@ -25,7 +26,12 @@ public class Scenario {
     private final double minLongitude;
     private final double maxLongitude;
 
-    public Scenario(double minLatitude, double maxLatitude, double minLongitude, double maxLongitude) {
+    public Scenario(
+        double minLatitude,
+        double maxLatitude,
+        double minLongitude,
+        double maxLongitude
+    ) {
         String scenarioName = "";
         int gridSize = 0;
         Vec<Double> magnitudes = new Vec<>();
@@ -34,7 +40,9 @@ public class Scenario {
         try {
             for (String line : Files.readAllLines(Constants.SCENARIO_PATH)) {
                 Matcher match = LINE_PATTERN.matcher(line);
-                if (!match.matches()) continue;
+                if (!match.matches()) {
+                    continue;
+                }
 
                 String key = match.group("key");
                 String value = match.group("value");
@@ -47,13 +55,19 @@ public class Scenario {
                             magnitudes.push(Double.parseDouble(mag));
                         }
                     }
-                    case "guclendirme_sayisi" -> reinforcementCount = Integer.parseInt(value);
+                    case "guclendirme_sayisi" ->
+                        reinforcementCount = Integer.parseInt(value);
                     default -> {
                     }
                 }
             }
         } catch (IOException e) {
-            logger.log(Level.SEVERE, "Failed to load scenario from txt file: " + Constants.SCENARIO_PATH, e);
+            logger.log(
+                Level.SEVERE,
+                "Failed to load scenario from txt file: " +
+                Constants.SCENARIO_PATH,
+                e
+            );
         }
 
         this.scenarioName = scenarioName;
@@ -64,10 +78,6 @@ public class Scenario {
         this.maxLatitude = maxLatitude;
         this.minLongitude = minLongitude;
         this.maxLongitude = maxLongitude;
-        System.out.println(minLatitude);
-        System.out.println(maxLatitude);
-        System.out.println(minLongitude);
-        System.out.println(maxLongitude);
     }
 
     public String getScenarioName() {
@@ -87,12 +97,15 @@ public class Scenario {
     }
 
     public Vector2 toRealPosition(
-            Vector2 gridPosition
+        Vector2 gridPosition
     ) {
-        return new Vector2(this.minLatitude +
-                (this.maxLatitude - this.minLatitude) * gridPosition.x /
-                        (this.getGridSize() - 1), this.minLongitude +
-                (this.maxLongitude - this.minLongitude) *
-                        gridPosition.y / (this.getGridSize() - 1));
+        return new Vector2(
+            this.minLatitude +
+            (this.maxLatitude - this.minLatitude) * gridPosition.x /
+            (this.getGridSize() - 1),
+            this.minLongitude +
+            (this.maxLongitude - this.minLongitude) * gridPosition.y /
+            (this.getGridSize() - 1)
+        );
     }
 }

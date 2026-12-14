@@ -35,7 +35,7 @@ public class Simulation {
         return scenario;
     }
 
-    private void blockOnJobs() {
+    public void blockOnJobs() {
         try {
             for (Thread t : this.jobs) {
                 t.join();
@@ -72,7 +72,6 @@ public class Simulation {
     }
 
     public void strike(Earthquake earthquake, boolean doJobs) {
-        this.printMisc();
         System.out.println("striking: " + earthquake);
 
         // pre pass
@@ -91,10 +90,8 @@ public class Simulation {
             .forEachRemaining(p -> p.value().strike(earthquake));
 
         List<District> distsByPopu = Iterators.collect(
-            Iterators.map(
-                this.registrar.getDistricts(),
-                Pair::value
-            ),
+            Iterators.map(this.registrar.getDistricts(), Pair::value),
+            v -> !v.isEmpty(),
             Vec::new
         );
         distsByPopu.sort(Comparator
