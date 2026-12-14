@@ -1,16 +1,6 @@
 package com.stellarith.collections;
 
-import com.stellarith.gaia.sim.registry.Registrar;
-import com.stellarith.gaia.sim.types.Node;
-import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.hash.Hasher;
-import com.stellarith.hash.Hashers;
-import com.stellarith.math.Dijkstra;
-import java.util.Comparator;
 import java.util.Iterator;
-import java.util.PriorityQueue;
-import java.util.function.BiFunction;
-import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
