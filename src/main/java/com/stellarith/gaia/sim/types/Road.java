@@ -5,6 +5,7 @@ import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
 import com.stellarith.range.NonNegative;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class Road extends Place {
     private final @NotNull Node start;
@@ -69,8 +70,8 @@ public class Road extends Place {
     }
 
     public void destroy() {
-        this.start.disconnectRoad(NonNegative.of(this.startConnectionIndex));
-        this.end.disconnectRoad(NonNegative.of(this.endConnectionIndex));
+        this.start.disconnectRoad(this);
+        this.end.disconnectRoad(this);
         this.isDestroyed.setValue(true);
         System.out.println(this + " destroyed");
     }
@@ -102,6 +103,16 @@ public class Road extends Place {
 
     public @NotNull Node getEnd() {
         return this.end;
+    }
+
+    @Nullable
+    public Node getOtherEnd(Node node) {
+        if (this.getStart().equals(node)) {
+            return this.getEnd();
+        } else if (this.getEnd().equals(node)) {
+            return this.getStart();
+        }
+        return null;
     }
 
     public double getLength() {

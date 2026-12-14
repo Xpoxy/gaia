@@ -28,6 +28,10 @@ public class District extends Association {
         this.isIsolated.setValue(false);
     }
 
+    public boolean isIsolated() {
+        return this.isIsolated.getValue();
+    }
+
     public int getInitialPopulation() {
         return this.population.getDefault();
     }
@@ -45,8 +49,8 @@ public class District extends Association {
     }
 
     public double getEvacuatedPopulationPercentage(
-            double magnitude,
-            Vector2 origin
+        double magnitude,
+        Vector2 origin
     ) {
         double intensity = this.calculateImpactIntensity(magnitude, origin);
         if (intensity >= 6.0) {
@@ -60,29 +64,29 @@ public class District extends Association {
     }
 
     public double getEvacuatedPopulationPercentage(
-            Earthquake earthquake
+        Earthquake earthquake
     ) {
         return this.getEvacuatedPopulationPercentage(
-                earthquake.getMagnitude(),
-                earthquake.getPosition()
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
         );
     }
 
     public int getEvacuatedPopulation(double magnitude, Vector2 origin) {
         return (int) (this.getEvacuatedPopulationPercentage(magnitude, origin) *
-                this.getPopulation());
+                      this.getPopulation());
     }
 
     public int getEvacuatedPopulation(Earthquake earthquake) {
         return getEvacuatedPopulation(
-                earthquake.getMagnitude(),
-                earthquake.getPosition()
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
         );
     }
 
-    public int evacuate(Registrar reg, int population) {
+    public int evacuate(int population) {
         while (population > 0) {
-            EvacuationZone evac = this.getClosestEvacuationZone(reg);
+            EvacuationZone evac = this.getClosestEvacuationZone();
             if (evac == null) {
                 return population;
             }
@@ -91,18 +95,14 @@ public class District extends Association {
         return 0;
     }
 
-    public void strike(Registrar reg, Earthquake earthquake) {
+    public void strike(Earthquake earthquake) {
         int evacPop = this.getEvacuatedPopulation(earthquake);
-        this.setPopulation(this.getPopulation() - this.evacuate(reg, evacPop));
+        this.setPopulation(this.getPopulation() - this.evacuate(evacPop));
     }
 
     @Nullable
-    public EvacuationZone getClosestEvacuationZone(Registrar reg) {
-        HashMap<Node, Double> distances = Dijkstra.getShortestDistances(
-                Graph.of(this.getNode(),
-                        Node::getConnectedNodes
-                ), reg
-        );
+    public EvacuationZone getClosestEvacuationZone() {
+        HashMap<Node, Double> distances = this.getNode().getShortestDistances();
 
         double shortest = Double.POSITIVE_INFINITY;
         EvacuationZone closest = null;
@@ -111,7 +111,8 @@ public class District extends Association {
             Node node = next.left();
             double dist = next.right();
 
-            if (node.getAssociated() instanceof EvacuationZone zone) {
+            if (node.getAssociated() instanceof EvacuationZone zone &&
+                !zone.isFull()) {
                 if (dist < shortest) {
                     shortest = dist;
                     closest = zone;

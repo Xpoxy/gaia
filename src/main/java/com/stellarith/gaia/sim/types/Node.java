@@ -1,15 +1,18 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.Graph;
+import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
-import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.PriorityQueue;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
@@ -79,10 +82,6 @@ public class Node extends Place {
         return this.connectedRoads.length() - 1;
     }
 
-    public void disconnectRoad(NonNegative<Integer> index) {
-        this.connectedRoads.remove(index);
-    }
-
     public boolean isConnectedTo(Road road) {
         for (Road connectedRoad : this.connectedRoads) {
             if (connectedRoad.equals(road)) {
@@ -92,12 +91,11 @@ public class Node extends Place {
         return false;
     }
 
-    @Deprecated
     public boolean disconnectRoad(Road road) {
         int i = 0;
         for (Road connectedRoad : this.connectedRoads) {
             if (connectedRoad.equals(road)) {
-                this.disconnectRoad(NonNegative.of(i));
+                this.connectedRoads.remove(NonNegative.of(i));
                 return true;
             }
             i++;
@@ -169,5 +167,39 @@ public class Node extends Place {
 
     public void walkDfs(Predicate<Node> earlyExit) {
         Graph.of(this, Node::getConnectedNodes).dfs(earlyExit, visitor());
+    }
+
+    /// dijkstra
+    public HashMap<Node, Double> getShortestDistances() {
+        HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
+        // TODO: write own prio queue
+        PriorityQueue<Pair<Node, Double>> queue = new PriorityQueue<>(Comparator.comparingDouble(
+            Pair::right));
+
+        distances.insert(this, 0.0);
+        queue.add(Pair.of(this, 0.0));
+
+        while (!queue.isEmpty()) {
+            Pair<Node, Double> curr = queue.poll();
+            Node u = curr.left();
+
+            if (curr.right() > distances.get(u)) {
+                continue;
+            }
+
+            u.getConnectedRoads().forEachRemaining(r -> {
+                Node v = r.getOtherEnd(u);
+                assert v != null;
+
+                double candidate = curr.right() + r.getLength();
+
+                if (!distances.containsKey(v) || candidate < distances.get(v)) {
+                    distances.insert(v, candidate);
+                    queue.add(Pair.of(v, candidate));
+                }
+            });
+        }
+
+        return distances;
     }
 }

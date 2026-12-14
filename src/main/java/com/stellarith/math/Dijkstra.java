@@ -60,43 +60,6 @@ public class Dijkstra {
     }
      */
 
-    public static HashMap<Node, Double> getShortestDistances(
-        Graph.Node<Node> start,
-        Registrar reg
-    ) {
-        HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
-        PriorityQueue<Entry> queue = new PriorityQueue<>(Comparator.comparingDouble(
-            Entry::distance));
-
-        distances.insert(start.self(), 0.0);
-        queue.add(new Entry(start, 0.0));
-
-        while (!queue.isEmpty()) {
-            Entry curr = queue.poll();
-            Node u = curr.node().self();
-
-            if (curr.distance() > distances.get(u)) {
-                continue;
-            }
-
-            Iterator<Graph.Node<Node>> iter = curr.node().adj();
-            while (iter.hasNext()) {
-                Graph.Node<Node> next = iter.next();
-                Node v = next.self();
-
-                Road road = reg.getRoadBetweenNodes(u, v);
-                double candidate = curr.distance() + road.getLength();
-
-                if (!distances.containsKey(v) || candidate < distances.get(v)) {
-                    distances.insert(v, candidate);
-                    queue.add(new Entry(next, candidate));
-                }
-            }
-        }
-
-        return distances;
-    }
-
     private static DoublyLinkedList<String> reconstructPath(
         HashMap<String, String> previousNodeOf,
         String target
@@ -110,10 +73,4 @@ public class Dijkstra {
         }
         return path;
     }
-
-    private record Entry(
-        Graph.Node<Node> node,
-        double distance
-    )
-    {}
 }
