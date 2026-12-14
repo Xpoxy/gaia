@@ -10,12 +10,16 @@ import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
+
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import java.util.PriorityQueue;
+// import java.util.PriorityQueue;
+import com.stellarith.collections.PriorityQueue;
+
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+
 import org.jetbrains.annotations.Nullable;
 
 public class Node extends Place {
@@ -26,9 +30,9 @@ public class Node extends Place {
     private Association associated;
 
     public Node(
-        String id,
-        Vector2 position,
-        Supplier<List<Road>> connectedRoadsConstructor
+            String id,
+            Vector2 position,
+            Supplier<List<Road>> connectedRoadsConstructor
     ) {
         super(id);
         this.position = position;
@@ -189,7 +193,7 @@ public class Node extends Place {
         HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
         // TODO: write own prio queue
         PriorityQueue<Pair<Node, Double>> queue = new PriorityQueue<>(Comparator.comparingDouble(
-            Pair::right));
+                Pair::right));
 
         distances.insert(this, 0.0);
         queue.add(Pair.of(this, 0.0));
