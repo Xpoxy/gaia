@@ -8,15 +8,25 @@ import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.math.Dijkstra;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
-
 import org.jetbrains.annotations.Nullable;
 
 public class District extends Association {
     private final Defaulted<Integer> population;
+    private final Defaulted<Boolean> isIsolated;
 
     public District(String id, String name, int population, Node node) {
         super(id, name, node);
         this.population = Defaulted.of(population);
+        this.isIsolated = Defaulted.of(true);
+    }
+
+    public void markIsolated() {
+        this.isIsolated.revert();
+    }
+
+    public void cleanIsolation() {
+        System.out.println(this + ": cleaned isolation");
+        this.isIsolated.setValue(false);
     }
 
     public int getInitialPopulation() {
@@ -36,8 +46,8 @@ public class District extends Association {
     }
 
     public double getEvacuatedPopulationPercentage(
-        double magnitude,
-        Vector2 origin
+            double magnitude,
+            Vector2 origin
     ) {
         double intensity = this.calculateImpactIntensity(magnitude, origin);
         if (intensity >= 6.0) {
@@ -51,32 +61,32 @@ public class District extends Association {
     }
 
     public double getEvacuatedPopulationPercentage(
-        Earthquake earthquake
+            Earthquake earthquake
     ) {
         return this.getEvacuatedPopulationPercentage(
-            earthquake.getMagnitude(),
-            earthquake.getPosition()
+                earthquake.getMagnitude(),
+                earthquake.getPosition()
         );
     }
 
     public int getEvacuatedPopulation(double magnitude, Vector2 origin) {
         return (int) (this.getEvacuatedPopulationPercentage(magnitude, origin) *
-                      this.getPopulation());
+                this.getPopulation());
     }
 
     public int getEvacuatedPopulation(Earthquake earthquake) {
         return getEvacuatedPopulation(
-            earthquake.getMagnitude(),
-            earthquake.getPosition()
+                earthquake.getMagnitude(),
+                earthquake.getPosition()
         );
     }
 
     @Nullable
     public EvacuationZone getClosestEvacuationZone(Registrar reg) {
         HashMap<Node, Double> distances = Dijkstra.getShortestDistances(
-            Graph.of(this.getNode(),
-                Node::getConnectedNodes
-            ), reg
+                Graph.of(this.getNode(),
+                        Node::getConnectedNodes
+                ), reg
         );
 
         double shortest = Double.POSITIVE_INFINITY;
