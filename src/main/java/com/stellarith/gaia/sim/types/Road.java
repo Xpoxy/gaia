@@ -2,6 +2,7 @@ package com.stellarith.gaia.sim.types;
 
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.Defaulted;
 import com.stellarith.range.NonNegative;
 import org.jetbrains.annotations.NotNull;
 
@@ -10,11 +11,9 @@ public class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
-
+    private final Defaulted<Boolean> isDestroyed;
     private int startConnectionIndex;
     private int endConnectionIndex;
-
-    private boolean isDestroyed;
 
     public Road(
         @NotNull String id,
@@ -28,7 +27,7 @@ public class Road extends Place {
         this.end = end;
         this.length = length;
         this.durability = durability;
-        this.isDestroyed = false;
+        this.isDestroyed = Defaulted.of(false);
         this.startConnectionIndex = -1;
         this.endConnectionIndex = -1;
     }
@@ -42,7 +41,7 @@ public class Road extends Place {
     }
 
     public boolean isDestroyed() {
-        return this.isDestroyed;
+        return this.isDestroyed.getValue();
     }
 
     public Vector2 getMidpoint() {
@@ -72,11 +71,11 @@ public class Road extends Place {
     public void destroy() {
         this.start.disconnectRoad(NonNegative.of(this.startConnectionIndex));
         this.end.disconnectRoad(NonNegative.of(this.endConnectionIndex));
-        this.isDestroyed = true;
+        this.isDestroyed.setValue(true);
     }
 
     public void strike(double magnitude, Vector2 origin) {
-        if (this.isDestroyed) {
+        if (this.isDestroyed.getValue()) {
             return;
         }
         if (this.wouldGetDestroyed(magnitude, origin)) {
@@ -86,7 +85,7 @@ public class Road extends Place {
 
     @Override
     public void reset() {
-        this.isDestroyed = false;
+        this.isDestroyed.revert();
     }
 
     public void strike(Earthquake earthquake) {

@@ -28,16 +28,18 @@ public class EvacuationZone extends Association {
         this.population.setValue(population);
     }
 
-    public void setPopulationClamped(int population) {
-        this.population.setValue(Math.min(this.getCapacity(), population));
+    public int setPopulationClamped(int population) {
+        int added = Math.min(this.getCapacity(), population);
+        this.population.setValue(added);
+        return added;
     }
 
     public void addPopulation(int delta) throws IllegalArgumentException {
         this.setPopulation(this.getPopulation() + delta);
     }
 
-    public void addPopulationClamped(int delta) {
-        this.setPopulationClamped(this.getPopulation() + delta);
+    public int addPopulationClamped(int delta) {
+        return this.setPopulationClamped(this.getPopulation() + delta);
     }
 
     public int getInitialCapacity() {

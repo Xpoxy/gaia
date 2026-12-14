@@ -81,6 +81,22 @@ public class District extends Association {
         );
     }
 
+    public int evacuate(Registrar reg, int population) {
+        while (population > 0) {
+            EvacuationZone evac = this.getClosestEvacuationZone(reg);
+            if (evac == null) {
+                return population;
+            }
+            population -= evac.addPopulationClamped(population);
+        }
+        return 0;
+    }
+
+    public void strike(Registrar reg, Earthquake earthquake) {
+        int evacPop = this.getEvacuatedPopulation(earthquake);
+        this.setPopulation(this.getPopulation() - this.evacuate(reg, evacPop));
+    }
+
     @Nullable
     public EvacuationZone getClosestEvacuationZone(Registrar reg) {
         HashMap<Node, Double> distances = Dijkstra.getShortestDistances(
