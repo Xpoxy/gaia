@@ -2,6 +2,7 @@ package com.stellarith.collections;
 
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -47,13 +48,14 @@ public abstract class Map<K, V> extends Collection<K, V>
         return Optional.empty();
     }
 
-    public <U, M extends Map<K, U>> M map(
-        Function<V, U> mapper,
+    public <Q, U, M extends Map<Q, U>> M map(
+        BiFunction<K, V, Pair<Q, U>> mapper,
         Supplier<M> constructor
     ) {
         M map = constructor.get();
         for (Pair<K, V> pair : this) {
-            map.insert(pair.key(), mapper.apply(pair.value()));
+            Pair<Q, U> p = mapper.apply(pair.key(), pair.value());
+            map.insert(p.key(), p.value());
         }
         return map;
     }

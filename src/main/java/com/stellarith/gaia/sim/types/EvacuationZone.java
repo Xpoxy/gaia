@@ -2,7 +2,7 @@ package com.stellarith.gaia.sim.types;
 
 import com.stellarith.range.Defaulted;
 
-public class EvacuationZone extends NamedPlace {
+public class EvacuationZone extends Association {
     private final Defaulted<Integer> capacity;
     private final Defaulted<Integer> population;
 

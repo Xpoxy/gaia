@@ -6,6 +6,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Pair;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.hash.Hashers;
 
@@ -59,19 +60,24 @@ public class Dijkstra {
     }
      */
 
-    public static HashMap<String, Double> getShortestDistances(Graph.Node<Node> start, Registrar reg) {
-        HashMap<String, Double> distances = new HashMap<>(Hashers.STRING);
-        HashMap<String, Double> targets = new HashMap<>(Hashers.STRING);
-        PriorityQueue<Entry> queue = new PriorityQueue<>(Comparator.comparingDouble(Entry::distance));
+    public static HashMap<Node, Double> getShortestDistances(
+        Graph.Node<Node> start,
+        Registrar reg
+    ) {
+        HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
+        PriorityQueue<Entry> queue = new PriorityQueue<>(Comparator.comparingDouble(
+            Entry::distance));
 
-        distances.insert(start.self().getId(), 0.0);
+        distances.insert(start.self(), 0.0);
         queue.add(new Entry(start, 0.0));
 
         while (!queue.isEmpty()) {
             Entry curr = queue.poll();
             Node u = curr.node().self();
 
-            if (curr.distance() > distances.get(u.getId())) continue;
+            if (curr.distance() > distances.get(u)) {
+                continue;
+            }
 
             Iterator<Graph.Node<Node>> iter = curr.node().adj();
             while (iter.hasNext()) {
@@ -81,8 +87,8 @@ public class Dijkstra {
                 Road road = reg.getRoadBetweenNodes(u, v);
                 double candidate = curr.distance() + road.getLength();
 
-                if (!distances.containsKey(v.getId()) || candidate < distances.get(v.getId())) {
-                    distances.insert(v.getId(), candidate);
+                if (!distances.containsKey(v) || candidate < distances.get(v)) {
+                    distances.insert(v, candidate);
                     queue.add(new Entry(next, candidate));
                 }
             }
@@ -91,14 +97,23 @@ public class Dijkstra {
         return distances;
     }
 
-    private static DoublyLinkedList<String> reconstructPath(HashMap<String, String> previousNodeOf, String target) {
+    private static DoublyLinkedList<String> reconstructPath(
+        HashMap<String, String> previousNodeOf,
+        String target
+    ) {
         DoublyLinkedList<String> path = new DoublyLinkedList<>();
-        for (String node = target; node != null; node = previousNodeOf.get(node)) {
+        for (String node = target;
+             node != null;
+             node = previousNodeOf.get(node)
+        ) {
             path.pushFront(node);
         }
         return path;
     }
 
-    private record Entry(Graph.Node<Node> node, double distance) {
-    }
+    private record Entry(
+        Graph.Node<Node> node,
+        double distance
+    )
+    {}
 }

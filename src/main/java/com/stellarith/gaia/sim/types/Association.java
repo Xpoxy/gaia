@@ -3,14 +3,15 @@ package com.stellarith.gaia.sim.types;
 import com.stellarith.math.Vector2;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class NamedPlace extends Place {
+public abstract class Association extends Place {
     private final String name;
     private final Node node;
 
-    protected NamedPlace(@NotNull String id, @NotNull String name, Node node) {
+    protected Association(@NotNull String id, @NotNull String name, Node node) {
         super(id);
         this.name = name;
         this.node = node;
+        this.node.associate(this);
     }
 
     public Node getNode() {

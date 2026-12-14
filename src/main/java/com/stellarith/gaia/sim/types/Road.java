@@ -1,10 +1,8 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.Graph;
-import com.stellarith.collections.Pair;
-import com.stellarith.collections.Vec;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.NonNegative;
 import org.jetbrains.annotations.NotNull;
 
 public class Road extends Place {
@@ -12,6 +10,9 @@ public class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
+
+    private int startConnectionIndex;
+    private int endConnectionIndex;
 
     private boolean isDestroyed;
 
@@ -28,6 +29,16 @@ public class Road extends Place {
         this.length = length;
         this.durability = durability;
         this.isDestroyed = false;
+        this.startConnectionIndex = -1;
+        this.endConnectionIndex = -1;
+    }
+
+    public void setStartConnectionIndex(int index) {
+        this.startConnectionIndex = index;
+    }
+
+    public void setEndConnectionIndex(int index) {
+        this.endConnectionIndex = index;
     }
 
     public boolean isDestroyed() {
@@ -59,8 +70,8 @@ public class Road extends Place {
     }
 
     public void destroy() {
-        this.start.disconnectRoad(this);
-        this.end.disconnectRoad(this);
+        this.start.disconnectRoad(NonNegative.of(this.startConnectionIndex));
+        this.end.disconnectRoad(NonNegative.of(this.endConnectionIndex));
         this.isDestroyed = true;
     }
 

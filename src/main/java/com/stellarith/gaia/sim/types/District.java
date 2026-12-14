@@ -9,27 +9,14 @@ import com.stellarith.math.Dijkstra;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
 
-import java.util.Iterator;
-import java.util.function.Predicate;
+import org.jetbrains.annotations.Nullable;
 
-public class District extends NamedPlace {
+public class District extends Association {
     private final Defaulted<Integer> population;
 
     public District(String id, String name, int population, Node node) {
         super(id, name, node);
         this.population = Defaulted.of(population);
-    }
-
-    private static Predicate<Node> validateEvacuationZone(Registrar reg) {
-        return node -> {
-            NamedPlace namedPlaceAtNode = reg.getNamedPlace(node.getId());
-
-            if (!(namedPlaceAtNode instanceof EvacuationZone evacuationZone)) {
-                return false;
-            }
-
-            return !evacuationZone.isFull();
-        };
     }
 
     public int getInitialPopulation() {
@@ -49,8 +36,8 @@ public class District extends NamedPlace {
     }
 
     public double getEvacuatedPopulationPercentage(
-            double magnitude,
-            Vector2 origin
+        double magnitude,
+        Vector2 origin
     ) {
         double intensity = this.calculateImpactIntensity(magnitude, origin);
         if (intensity >= 6.0) {
@@ -64,45 +51,49 @@ public class District extends NamedPlace {
     }
 
     public double getEvacuatedPopulationPercentage(
-            Earthquake earthquake
+        Earthquake earthquake
     ) {
         return this.getEvacuatedPopulationPercentage(
-                earthquake.getMagnitude(),
-                earthquake.getPosition()
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
         );
     }
 
     public int getEvacuatedPopulation(double magnitude, Vector2 origin) {
         return (int) (this.getEvacuatedPopulationPercentage(magnitude, origin) *
-                this.getPopulation());
+                      this.getPopulation());
     }
 
     public int getEvacuatedPopulation(Earthquake earthquake) {
-        return getEvacuatedPopulation(earthquake.getMagnitude(), earthquake.getPosition());
+        return getEvacuatedPopulation(
+            earthquake.getMagnitude(),
+            earthquake.getPosition()
+        );
     }
 
+    @Nullable
     public EvacuationZone getClosestEvacuationZone(Registrar reg) {
-        Node sourceNode = this.getNode();
-        Graph.Node<Node> sourceNodeInGraph = Graph.of(sourceNode, Node::getConnectedNodes);
+        HashMap<Node, Double> distances = Dijkstra.getShortestDistances(
+            Graph.of(this.getNode(),
+                Node::getConnectedNodes
+            ), reg
+        );
 
-        HashMap<String, Double> distances =
-                Dijkstra.getShortestDistances(sourceNodeInGraph, reg);
-
-        String closestId = null;
         double shortest = Double.POSITIVE_INFINITY;
+        EvacuationZone closest = null;
 
-        for (Pair<String, Double> next : distances) {
-            Node node = reg.getNode(next.left());
-            if (!validateEvacuationZone(reg).test(node)) {
-                continue;
-            }
+        for (Pair<Node, Double> next : distances) {
+            Node node = next.left();
+            double dist = next.right();
 
-            if (next.right() < shortest) {
-                shortest = next.right();
-                closestId = next.left();
+            if (node.getAssociated() instanceof EvacuationZone zone) {
+                if (dist < shortest) {
+                    shortest = dist;
+                    closest = zone;
+                }
             }
         }
 
-        return closestId == null ? null : reg.getEvacuationZone(reg.getNamedPlace(closestId).getId());
+        return closest;
     }
 }

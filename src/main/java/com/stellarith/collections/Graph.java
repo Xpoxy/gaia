@@ -1,6 +1,16 @@
 package com.stellarith.collections;
 
+import com.stellarith.gaia.sim.registry.Registrar;
+import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.hash.Hasher;
+import com.stellarith.hash.Hashers;
+import com.stellarith.math.Dijkstra;
+import java.util.Comparator;
 import java.util.Iterator;
+import java.util.PriorityQueue;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -168,6 +178,43 @@ public class Graph {
                     return false;
                 }, visitor
             );
+        }
+
+        public HashMap<? super T, Double> dijkstra(
+            Hasher<? super T> hasher,
+            BiFunction<T, T, Double> weightFactory
+        ) {
+            HashMap<? super T, Double> weights = new HashMap<>(hasher);
+            PriorityQueue<Pair<Node<T>, Double>> queue = new PriorityQueue<>(
+                Comparator.comparingDouble(Pair::right));
+
+            weights.insert(this.self(), 0.0);
+            queue.add(Pair.of(this, 0.0));
+
+            while (!queue.isEmpty()) {
+                Pair<Node<T>, Double> curr = queue.poll();
+                T u = curr.left().self();
+
+                if (curr.right() > weights.get(u)) {
+                    continue;
+                }
+
+                Iterator<Node<T>> iter = curr.left().adj();
+                while (iter.hasNext()) {
+                    Node<T> next = iter.next();
+                    T v = next.self();
+
+                    double candidate = curr.right() + weightFactory.apply(u, v);
+
+                    Double old = weights.get(v);
+                    if (old == null || candidate < old) {
+                        weights.insert(v, candidate);
+                        queue.add(Pair.of(next, candidate));
+                    }
+                }
+            }
+
+            return weights;
         }
     }
 }

@@ -17,14 +17,14 @@ public class HashMap<K, V> extends Map<K, V> {
     private int length;
 
     @SuppressWarnings("unchecked")
-    public HashMap(Hasher<K> hasher, int capacity) {
-        this.hasher = hasher;
+    public HashMap(Hasher<? super K> hasher, int capacity) {
+        this.hasher = (Hasher<K>) hasher;
         this.threshold = (int) (capacity * LOAD_FACTOR);
         this.buckets = new Bucket[capacity];
         this.length = 0;
     }
 
-    public HashMap(Hasher<K> hasher) {
+    public HashMap(Hasher<? super K> hasher) {
         this(hasher, INITIAL_CAPACITY);
     }
 
@@ -237,7 +237,7 @@ public class HashMap<K, V> extends Map<K, V> {
             }
         };
     }
-  
+
     private sealed interface Bucket<K, V> {
         int length();
 

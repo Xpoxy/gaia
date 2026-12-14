@@ -1,8 +1,6 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.Graph;
-import com.stellarith.collections.Iterators;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
@@ -14,11 +12,14 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 
 public class Node extends Place {
     private final Vector2 position;
     private List<Road> connectedRoads;
     private List<Road> initialConnectedRoads;
+    @Nullable
+    private Association associated;
 
     public Node(
         String id,
@@ -29,6 +30,7 @@ public class Node extends Place {
         this.position = position;
         this.connectedRoads = connectedRoadsConstructor.get();
         this.initialConnectedRoads = null;
+        this.associated = null;
     }
 
     public Node(String id, Vector2 position) {
@@ -54,6 +56,15 @@ public class Node extends Place {
         };
     }
 
+    public void associate(Association place) {
+        this.associated = place;
+    }
+
+    @Nullable
+    public Association getAssociated() {
+        return this.associated;
+    }
+
     @Override
     public Vector2 getPosition() {
         return this.position;
@@ -64,11 +75,11 @@ public class Node extends Place {
         this.connectedRoads = (List<Road>) this.initialConnectedRoads.clone();
     }
 
-    public void buildRoad(Road road) {
+    public int buildRoad(Road road) {
         if (this.initialConnectedRoads != null) {
             throw new RuntimeException(new RegistrarAlreadyLockedException());
         }
-        this.connectRoad(road);
+        return this.connectRoad(road);
     }
 
     public void finalizeBuildingRoads() {
@@ -78,8 +89,9 @@ public class Node extends Place {
         this.initialConnectedRoads = (List<Road>) this.connectedRoads.clone();
     }
 
-    public void connectRoad(Road road) {
+    public int connectRoad(Road road) {
         this.connectedRoads.push(road);
+        return this.connectedRoads.length() - 1;
     }
 
     public void disconnectRoad(NonNegative<Integer> index) {
@@ -95,6 +107,7 @@ public class Node extends Place {
         return false;
     }
 
+    @Deprecated
     public boolean disconnectRoad(Road road) {
         int i = 0;
         for (Road connectedRoad : this.connectedRoads) {
