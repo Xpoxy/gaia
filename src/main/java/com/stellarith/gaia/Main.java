@@ -12,19 +12,5 @@ public class Main {
             .next()
             .value()
             .getClosestEvacuationZone());
-
-        //        AtomicInteger count = new AtomicInteger();
-        //        AtomicReference<District> district = new AtomicReference<>(null);
-        //
-        //        reg.getStorages().forEachRemaining(stringStoragePair -> {
-        //            Storage storage = stringStoragePair.value();
-        //            new Thread(() -> {
-        //                storage.updateIsolatedDistricts(count, reg.getDistrictCount());
-        //            }).start();
-        //        });
-        //
-        //        Thread.sleep(1000);
-        //
-        //        System.out.println(count);
     }
 }

@@ -36,7 +36,7 @@ public class Simulation {
         });
 
         this.registrar.getDistricts().forEachRemaining(stringDistrictPair -> {
-            stringDistrictPair.value().strike(registrar, earthquake);
+            stringDistrictPair.value().strike(earthquake);
         });
 
         // post pass
@@ -45,16 +45,29 @@ public class Simulation {
         this.registrar.getStorages().forEachRemaining(stringStoragePair -> {
             Storage storage = stringStoragePair.value();
             new Thread(() -> {
-                storage.updateIsolatedDistricts(count, this.registrar.getDistrictCount());
+                storage.updateIsolatedDistricts(
+                    count,
+                    this.registrar.getDistrictCount()
+                );
             }).start();
         });
     }
 
     public void run() {
-        for (int row = 0; row < this.scenario.getGridSize(); row++) {
-            for (int col = 0; col < this.scenario.getGridSize(); col++) {
+        for (int row = 0;
+             row < this.scenario.getGridSize();
+             row++
+        ) {
+            for (int col = 0;
+                 col < this.scenario.getGridSize();
+                 col++
+            ) {
                 for (double mag : this.getScenario().getMagnitudes()) {
-                    Earthquake earthquake = new Earthquake(this.getScenario().toRealPosition(new Vector2(row, col)), mag);
+                    Earthquake earthquake = new Earthquake(
+                        this
+                            .getScenario()
+                            .toRealPosition(new Vector2(row, col)), mag
+                    );
                     this.strike(earthquake);
                 }
             }
