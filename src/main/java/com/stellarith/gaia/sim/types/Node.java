@@ -41,21 +41,6 @@ public class Node extends Place {
         this(id, new Vector2(latitude, longitude));
     }
 
-    public static Visitor<Node> visitor() {
-        Visitor<Place> v = Place.baseVisitor();
-        return new Visitor<>() {
-            @Override
-            public void visit(Node o) {
-                v.visit(o);
-            }
-
-            @Override
-            public boolean hasVisited(Node o) {
-                return v.hasVisited(o);
-            }
-        };
-    }
-
     public void associate(Association place) {
         this.associated = place;
     }

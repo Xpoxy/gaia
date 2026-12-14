@@ -88,7 +88,7 @@ public class Graph {
 
         public void searchPass(
             Predicate<T> earlyExit,
-            Visitor<T> visitor,
+            Visitor<? super T> visitor,
             List<Node<T>> checkNext
         ) {
             T cur = this.self();
@@ -107,7 +107,7 @@ public class Graph {
         }
 
         @SuppressWarnings("ConstantConditions")
-        public void bfs(Predicate<T> earlyExit, Visitor<T> visitor) {
+        public void bfs(Predicate<T> earlyExit, Visitor<? super T> visitor) {
             DoublyLinkedList<Node<T>> queue = new DoublyLinkedList<>();
             visitor.visit(this.self());
             queue.push(this);
@@ -119,7 +119,7 @@ public class Graph {
 
         public <L extends List<T>> L bfs(
             Predicate<T> filter,
-            Visitor<T> visitor,
+            Visitor<? super T> visitor,
             Supplier<L> constructor
         ) {
             L list = constructor.get();
@@ -134,7 +134,7 @@ public class Graph {
             return list;
         }
 
-        public void bfs(Consumer<T> each, Visitor<T> visitor) {
+        public void bfs(Consumer<T> each, Visitor<? super T> visitor) {
             this.bfs(
                 t -> {
                     each.accept(t);
@@ -144,7 +144,7 @@ public class Graph {
         }
 
         @SuppressWarnings("ConstantConditions")
-        public void dfs(Predicate<T> earlyExit, Visitor<T> visitor) {
+        public void dfs(Predicate<T> earlyExit, Visitor<? super T> visitor) {
             List<Node<T>> queue = new Vec<>();
             visitor.visit(this.self());
             queue.push(this);
@@ -156,7 +156,7 @@ public class Graph {
 
         public <L extends List<T>> L dfs(
             Predicate<T> filter,
-            Visitor<T> visitor,
+            Visitor<? super T> visitor,
             Supplier<L> constructor
         ) {
             L list = constructor.get();
@@ -171,7 +171,7 @@ public class Graph {
             return list;
         }
 
-        public void dfs(Consumer<T> each, Visitor<T> visitor) {
+        public void dfs(Consumer<T> each, Visitor<? super T> visitor) {
             this.dfs(
                 t -> {
                     each.accept(t);

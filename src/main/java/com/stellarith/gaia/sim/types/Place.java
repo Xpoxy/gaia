@@ -27,7 +27,7 @@ public abstract class Place {
         this.id = id;
     }
 
-    public static Visitor<Place> baseVisitor() {
+    public static Visitor<Place> visitor() {
         return new Visitor<>() {
             private final HashMap<Place, Boolean> visited = new HashMap<>(HASHER);
 
