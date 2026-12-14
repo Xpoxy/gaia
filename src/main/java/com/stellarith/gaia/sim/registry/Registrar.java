@@ -170,8 +170,8 @@ public class Registrar {
                     durability
                 );
 
-                road.setStartConnectionIndex(startNode.buildRoad(road));
-                road.setEndConnectionIndex(endNode.buildRoad(road));
+                startNode.buildRoad(road);
+                endNode.buildRoad(road);
 
                 roadRegistry.insert(id, road);
             }
@@ -245,6 +245,10 @@ public class Registrar {
 
     public Road getRoad(String id) {
         return roadRegistry.get(id);
+    }
+
+    public int getRoadCount() {
+        return this.roadRegistry.length();
     }
 
     public Road getRoadBetweenNodes(Node node0, Node node1) {

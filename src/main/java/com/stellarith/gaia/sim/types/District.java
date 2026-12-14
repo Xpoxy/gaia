@@ -119,4 +119,10 @@ public class District extends Association {
 
         return closest;
     }
+
+    @Override
+    public void reset() {
+        this.population.revert();
+        this.isIsolated.revert();
+    }
 }

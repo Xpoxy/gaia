@@ -12,8 +12,6 @@ public class Road extends Place {
     private final double length;
     private final double durability;
     private final Defaulted<Boolean> isDestroyed;
-    private int startConnectionIndex;
-    private int endConnectionIndex;
 
     public Road(
         @NotNull String id,
@@ -28,16 +26,6 @@ public class Road extends Place {
         this.length = length;
         this.durability = durability;
         this.isDestroyed = Defaulted.of(false);
-        this.startConnectionIndex = -1;
-        this.endConnectionIndex = -1;
-    }
-
-    public void setStartConnectionIndex(int index) {
-        this.startConnectionIndex = index;
-    }
-
-    public void setEndConnectionIndex(int index) {
-        this.endConnectionIndex = index;
     }
 
     public boolean isDestroyed() {
@@ -83,11 +71,6 @@ public class Road extends Place {
         }
     }
 
-    @Override
-    public void reset() {
-        this.isDestroyed.revert();
-    }
-
     public void strike(Earthquake earthquake) {
         this.strike(earthquake.magnitude(), earthquake.position());
     }
@@ -116,5 +99,10 @@ public class Road extends Place {
 
     public double getDurability() {
         return this.durability;
+    }
+
+    @Override
+    public void reset() {
+        this.isDestroyed.revert();
     }
 }

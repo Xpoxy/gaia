@@ -19,9 +19,12 @@ public class Simulation {
     private final Registrar registrar;
     private final Scenario scenario;
 
+    private final List<Thread> jobs;
+
     public Simulation(Registrar registrar, Scenario scenario) {
         this.registrar = registrar;
         this.scenario = scenario;
+        this.jobs = new Vec<>();
     }
 
     public Registrar getRegistrar() {
@@ -32,14 +35,54 @@ public class Simulation {
         return scenario;
     }
 
-    public void strike(Earthquake earthquake) {
+    private void blockOnJobs() {
+        try {
+            for (Thread t : this.jobs) {
+                t.join();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+        this.jobs.clear();
+    }
+
+    public void printMisc() {
+        AtomicInteger i = new AtomicInteger();
+        this.getRegistrar().getDistricts().forEachRemaining(p -> {
+            if (p.value().isIsolated()) {
+                i.getAndIncrement();
+            }
+        });
+        System.out.println(i +
+                           " of " +
+                           this.getRegistrar().getDistrictCount() +
+                           " districts isolated");
+
+        AtomicInteger j = new AtomicInteger();
+        this.getRegistrar().getRoads().forEachRemaining(p -> {
+            if (p.value().isDestroyed()) {
+                j.getAndIncrement();
+            }
+        });
+        System.out.println(j +
+                           " of " +
+                           this.getRegistrar().getRoadCount() +
+                           " roads destroyed");
+    }
+
+    public void strike(Earthquake earthquake, boolean doJobs) {
+        this.printMisc();
         System.out.println("striking: " + earthquake);
 
         // pre pass
-        this
-            .getRegistrar()
-            .getDistricts()
-            .forEachRemaining(p -> p.value().markIsolated());
+        if (doJobs) {
+            this.blockOnJobs();
+            this
+                .getRegistrar()
+                .getDistricts()
+                .forEachRemaining(p -> p.value().markIsolated());
+        }
 
         // strikes
         this
@@ -63,39 +106,65 @@ public class Simulation {
         }
 
         // post pass
-        AtomicInteger count = new AtomicInteger();
+        if (doJobs) {
+            var visitorFactory = Place.sharedVisitorFactory();
+            this
+                .getRegistrar()
+                .getStorages()
+                .forEachRemaining(stringStoragePair -> {
+                    Storage storage = stringStoragePair.value();
+                    var t = new Thread(() -> {
+                        storage.updateIsolatedDistricts(visitorFactory.get());
+                    });
+                    this.jobs.push(t);
+                    t.start();
+                });
+        }
+    }
 
-        var visitorFactory = Place.sharedVisitorFactory();
-        this
-            .getRegistrar()
-            .getStorages()
-            .forEachRemaining(stringStoragePair -> {
-                Storage storage = stringStoragePair.value();
-                new Thread(() -> {
-                    storage.updateIsolatedDistricts(visitorFactory.get());
-                }).start();
-            });
+    public void strike(Earthquake earthquake) {
+        this.strike(earthquake, true);
+    }
+
+    public void strike(Earthquake... quakes) {
+        for (int i = 0;
+             i < quakes.length - 1;
+             i++
+        ) {
+            this.strike(quakes[i], false);
+        }
+        this.strike(quakes[quakes.length - 1]);
     }
 
     public void run() {
+        Scenario sce = this.getScenario();
+        int gridSize = sce.getGridSize();
+        Earthquake[] quakes = new Earthquake[gridSize *
+                                             gridSize *
+                                             sce.getMagnitudes().length()];
+
+        int i = 0;
         for (int row = 0;
-             row < this.scenario.getGridSize();
+             row < gridSize;
              row++
         ) {
             for (int col = 0;
-                 col < this.scenario.getGridSize();
+                 col < gridSize;
                  col++
             ) {
-                for (double mag : this.getScenario().getMagnitudes()) {
+                for (double mag : sce.getMagnitudes()) {
                     Earthquake earthquake = new Earthquake(
                         this
                             .getScenario()
                             .toRealPosition(new Vector2(row, col)), mag
                     );
-                    this.strike(earthquake);
+                    quakes[i] = earthquake;
+                    i++;
                 }
             }
         }
+
+        this.strike(quakes);
     }
 
     public void reset() {
