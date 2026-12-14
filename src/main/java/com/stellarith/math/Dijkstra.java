@@ -12,9 +12,11 @@ import com.stellarith.hash.Hashers;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.PriorityQueue;
+import java.util.function.Predicate;
 
 public class Dijkstra {
-    public static HashMap<String, DoublyLinkedList<String>> getShortestPaths(Graph.Node<Node> start, Registrar reg) {
+    /*
+    public static HashMap<String, DoublyLinkedList<String>> getShortestPaths(Graph.Node<Node> start, Registrar reg, Predicate<Node> condition) {
         HashMap<String, Double> distances = new HashMap<>(Hashers.STRING);
         HashMap<String, String> previousNodeOf = new HashMap<>(Hashers.STRING);
         PriorityQueue<Entry> queue = new PriorityQueue<>(Comparator.comparingDouble(Entry::distance));
@@ -32,6 +34,8 @@ public class Dijkstra {
             while (iter.hasNext()) {
                 Graph.Node<Node> next = iter.next();
                 Node v = next.self();
+
+                if (!condition.test(v)) continue;
 
                 Road road = reg.getRoadBetweenNodes(u, v);
                 double candidate = curr.distance() + road.getLength();
@@ -53,8 +57,41 @@ public class Dijkstra {
         }
         return paths;
     }
+     */
 
-    public static DoublyLinkedList<String> reconstructPath(HashMap<String, String> previousNodeOf, String target) {
+    public static HashMap<String, Double> getShortestDistances(Graph.Node<Node> start, Registrar reg) {
+        HashMap<String, Double> distances = new HashMap<>(Hashers.STRING);
+        HashMap<String, Double> targets = new HashMap<>(Hashers.STRING);
+        PriorityQueue<Entry> queue = new PriorityQueue<>(Comparator.comparingDouble(Entry::distance));
+
+        distances.insert(start.self().getId(), 0.0);
+        queue.add(new Entry(start, 0.0));
+
+        while (!queue.isEmpty()) {
+            Entry curr = queue.poll();
+            Node u = curr.node().self();
+
+            if (curr.distance() > distances.get(u.getId())) continue;
+
+            Iterator<Graph.Node<Node>> iter = curr.node().adj();
+            while (iter.hasNext()) {
+                Graph.Node<Node> next = iter.next();
+                Node v = next.self();
+
+                Road road = reg.getRoadBetweenNodes(u, v);
+                double candidate = curr.distance() + road.getLength();
+
+                if (!distances.containsKey(v.getId()) || candidate < distances.get(v.getId())) {
+                    distances.insert(v.getId(), candidate);
+                    queue.add(new Entry(next, candidate));
+                }
+            }
+        }
+
+        return distances;
+    }
+
+    private static DoublyLinkedList<String> reconstructPath(HashMap<String, String> previousNodeOf, String target) {
         DoublyLinkedList<String> path = new DoublyLinkedList<>();
         for (String node = target; node != null; node = previousNodeOf.get(node)) {
             path.pushFront(node);

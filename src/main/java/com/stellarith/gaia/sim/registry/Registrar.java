@@ -5,11 +5,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.gaia.Constants;
-import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.EvacuationZone;
-import com.stellarith.gaia.sim.types.Node;
-import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.gaia.sim.types.Storage;
+import com.stellarith.gaia.sim.types.*;
 import com.stellarith.hash.Hashers;
 import com.stellarith.range.NonNegative;
 
@@ -31,6 +27,7 @@ public class Registrar {
     private final HashMap<String, Storage> storageRegistry = new HashMap<>(
             Hashers.STRING);
     private final HashMap<String, Road> roadRegistry = new HashMap<>(Hashers.STRING);
+    private final HashMap<String, NamedPlace> namedPlaceRegistry = new HashMap<>(Hashers.STRING);
     private boolean isLocked = false;
 
     private void registerNodes() {
@@ -75,6 +72,7 @@ public class Registrar {
                 District district = new District(id, name, population, node);
 
                 districtRegistry.insert(id, district);
+                namedPlaceRegistry.insert(nodeId, district);
             }
         } catch (IOException exception) {
             logger.log(
@@ -108,6 +106,7 @@ public class Registrar {
                 );
 
                 evacuationZoneRegistry.insert(id, evacuationZone);
+                namedPlaceRegistry.insert(nodeId, evacuationZone);
             }
         } catch (IOException exception) {
             logger.log(
@@ -135,6 +134,7 @@ public class Registrar {
                 Storage storage = new Storage(id, name, node);
 
                 storageRegistry.insert(id, storage);
+                namedPlaceRegistry.insert(nodeId, storage);
             }
         } catch (IOException exception) {
             logger.log(
@@ -227,6 +227,10 @@ public class Registrar {
 
     public Storage getStorage(String id) {
         return storageRegistry.get(id);
+    }
+
+    public NamedPlace getNamedPlace(String id) {
+        return namedPlaceRegistry.get(id);
     }
 
     public Road getRoad(String id) {
