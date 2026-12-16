@@ -26,4 +26,6 @@ public abstract class Association extends Place {
     public Vector2 getPosition() {
         return this.getNode().getPosition();
     }
+
+    public static class OccupiedException extends Exception {}
 }

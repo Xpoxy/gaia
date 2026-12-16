@@ -50,6 +50,9 @@ public class Node extends Place {
     }
 
     public void associate(Association place) {
+        if (this.associated != null) {
+            throw new RuntimeException(new Association.OccupiedException());
+        }
         this.associated = place;
     }
 
@@ -68,11 +71,11 @@ public class Node extends Place {
         this.connectedRoads = (List<Road>) this.initialConnectedRoads.clone();
     }
 
-    public int buildRoad(Road road) {
+    public void buildRoad(Road road) {
         if (this.initialConnectedRoads != null) {
             throw new RuntimeException(new RegistrarAlreadyLockedException());
         }
-        return this.connectRoad(road);
+        this.connectRoad(road);
     }
 
     public void finalizeBuildingRoads() {
@@ -82,9 +85,9 @@ public class Node extends Place {
         this.initialConnectedRoads = (List<Road>) this.connectedRoads.clone();
     }
 
-    public int connectRoad(Road road) {
+    public void connectRoad(Road road) {
         this.connectedRoads.push(road);
-        return this.connectedRoads.length() - 1;
+        this.connectedRoads.length();
     }
 
     public boolean isConnectedTo(Road road) {
@@ -113,6 +116,10 @@ public class Node extends Place {
             throw new RuntimeException(new RegistrarNotLockedException());
         }
         return this.connectedRoads.iterator();
+    }
+
+    public int getConnectedRoadCount() {
+        return this.connectedRoads.length();
     }
 
     public Iterator<Node> getConnectedNodes() {
@@ -201,7 +208,9 @@ public class Node extends Place {
             Pair<Node, Double> curr = queue.poll();
             Node u = curr.left();
 
-            if (curr.right() > distances.get(u)) {
+            Double curDist = distances.get(u);
+            assert curDist != null; // can't be null
+            if (curr.right() > curDist) {
                 continue;
             }
 
@@ -211,7 +220,8 @@ public class Node extends Place {
 
                 double candidate = curr.right() + r.getLength();
 
-                if (!distances.containsKey(v) || candidate < distances.get(v)) {
+                Double dist = distances.get(v);
+                if (dist == null || candidate < dist) {
                     distances.insert(v, candidate);
                     queue.push(Pair.of(v, candidate));
                 }
