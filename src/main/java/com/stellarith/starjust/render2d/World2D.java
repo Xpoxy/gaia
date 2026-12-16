@@ -4,7 +4,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Pair;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
-import com.stellarith.starjust.Behavior;
+import java.util.Iterator;
 
 public class World2D<R> {
     private static long nextSculptureId = 0;
@@ -35,6 +35,14 @@ public class World2D<R> {
         }
         this.addSculpture(nextSculptureId, sculpture);
         return nextSculptureId++;
+    }
+
+    public void clear() {
+        this.sculptures.clear();
+    }
+
+    public Iterator<Pair<Long, Sculpture2D<R>>> getSculptures() {
+        return this.sculptures.iterator();
     }
 
     public Sculpture2D<R> getSculpture(long id) {

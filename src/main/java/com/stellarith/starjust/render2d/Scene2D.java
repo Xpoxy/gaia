@@ -12,4 +12,9 @@ public class Scene2D<R> extends Scene {
     public World2D<R> getWorld() {
         return this.world;
     }
+
+    public void clear() {
+        this.clearBehaviors();
+        this.world.clear();
+    }
 }

@@ -9,9 +9,9 @@ public class Main {
         Registrar reg = new Registrar();
         reg.register();
 
-        new Simulation(reg, reg.createScenario()).run();
+        var sim = new Simulation(reg, reg.createScenario());
 
-        var win = new SimWindow();
+        var win = new SimWindow(sim);
         while (true) {
             win.getScene().update();
         }

@@ -16,7 +16,7 @@ public class Scenario {
         "^\\s*(?<key>\\w+)\\s*=\\s*(?<value>.*?)\\s*$");
     public static final Logger logger = Logger.getLogger(Scenario.class.getName());
 
-    private final String scenarioName;
+    private final String name;
     private final int gridSize;
     private final Vec<Double> magnitudes;
     private final int reinforcementCount;
@@ -70,7 +70,7 @@ public class Scenario {
             );
         }
 
-        this.scenarioName = scenarioName;
+        this.name = scenarioName;
         this.gridSize = gridSize;
         this.magnitudes = magnitudes;
         this.reinforcementCount = reinforcementCount;
@@ -80,8 +80,8 @@ public class Scenario {
         this.maxLongitude = maxLongitude;
     }
 
-    public String getScenarioName() {
-        return this.scenarioName;
+    public String getName() {
+        return this.name;
     }
 
     public int getGridSize() {

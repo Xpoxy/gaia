@@ -3,6 +3,8 @@ package com.stellarith.starjust;
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Pair;
 import com.stellarith.hash.Hashers;
+import java.util.Iterator;
+import org.jetbrains.annotations.Nullable;
 
 public class Scene {
     private static long nextBehaviorId = 0;
@@ -24,6 +26,19 @@ public class Scene {
         }
         this.addBehavior(nextBehaviorId, behavior);
         return nextBehaviorId++;
+    }
+
+    public Iterator<Pair<Long, Behavior>> getBehaviors() {
+        return this.behaviors.iterator();
+    }
+
+    @Nullable
+    public Behavior getBehavior(long id) {
+        return this.behaviors.get(id);
+    }
+
+    public void clearBehaviors() {
+        this.behaviors.clear();
     }
 
     public void update() {

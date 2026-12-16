@@ -2,6 +2,7 @@ package com.stellarith.gaia.gui;
 
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
+import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.Themes;
 import com.stellarith.gui.color.DiffuseColor;
@@ -13,20 +14,27 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JToolBar;
 
 public class SimWindow {
     private final JFrame frame;
     private Scene2D<Graphics2D> scene;
     private SimView2D simView;
     private Theme theme;
-    public SimWindow() {
+
+    public SimWindow(Simulation sim) {
         this.theme = Themes.DEFAULT;
         Scene2D<Graphics2D> scene = new Scene2D<>();
 
@@ -58,7 +66,7 @@ public class SimWindow {
         inst.setPosition(inst.getPosition().add(Vector2.X_AXIS.mul(40.0)));
         scene.getWorld().addSculpture(sculpt2);
 
-        JFrame frame = new JFrame("Gaia");
+        JFrame frame = new JFrame(sim.getScenario().getName() + " - Gaia");
 
         frame.setSize(1200, 800);
         frame.setLocationRelativeTo(null);
@@ -80,28 +88,37 @@ public class SimWindow {
         this.frame.setContentPane(main);
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setPreferredSize(new Dimension(0, 80));
-        JPanel toolbar = new JPanel();
-        toolbar.add(new JButton("Load Scenario"));
-        toolbar.add(new JButton("Reset Simulation"));
-        toolbar.add(new JButton("Start Simulation"));
-        toolbar.add(new JButton("Select Worst Quake"));
-        toolbar.add(new JButton("Export Stats"));
-        header.add(toolbar, BorderLayout.NORTH);
-        JPanel view = new JPanel();
-        view.add(new JLabel("Quake #:"));
-        view.add(new JTextField("Enter Quake ID"));
-        view.add(new JLabel("Layers:"));
-        view.add(new JCheckBox("Damage", true));
-        view.add(new JCheckBox("Assignment", true));
-        view.add(new JCheckBox("Isolated", true));
-        view.add(new JCheckBox("Critical", true));
-        view.add(new JCheckBox("Distribution", true));
-        header.add(view, BorderLayout.SOUTH);
+        JMenuBar toolbar = new JMenuBar();
+        JMenu fileMenu = new JMenu("File");
+        fileMenu.add(new JMenuItem("Load..."));
+        fileMenu.add(new JMenuItem("Export..."));
+        JMenu sceMenu = new JMenu("Simulation");
+        sceMenu.add(new JMenuItem("Start Simulation"));
+        sceMenu.add(new JMenuItem("Reset Simulation"));
+        JMenu selectMenu = new JMenu("Selection");
+        selectMenu.add(new JMenuItem("Select Earthquake by ID..."));
+        selectMenu.add(new JMenuItem("Select Worst Earthquake"));
+        JMenu viewMenu = new JMenu("View");
+        JMenu layersMenu = new JMenu("Layers");
+        viewMenu.add(layersMenu);
+        layersMenu.add(new JCheckBoxMenuItem("Damage", true));
+        layersMenu.add(new JCheckBoxMenuItem("Assignment", true));
+        layersMenu.add(new JCheckBoxMenuItem("Isolated", true));
+        layersMenu.add(new JCheckBoxMenuItem("Critical", true));
+        layersMenu.add(new JCheckBoxMenuItem("Distribution", true));
+        JMenu helpMenu = new JMenu("Help");
+        helpMenu.add(new JMenuItem("Select Language..."));
+        helpMenu.add(new JMenuItem("About..."));
+        toolbar.add(fileMenu);
+        toolbar.add(sceMenu);
+        toolbar.add(selectMenu);
+        toolbar.add(viewMenu);
+        toolbar.add(helpMenu);
+
+        this.frame.setJMenuBar(toolbar);
         main.add(header, BorderLayout.NORTH);
 
-        JPanel footer = new JPanel();
-        footer.setPreferredSize(new Dimension(0, 40));
+        JToolBar footer = new JToolBar();
         footer.add(new JLabel("Progress:"));
         var prog = new JProgressBar();
         prog.setValue(100);
