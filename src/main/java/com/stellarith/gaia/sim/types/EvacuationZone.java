@@ -1,6 +1,8 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.range.Defaulted;
+import java.util.function.Supplier;
 
 public class EvacuationZone extends Association {
     private final int capacity;
@@ -71,5 +73,14 @@ public class EvacuationZone extends Association {
     public void reset() {
         this.allocated.revert();
         this.population.revert();
+    }
+
+    @Override
+    public HashMap<String, Supplier<Object>> getInfoFields() {
+        var map = super.getInfoFields();
+        map.insert("evac.capacity", this::getCapacity);
+        map.insert("evac.allocated", this::getAllocated);
+        map.insert("evac.population", this::getPopulation);
+        return map;
     }
 }

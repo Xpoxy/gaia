@@ -46,20 +46,6 @@ public class SimWindow {
         scene.getWorld().addSculpture(sculpt);
 
         // evac zone
-        var baseColor2 = new DiffuseColor(
-            () -> this.theme,
-            "evac_zone.diffuse"
-        );
-        var sculpt2 = new Sculpture2D<>(new BoxRenderer2D(
-            baseColor2,
-            baseColor2.contrasted(),
-            2,
-            40.0,
-            40.0
-        ));
-        var inst = sculpt2.instantiate();
-        inst.setPosition(inst.getPosition().add(Vector2.X_AXIS.mul(40.0)));
-        scene.getWorld().addSculpture(sculpt2);
 
         JFrame frame = new JFrame(sim.getScenario().getName() + " - Gaia");
 

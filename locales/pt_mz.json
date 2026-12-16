@@ -3,6 +3,8 @@
     "name": "Português (Moçambique)",
     "progress": 100.0
   },
+  "yes": "sim",
+  "no": "não",
   "file.title": "Ficheiro",
   "file.load": "Carregar...",
   "file.export": "Exportar...",

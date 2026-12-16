@@ -7,6 +7,7 @@ import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,7 +23,7 @@ public abstract class Place {
             return lhs.equals(rhs);
         }
     };
-    
+
     private final @NotNull String id;
 
     protected Place(@NotNull String id) {
@@ -102,5 +103,11 @@ public abstract class Place {
             return this.id.equals(place.id);
         }
         return false;
+    }
+
+    public HashMap<String, Supplier<Object>> getInfoFields() {
+        HashMap<String, Supplier<Object>> map = new HashMap<>(Hashers.STRING);
+        map.insert("place.id", this::getId);
+        return map;
     }
 }

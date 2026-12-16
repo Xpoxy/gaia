@@ -3,6 +3,8 @@
     "name": "Türkçe",
     "progress": 100.0
   },
+  "yes": "evet",
+  "no": "hayır",
   "file.title": "Dosya",
   "file.load": "Yükle...",
   "file.export": "Dışa aktar...",

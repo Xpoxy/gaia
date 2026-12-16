@@ -32,4 +32,9 @@ public class Defaulted<T> {
     public void revert() {
         this.value = this.def;
     }
+
+    @Override
+    public String toString() {
+        return this.value.toString();
+    }
 }

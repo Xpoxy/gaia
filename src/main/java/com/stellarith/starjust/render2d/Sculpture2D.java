@@ -7,10 +7,12 @@ import java.util.function.Consumer;
 public class Sculpture2D<R> {
     private final Vec<Instance> instances;
     private Renderer2D<R> renderer;
+    private boolean isVisible;
 
     public Sculpture2D(Renderer2D<R> renderer) {
         this.instances = new Vec<>();
         this.renderer = renderer;
+        this.isVisible = true;
     }
 
     public Renderer2D<R> getRenderer() {
@@ -31,6 +33,14 @@ public class Sculpture2D<R> {
         Instance inst = new Instance(this);
         this.instances.push(inst);
         return inst;
+    }
+
+    public boolean isVisible() {
+        return this.isVisible;
+    }
+
+    public void setVisible(boolean isVisible) {
+        this.isVisible = isVisible;
     }
 
     public static class Instance {

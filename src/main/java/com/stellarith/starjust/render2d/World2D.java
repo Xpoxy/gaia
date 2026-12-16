@@ -53,6 +53,9 @@ public class World2D<R> {
         Camera2D cam = this.getMainCamera();
         for (Pair<Long, Sculpture2D<R>> pair : this.sculptures) {
             Sculpture2D<R> sculpt = pair.value();
+            if (!sculpt.isVisible()) {
+                continue;
+            }
             Renderer2D<R> rend = sculpt.getRenderer();
 
             sculpt.forInstances(i -> {

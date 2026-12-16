@@ -11,11 +11,9 @@ import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 
-import com.stellarith.util.Opt;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-// import java.util.PriorityQueue;
 import com.stellarith.collections.PriorityQueue;
 
 import java.util.function.Predicate;
@@ -238,5 +236,13 @@ public class Node extends Place {
             (k, v) -> new Pair<>(k, v.build()),
             () -> new HashMap<>(Place.HASHER)
         );
+    }
+
+    @Override
+    public HashMap<String, Supplier<Object>> getInfoFields() {
+        var map = super.getInfoFields();
+        map.insert("node.position", this::getPosition);
+        map.insert("node.connection_count", this::getConnectedRoadCount);
+        return map;
     }
 }

@@ -1,12 +1,16 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.HashMap;
+import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
+import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import com.stellarith.starjust.render2d.World2D;
@@ -18,6 +22,8 @@ import javax.swing.JLabel;
 
 public class SimView2D extends WorldView2D {
     private final JLabel statusLabel;
+    private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
+    private final HashMap<Road, Sculpture2D.Instance> roadInstances;
 
     public SimView2D(World2D<Graphics2D> world) {
         super(world);
@@ -25,6 +31,8 @@ public class SimView2D extends WorldView2D {
         this.add(statusLabel);
 
         this.statusLabel = statusLabel;
+        this.nodeInstances = new HashMap<>(Place.HASHER);
+        this.roadInstances = new HashMap<>(Place.HASHER);
     }
 
     private void drawRoads(Simulation sim, Supplier<Theme> themeSupplier) {
@@ -56,6 +64,7 @@ public class SimView2D extends WorldView2D {
             inst.setScale(inst
                 .getScale()
                 .mul(Vector2.Y_AXIS.mul(road.getLength() / 4000.0 * 16.0)));
+            this.roadInstances.insert(road, inst);
         });
         this.getWorld().addSculpture(sculpt);
     }
@@ -73,21 +82,62 @@ public class SimView2D extends WorldView2D {
         var sce = sim.getScenario();
         sim.getRegistrar().getNodes().forEachRemaining(p -> {
             Node node = p.value();
+            var inst = sculpt.instantiate();
+            inst.setPosition(node
+                .getPosition()
+                .sub(Vector2.X_AXIS.mul(sce.getMedianLatitude()))
+                .sub(Vector2.Y_AXIS.mul(sce.getMedianLongitude()))
+                .mul(4000));
+            this.nodeInstances.insert(node, inst);
+        });
+        this.getWorld().addSculpture(sculpt);
+    }
+
+    private void drawDistricts(Simulation sim, Supplier<Theme> themeSupplier) {
+        var baseColor = new DiffuseColor(themeSupplier, "district.diffuse");
+        var sculpt = new Sculpture2D<>(new CircleRenderer2D(
+            baseColor,
+            baseColor.contrasted(),
+            0.5,
+            3.0
+        ));
+        sim.getRegistrar().getDistricts().forEachRemaining(dist -> {
             sculpt
                 .instantiate()
-                .setPosition(node
-                    .getPosition()
-                    .sub(Vector2.X_AXIS.mul(sce.getMedianLatitude()))
-                    .sub(Vector2.Y_AXIS.mul(sce.getMedianLongitude()))
-                    .mul(4000));
+                .setPosition(this.nodeInstances
+                    .get(dist.value().getNode())
+                    .getPosition());
+        });
+        this.getWorld().addSculpture(sculpt);
+    }
+
+    private void drawEvacZones(Simulation sim, Supplier<Theme> themeSupplier) {
+        var baseColor = new DiffuseColor(themeSupplier, "evac.diffuse");
+        var sculpt = new Sculpture2D<>(new BoxRenderer2D(
+            baseColor,
+            baseColor.contrasted(),
+            0.5,
+            6.0,
+            6.0
+        ));
+        sim.getRegistrar().getEvacuationZones().forEachRemaining(evac -> {
+            sculpt
+                .instantiate()
+                .setPosition(this.nodeInstances
+                    .get(evac.value().getNode())
+                    .getPosition());
         });
         this.getWorld().addSculpture(sculpt);
     }
 
     public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
+        this.roadInstances.clear();
+        this.nodeInstances.clear();
         this.getWorld().clear();
         this.drawRoads(sim, themeSupplier);
         this.drawNodes(sim, themeSupplier);
+        this.drawDistricts(sim, themeSupplier);
+        this.drawEvacZones(sim, themeSupplier);
     }
 
     @Override

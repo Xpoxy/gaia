@@ -1,8 +1,10 @@
 package com.stellarith.gaia.sim.types;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -116,5 +118,18 @@ public class Road extends Place {
     public void reset() {
         this.isFortified.revert();
         this.isDestroyed.revert();
+    }
+
+    @Override
+    public HashMap<String, Supplier<Object>> getInfoFields() {
+        var map = super.getInfoFields();
+        map.insert("road.start", () -> this.getStart().getId());
+        map.insert("road.end", () -> this.getEnd().getId());
+        map.insert("road.position", this::getPosition);
+        map.insert("road.length", this::getLength);
+        map.insert("road.durability", this::getDurability);
+        map.insert("road.is_fortified", this::isFortified);
+        map.insert("road.is_destroyed", this::isDestroyed);
+        return map;
     }
 }

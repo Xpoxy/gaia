@@ -3,6 +3,8 @@
     "name": "American English",
     "progress": 100.0
   },
+  "yes": "yes",
+  "no": "no",
   "file.title": "File",
   "file.load": "Load...",
   "file.export": "Export...",
