@@ -8,18 +8,13 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.Place;
-import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gaia.sim.types.Storage;
-import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.IntUnaryOperator;
 
 public class Simulation {
     private final Registrar registrar;
@@ -31,6 +26,8 @@ public class Simulation {
         this.registrar = registrar;
         this.scenario = scenario;
         this.jobs = new Vec<>();
+
+        this.updateIsolation();
     }
 
     public Simulation(Path path) {
@@ -39,6 +36,8 @@ public class Simulation {
         this.registrar = reg;
         this.scenario = reg.createScenario();
         this.jobs = new Vec<>();
+        
+        this.updateIsolation();
     }
 
     public Registrar getRegistrar() {
@@ -85,18 +84,28 @@ public class Simulation {
                            " roads destroyed");
     }
 
+    public void updateIsolation() {
+        this.blockOnJobs();
+        this
+            .getRegistrar()
+            .getDistricts()
+            .forEachRemaining(p -> p.value().markIsolated());
+
+        var visitorFactory = Place.sharedVisitorFactory();
+        this
+            .getRegistrar()
+            .getStorages()
+            .forEachRemaining(stringStoragePair -> {
+                Storage storage = stringStoragePair.value();
+                var t = new Thread(() -> {
+                    storage.updateIsolatedDistricts(visitorFactory.get());
+                });
+                this.jobs.push(t);
+                t.start();
+            });
+    }
+
     public void strike(Earthquake earthquake, boolean doJobs) {
-        System.out.println("striking: " + earthquake);
-
-        // pre pass
-        if (doJobs) {
-            this.blockOnJobs();
-            this
-                .getRegistrar()
-                .getDistricts()
-                .forEachRemaining(p -> p.value().markIsolated());
-        }
-
         // strikes
         this
             .getRegistrar()
@@ -119,18 +128,7 @@ public class Simulation {
 
         // post pass
         if (doJobs) {
-            var visitorFactory = Place.sharedVisitorFactory();
-            this
-                .getRegistrar()
-                .getStorages()
-                .forEachRemaining(stringStoragePair -> {
-                    Storage storage = stringStoragePair.value();
-                    var t = new Thread(() -> {
-                        storage.updateIsolatedDistricts(visitorFactory.get());
-                    });
-                    this.jobs.push(t);
-                    t.start();
-                });
+            this.updateIsolation();
         }
     }
 
