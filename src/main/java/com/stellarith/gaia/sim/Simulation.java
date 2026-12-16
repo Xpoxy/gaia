@@ -1,5 +1,6 @@
 package com.stellarith.gaia.sim;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Iterators;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
@@ -8,23 +9,30 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.math.Vector2;
-
+import java.io.File;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntUnaryOperator;
 
 public class Simulation {
     private final Registrar registrar;
     private final Scenario scenario;
 
     private final List<Thread> jobs;
+    private final Earthquake[] earthquakes;
 
     public Simulation(Registrar registrar, Scenario scenario) {
         this.registrar = registrar;
         this.scenario = scenario;
         this.jobs = new Vec<>();
+        this.earthquakes = new Earthquake[scenario.getGridSize() *
+                                          scenario.getGridSize() *
+                                          scenario.getMagnitudes().length()];
     }
 
     public Registrar getRegistrar() {
@@ -137,9 +145,7 @@ public class Simulation {
     public void run() {
         Scenario sce = this.getScenario();
         int gridSize = sce.getGridSize();
-        Earthquake[] quakes = new Earthquake[gridSize *
-                                             gridSize *
-                                             sce.getMagnitudes().length()];
+        Earthquake[] quakes = this.earthquakes;
 
         int i = 0;
         for (int row = 0;
