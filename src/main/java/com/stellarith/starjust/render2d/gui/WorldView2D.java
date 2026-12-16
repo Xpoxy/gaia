@@ -14,6 +14,10 @@ public class WorldView2D extends JPanel {
         this.world = world;
     }
 
+    public World2D<Graphics2D> getWorld() {
+        return world;
+    }
+
     public void redraw(Graphics2D rendererContext) {
         Dimension size = this.getSize();
         this.world.redraw(

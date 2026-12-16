@@ -11,6 +11,7 @@ public class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
+    private final Defaulted<Boolean> isFortified;
     private final Defaulted<Boolean> isDestroyed;
 
     public Road(
@@ -25,7 +26,16 @@ public class Road extends Place {
         this.end = end;
         this.length = length;
         this.durability = durability;
+        this.isFortified = Defaulted.of(false);
         this.isDestroyed = Defaulted.of(false);
+    }
+
+    public boolean isFortified() {
+        return this.isFortified.getValue();
+    }
+
+    public void fortify() {
+        this.isFortified.setValue(true);
     }
 
     public boolean isDestroyed() {
@@ -41,9 +51,10 @@ public class Road extends Place {
         return this.getMidpoint();
     }
 
-    /// Whether this road would get destroyed if struct by an earthquake with
-    /// `magnitude` on `origin`.
     public boolean wouldGetDestroyed(double magnitude, Vector2 origin) {
+        if (this.isFortified()) {
+            return false;
+        }
         return this.calculateImpactIntensity(magnitude, origin) >=
                this.getDurability();
     }
@@ -104,6 +115,7 @@ public class Road extends Place {
 
     @Override
     public void reset() {
+        this.isFortified.revert();
         this.isDestroyed.revert();
     }
 }

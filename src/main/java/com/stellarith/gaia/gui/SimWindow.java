@@ -4,9 +4,7 @@ import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
-import com.stellarith.gui.Themes;
 import com.stellarith.gui.color.DiffuseColor;
-import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Scene2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
@@ -26,7 +24,8 @@ import javax.swing.JToolBar;
 
 public class SimWindow {
     private final JFrame frame;
-    private Scene2D<Graphics2D> scene;
+    private final Scene2D<Graphics2D> scene;
+    private final Simulation sim;
     private SimView2D simView;
     private Theme theme;
 
@@ -69,6 +68,7 @@ public class SimWindow {
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
+        this.sim = sim;
         this.scene = scene;
         this.frame = frame;
         this.repopulate();
@@ -142,7 +142,8 @@ public class SimWindow {
         layersMenu.add(new JCheckBoxMenuItem(
             Application
                 .getTranslator()
-                .translate("layers.distribution"), true
+                .translate("layers.distribution"),
+            true
         ));
         JMenu helpMenu = new JMenu(Application
             .getTranslator()
@@ -187,6 +188,7 @@ public class SimWindow {
 
         SimView2D simView = new SimView2D(this.scene.getWorld());
         left.add(simView);
+        simView.repopulate(this.sim, () -> this.theme);
         this.simView = simView;
 
         JSplitPane split = new JSplitPane(
@@ -199,6 +201,10 @@ public class SimWindow {
         main.add(split, BorderLayout.CENTER);
 
         this.frame.setVisible(true);
+    }
+
+    public Theme getTheme() {
+        return this.theme;
     }
 
     public void setTheme(Theme theme) {

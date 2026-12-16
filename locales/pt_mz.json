@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "name": "Português (Moçambique)",
+    "progress": 100.0
+  },
+  "file.title": "Ficheiro",
+  "file.load": "Carregar...",
+  "file.export": "Exportar...",
+  "simulation.title": "Simulação",
+  "simulation.start": "Iniciar Simulação",
+  "simulation.reset": "Repor Simulação",
+  "selection.title": "Selecção",
+  "selection.earthquakeById": "Seleccionar Sismo por ID...",
+  "selection.worstEarthquake": "Seleccionar o Pior Sismo",
+  "view.title": "Ver",
+  "view.layers": "Camadas",
+  "layers.damage": "Danos",
+  "layers.assignment": "Atribuição",
+  "layers.isolated": "Isolados",
+  "layers.critical": "Críticos",
+  "layers.distribution": "Distribuição",
+  "help.title": "Ajuda",
+  "help.selectLanguage": "Seleccionar Idioma...",
+  "help.about": "Acerca de...",
+  "footer.progress": "Progresso:",
+  "footer.progress.finished": "Concluído"
+}

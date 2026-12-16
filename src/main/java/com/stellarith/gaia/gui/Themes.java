@@ -1,5 +1,6 @@
-package com.stellarith.gui;
+package com.stellarith.gaia.gui;
 
+import com.stellarith.gui.Theme;
 import java.awt.Color;
 
 public record Themes() {
@@ -13,6 +14,7 @@ public record Themes() {
             .withColor("background", Color.WHITE)
             .withColor("foreground", Color.BLACK)
             .withColor("road.diffuse", Color.GRAY)
+            .withColor("node.diffuse", Color.GRAY)
             .withColor("evac_zone.diffuse", Color.GREEN)
             .withContrast(Color::darker)
             .build();
@@ -20,6 +22,7 @@ public record Themes() {
             .withColor("background", Color.BLACK)
             .withColor("foreground", Color.WHITE)
             .withColor("road.diffuse", Color.GRAY)
+            .withColor("node.diffuse", Color.GRAY)
             .withColor("evac_zone.diffuse", Color.GREEN)
             .withContrast(Color::brighter)
             .build();

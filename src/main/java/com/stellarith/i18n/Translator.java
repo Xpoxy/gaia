@@ -6,19 +6,19 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
 public class Translator {
     public static final Path DEFAULT_LOCALES_DIR = Path.of("./locales");
+    public static final String AMERICAN_ENGLISH = "en_us";
 
     private final Path localesDir;
-    private Locale locale;
+    private String locale;
     private boolean loaded;
     @Nullable
     private JsonObject translations;
 
-    public Translator(Path localesDir, Locale defaultLocale) {
+    public Translator(Path localesDir, String defaultLocale) {
         this.localesDir = localesDir.toAbsolutePath();
         this.locale = defaultLocale;
         this.loaded = false;
@@ -26,29 +26,28 @@ public class Translator {
     }
 
     public Translator(Path localesDir) {
-        this(localesDir, Locale.US);
+        this(localesDir, AMERICAN_ENGLISH);
     }
 
-    public Translator(Locale defaultLocale) {
+    public Translator(String defaultLocale) {
         this(DEFAULT_LOCALES_DIR, defaultLocale);
     }
 
     public Translator() {
-        this(DEFAULT_LOCALES_DIR, Locale.US);
+        this(DEFAULT_LOCALES_DIR, AMERICAN_ENGLISH);
     }
 
-    public Locale getLocale() {
+    public String getLocale() {
         return this.locale;
     }
 
-    public void setLocale(Locale locale) {
+    public void setLocale(String locale) {
         this.locale = locale;
         this.loaded = false;
     }
 
     private void loadTranslations() {
-        Path locale = this.localesDir.resolve(this.locale.toLanguageTag() +
-                                              ".json");
+        Path locale = this.localesDir.resolve(this.locale + ".json");
         this.loaded = true;
         try {
             this.translations = JsonParser

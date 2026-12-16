@@ -3,6 +3,7 @@ package com.stellarith.gaia.gui;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.i18n.Translator;
+import java.nio.file.Path;
 
 public class Application {
     private static final Translator translator;
@@ -12,11 +13,7 @@ public class Application {
     }
 
     public static void run() {
-        Registrar reg = new Registrar();
-        reg.register();
-
-        var sim = new Simulation(reg, reg.createScenario());
-
+        var sim = new Simulation(Path.of("senaryo"));
         var win = new SimWindow(sim);
         while (true) {
             win.getScene().update();

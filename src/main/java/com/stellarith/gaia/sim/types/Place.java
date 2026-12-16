@@ -22,6 +22,7 @@ public abstract class Place {
             return lhs.equals(rhs);
         }
     };
+    
     private final @NotNull String id;
 
     protected Place(@NotNull String id) {

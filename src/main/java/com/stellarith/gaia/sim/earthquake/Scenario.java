@@ -6,6 +6,7 @@ import com.stellarith.math.Vector2;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,6 +28,7 @@ public class Scenario {
     private final double maxLongitude;
 
     public Scenario(
+        Path path,
         double minLatitude,
         double maxLatitude,
         double minLongitude,
@@ -38,7 +40,7 @@ public class Scenario {
         int reinforcementCount = 0;
 
         try {
-            for (String line : Files.readAllLines(Constants.SCENARIO_PATH)) {
+            for (String line : Files.readAllLines(path)) {
                 Matcher match = LINE_PATTERN.matcher(line);
                 if (!match.matches()) {
                     continue;
@@ -64,8 +66,7 @@ public class Scenario {
         } catch (IOException e) {
             logger.log(
                 Level.SEVERE,
-                "Failed to load scenario from txt file: " +
-                Constants.SCENARIO_PATH,
+                "Failed to load scenario from txt file: " + path,
                 e
             );
         }
@@ -107,5 +108,29 @@ public class Scenario {
             (this.maxLongitude - this.minLongitude) * gridPosition.y /
             (this.getGridSize() - 1)
         );
+    }
+
+    public double getMinLatitude() {
+        return minLatitude;
+    }
+
+    public double getMaxLatitude() {
+        return maxLatitude;
+    }
+
+    public double getMedianLatitude() {
+        return (maxLatitude + minLatitude) / 2.0;
+    }
+
+    public double getMinLongitude() {
+        return minLongitude;
+    }
+
+    public double getMaxLongitude() {
+        return maxLongitude;
+    }
+
+    public double getMedianLongitude() {
+        return (maxLongitude + minLongitude) / 2.0;
     }
 }

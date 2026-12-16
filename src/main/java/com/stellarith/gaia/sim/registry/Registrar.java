@@ -8,6 +8,7 @@ import com.stellarith.gaia.sim.types.*;
 import com.stellarith.hash.Hashers;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -18,16 +19,17 @@ import org.apache.commons.csv.CSVRecord;
 
 public class Registrar {
     private static final Logger logger = Logger.getLogger(Registrar.class.getName());
+    private final Path path;
     private final HashMap<String, Node> nodeRegistry = new HashMap<>(Hashers.STRING);
     private final HashMap<String, District> districtRegistry = new HashMap<>(
-            Hashers.STRING);
+        Hashers.STRING);
     private final HashMap<String, EvacuationZone> evacuationZoneRegistry = new HashMap<>(
-            Hashers.STRING);
+        Hashers.STRING);
     private final HashMap<String, Storage> storageRegistry = new HashMap<>(
-            Hashers.STRING);
+        Hashers.STRING);
     private final HashMap<String, Road> roadRegistry = new HashMap<>(Hashers.STRING);
     private final HashMap<String, Association> namedPlaceRegistry = new HashMap<>(
-            Hashers.STRING);
+        Hashers.STRING);
     private boolean isLocked = false;
 
     private double minLatitude = Double.POSITIVE_INFINITY;
@@ -35,16 +37,26 @@ public class Registrar {
     private double minLongitude = Double.POSITIVE_INFINITY;
     private double maxLongitude = 0;
 
+    public Registrar(Path path) {
+        this.path = path;
+    }
+
     public Scenario createScenario() {
-        return new Scenario(this.minLatitude, this.maxLatitude, this.minLongitude, this.maxLongitude);
+        return new Scenario(
+            this.path.resolve(Constants.SCENARIO_FILE),
+            this.minLatitude,
+            this.maxLatitude,
+            this.minLongitude,
+            this.maxLongitude
+        );
     }
 
     private void registerNodes() {
         try {
             CSVParser parser = CSVParser.parse(
-                    Constants.NODES_PATH,
-                    Constants.CHARSET,
-                    Constants.CSV_FORMAT
+                this.path.resolve(Constants.NODES_FILE),
+                Constants.CHARSET,
+                Constants.CSV_FORMAT
             );
             for (CSVRecord record : parser.getRecords()) {
                 String id = record.get(0);
@@ -69,9 +81,9 @@ public class Registrar {
             }
         } catch (IOException exception) {
             logger.log(
-                    Level.SEVERE,
-                    "Failed to load NODES from CSV file: " + Constants.NODES_PATH,
-                    exception
+                Level.SEVERE,
+                "Failed to load NODES from CSV file: " + Constants.NODES_FILE,
+                exception
             );
         }
     }
@@ -79,9 +91,9 @@ public class Registrar {
     private void registerDistricts() {
         try {
             CSVParser parser = CSVParser.parse(
-                    Constants.DISTRICTS_PATH,
-                    Constants.CHARSET,
-                    Constants.CSV_FORMAT
+                this.path.resolve(Constants.DISTRICTS_FILE),
+                Constants.CHARSET,
+                Constants.CSV_FORMAT
             );
             for (CSVRecord record : parser.getRecords()) {
                 String id = record.get(0);
@@ -97,10 +109,10 @@ public class Registrar {
             }
         } catch (IOException exception) {
             logger.log(
-                    Level.SEVERE,
-                    "Failed to load DISTRICTS from CSV file: " +
-                            Constants.DISTRICTS_PATH,
-                    exception
+                Level.SEVERE,
+                "Failed to load DISTRICTS from CSV file: " +
+                Constants.DISTRICTS_FILE,
+                exception
             );
         }
     }
@@ -108,9 +120,9 @@ public class Registrar {
     private void registerEvacuationZones() {
         try {
             CSVParser parser = CSVParser.parse(
-                    Constants.EVACUATION_ZONES_PATH,
-                    Constants.CHARSET,
-                    Constants.CSV_FORMAT
+                this.path.resolve(Constants.EVACUATION_ZONES_FILE),
+                Constants.CHARSET,
+                Constants.CSV_FORMAT
             );
             for (CSVRecord record : parser.getRecords()) {
                 String id = record.get(0);
@@ -120,10 +132,10 @@ public class Registrar {
 
                 Node node = nodeRegistry.get(nodeId);
                 EvacuationZone evacuationZone = new EvacuationZone(
-                        id,
-                        name,
-                        capacity,
-                        node
+                    id,
+                    name,
+                    capacity,
+                    node
                 );
 
                 evacuationZoneRegistry.insert(id, evacuationZone);
@@ -131,10 +143,10 @@ public class Registrar {
             }
         } catch (IOException exception) {
             logger.log(
-                    Level.SEVERE,
-                    "Failed to load EVACUATION ZONES from CSV file: " +
-                            Constants.EVACUATION_ZONES_PATH,
-                    exception
+                Level.SEVERE,
+                "Failed to load EVACUATION ZONES from CSV file: " +
+                Constants.EVACUATION_ZONES_FILE,
+                exception
             );
         }
     }
@@ -142,9 +154,9 @@ public class Registrar {
     private void registerStorages() {
         try {
             CSVParser parser = CSVParser.parse(
-                    Constants.STORAGES_PATH,
-                    Constants.CHARSET,
-                    Constants.CSV_FORMAT
+                this.path.resolve(Constants.STORAGES_FILE),
+                Constants.CHARSET,
+                Constants.CSV_FORMAT
             );
             for (CSVRecord record : parser.getRecords()) {
                 String id = record.get(0);
@@ -159,10 +171,10 @@ public class Registrar {
             }
         } catch (IOException exception) {
             logger.log(
-                    Level.SEVERE,
-                    "Failed to load STORAGES from CSV file: " +
-                            Constants.STORAGES_PATH,
-                    exception
+                Level.SEVERE,
+                "Failed to load STORAGES from CSV file: " +
+                Constants.STORAGES_FILE,
+                exception
             );
         }
     }
@@ -170,9 +182,9 @@ public class Registrar {
     private void registerRoads() {
         try {
             CSVParser parser = CSVParser.parse(
-                    Constants.ROADS_PATH,
-                    Constants.CHARSET,
-                    Constants.CSV_FORMAT
+                this.path.resolve(Constants.ROADS_FILE),
+                Constants.CHARSET,
+                Constants.CSV_FORMAT
             );
             for (CSVRecord record : parser.getRecords()) {
                 String id = record.get(0);
@@ -185,11 +197,11 @@ public class Registrar {
                 Node endNode = nodeRegistry.get(endNodeId);
 
                 Road road = new Road(
-                        id,
-                        startNode,
-                        endNode,
-                        length,
-                        durability
+                    id,
+                    startNode,
+                    endNode,
+                    length,
+                    durability
                 );
 
                 startNode.buildRoad(road);
@@ -199,9 +211,9 @@ public class Registrar {
             }
         } catch (IOException exception) {
             logger.log(
-                    Level.SEVERE,
-                    "Failed to load ROADS from CSV file: " + Constants.ROADS_PATH,
-                    exception
+                Level.SEVERE,
+                "Failed to load ROADS from CSV file: " + Constants.ROADS_FILE,
+                exception
             );
         }
     }
@@ -215,7 +227,7 @@ public class Registrar {
     }
 
     public void forAllPlaces(
-            Consumer<Pair<String, ? extends Place>> call
+        Consumer<Pair<String, ? extends Place>> call
     ) {
         this.getNodes().forEachRemaining(call);
         this.getRoads().forEachRemaining(call);
@@ -278,8 +290,8 @@ public class Registrar {
         while (iter.hasNext()) {
             Road road = iter.next();
             Node other = road.getStart() == node0
-                    ? road.getEnd()
-                    : road.getStart();
+                ? road.getEnd()
+                : road.getStart();
             if (other == node1) {
                 return road;
             }

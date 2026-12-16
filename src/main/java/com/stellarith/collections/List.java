@@ -81,6 +81,14 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
         this.push(list, Positive.of(list.length()));
     }
 
+    public T last() {
+        return this.get(NonNegative.of(this.length() - 1));
+    }
+
+    public T first() {
+        return this.get(NonNegative.of(0));
+    }
+
     @Override
     public abstract @NotNull Iterator<T> iterator();
 
