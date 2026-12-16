@@ -15,7 +15,7 @@ public record Earthquake(
     double magnitude
 )
 {
-    private int getBlockedRoadCount(Registrar reg) {
+    public int getBlockedRoadCount(Registrar reg) {
         AtomicInteger count = new AtomicInteger(0);
         reg.getRoads().forEachRemaining(pair -> {
             Road road = pair.value();
@@ -26,7 +26,7 @@ public record Earthquake(
         return count.get();
     }
 
-    private int getTotalEvacuatedPopulation(Registrar reg) {
+    public int getTotalEvacuatedPopulation(Registrar reg) {
         AtomicInteger totalPop = new AtomicInteger(0);
         reg
             .getEvacuationZones()
@@ -36,7 +36,7 @@ public record Earthquake(
         return totalPop.get();
     }
 
-    private int getTotalUnevacuatedPopulation(Registrar reg) {
+    public int getTotalUnevacuatedPopulation(Registrar reg) {
         AtomicInteger totalPop = new AtomicInteger(0);
         reg
             .getDistricts()
@@ -46,7 +46,7 @@ public record Earthquake(
         return totalPop.get() - getTotalEvacuatedPopulation(reg);
     }
 
-    private int getIsolatedDistrictCount(Registrar reg) {
+    public int getIsolatedDistrictCount(Registrar reg) {
         AtomicInteger count = new AtomicInteger(0);
         reg.getDistricts().forEachRemaining(pair -> {
             District district = pair.value();

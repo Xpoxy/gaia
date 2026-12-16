@@ -1,0 +1,4 @@
+senaryo_adi=senaryo_0715
+izgara_boyutu=10
+risk_buyuklukleri=6.0,6.5,7.0
+guclendirme_sayisi=3

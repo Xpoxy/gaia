@@ -1,0 +1,4 @@
+senaryo_adi=senaryo_0137
+izgara_boyutu=8
+risk_buyuklukleri=5.8,6.3,6.8
+guclendirme_sayisi=3

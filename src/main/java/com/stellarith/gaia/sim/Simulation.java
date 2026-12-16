@@ -10,7 +10,9 @@ import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.Place;
+import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gaia.sim.types.Storage;
+import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 
 import java.nio.file.Path;
@@ -146,11 +148,18 @@ public class Simulation {
         this.strike(quakes[quakes.length - 1]);
     }
 
+    public 
+
     public void run() {
         Scenario sce = this.getScenario();
         int gridSize = sce.getGridSize();
         Earthquake[] quakes =
             new Earthquake[gridSize * gridSize * sce.getMagnitudes().length()];
+
+        int totalBlockage = 0;
+        int totalEvacuatedPop = 0;
+        int totalUnevacuatedPop = 0;
+        int totalIsolatedPop = 0;
 
         int i = 0;
         for (int row = 0;
@@ -168,15 +177,36 @@ public class Simulation {
                             .toRealPosition(new Vector2(row, col)), mag
                     );
                     quakes[i] = earthquake;
+                    totalBlockage += earthquake.getBlockedRoadCount(this.getRegistrar());
+                    totalEvacuatedPop += earthquake.getTotalEvacuatedPopulation(
+                        this.getRegistrar());
+                    totalUnevacuatedPop += earthquake.getTotalUnevacuatedPopulation(
+                        this.getRegistrar());
+                    totalIsolatedPop += earthquake.getTotalUnevacuatedPopulation(
+                        this.getRegistrar());
                     i++;
+                    this.getRegistrar().forAllPlaces(p -> p.value().reset());
                 }
             }
         }
 
-        this.strike(quakes);
+        strike(quakes);
     }
 
     public void reset() {
         this.getRegistrar().forAllPlaces(p -> p.value().reset());
     }
+
+    private record SimulationSummary(
+        int earthquakeCount,
+        int totalBlockage,
+        int totalEvacuatedPopulation,
+        int totalUnevacuatedPopulation,
+        int totalIsolatedPopulation,
+        String mostRiskyRoad,
+        String mostRiskyDistrict,
+        String mostPopularEvacuationZone,
+        String worstEarthquake,
+        String[] roadsToFortify
+    ) {}
 }
