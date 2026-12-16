@@ -6,14 +6,12 @@ import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.Themes;
 import com.stellarith.gui.color.DiffuseColor;
+import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Scene2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.awt.Graphics2D;
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -21,11 +19,9 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.JToolBar;
 
 public class SimWindow {
@@ -79,7 +75,7 @@ public class SimWindow {
     }
 
     public Scene2D<Graphics2D> getScene() {
-        return scene;
+        return this.scene;
     }
 
     private void repopulate() {
@@ -89,26 +85,74 @@ public class SimWindow {
 
         JPanel header = new JPanel(new BorderLayout());
         JMenuBar toolbar = new JMenuBar();
-        JMenu fileMenu = new JMenu("File");
-        fileMenu.add(new JMenuItem("Load..."));
-        fileMenu.add(new JMenuItem("Export..."));
-        JMenu sceMenu = new JMenu("Simulation");
-        sceMenu.add(new JMenuItem("Start Simulation"));
-        sceMenu.add(new JMenuItem("Reset Simulation"));
-        JMenu selectMenu = new JMenu("Selection");
-        selectMenu.add(new JMenuItem("Select Earthquake by ID..."));
-        selectMenu.add(new JMenuItem("Select Worst Earthquake"));
-        JMenu viewMenu = new JMenu("View");
-        JMenu layersMenu = new JMenu("Layers");
+        JMenu fileMenu = new JMenu(Application
+            .getTranslator()
+            .translate("file.title"));
+        fileMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("file.load")));
+        fileMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("file.export")));
+        JMenu sceMenu = new JMenu(Application
+            .getTranslator()
+            .translate("simulation.title"));
+        sceMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("simulation.start")));
+        sceMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("simulation.reset")));
+        JMenu selectMenu = new JMenu(Application
+            .getTranslator()
+            .translate("selection.title"));
+        selectMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("selection.earthquakeById")));
+        selectMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("selection.worstEarthquake")));
+        JMenu viewMenu = new JMenu(Application
+            .getTranslator()
+            .translate("view.title"));
+        JMenu layersMenu = new JMenu(Application
+            .getTranslator()
+            .translate("view.layers"));
         viewMenu.add(layersMenu);
-        layersMenu.add(new JCheckBoxMenuItem("Damage", true));
-        layersMenu.add(new JCheckBoxMenuItem("Assignment", true));
-        layersMenu.add(new JCheckBoxMenuItem("Isolated", true));
-        layersMenu.add(new JCheckBoxMenuItem("Critical", true));
-        layersMenu.add(new JCheckBoxMenuItem("Distribution", true));
-        JMenu helpMenu = new JMenu("Help");
-        helpMenu.add(new JMenuItem("Select Language..."));
-        helpMenu.add(new JMenuItem("About..."));
+        layersMenu.add(new JCheckBoxMenuItem(
+            Application
+                .getTranslator()
+                .translate("layers.damage"), true
+        ));
+        layersMenu.add(new JCheckBoxMenuItem(
+            Application
+                .getTranslator()
+                .translate("layers.assignment"), true
+        ));
+        layersMenu.add(new JCheckBoxMenuItem(
+            Application
+                .getTranslator()
+                .translate("layers.isolated"), true
+        ));
+        layersMenu.add(new JCheckBoxMenuItem(
+            Application
+                .getTranslator()
+                .translate("layers.critical"), true
+        ));
+        layersMenu.add(new JCheckBoxMenuItem(
+            Application
+                .getTranslator()
+                .translate("layers.distribution"), true
+        ));
+        JMenu helpMenu = new JMenu(Application
+            .getTranslator()
+            .translate("help.title"));
+        helpMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("help.selectLanguage")));
+        helpMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("help.about")));
         toolbar.add(fileMenu);
         toolbar.add(sceMenu);
         toolbar.add(selectMenu);
@@ -119,11 +163,16 @@ public class SimWindow {
         main.add(header, BorderLayout.NORTH);
 
         JToolBar footer = new JToolBar();
-        footer.add(new JLabel("Progress:"));
+        footer.add(new JLabel(Application
+            .getTranslator()
+            .translate("footer.progress")));
         var prog = new JProgressBar();
         prog.setValue(100);
         footer.add(prog);
-        footer.add(new JLabel("300/300 | Finished"));
+        footer.add(new JLabel("300/300 | " +
+                              Application
+                                  .getTranslator()
+                                  .translate("footer.progress.finished")));
         main.add(footer, BorderLayout.SOUTH);
 
         JPanel left = new JPanel(new BorderLayout());

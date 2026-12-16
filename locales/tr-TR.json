@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "name": "Türkçe",
+    "progress": 100.0
+  },
+  "file.title": "Dosya",
+  "file.load": "Yükle...",
+  "file.export": "Dışa aktar...",
+  "simulation.title": "Simülasyon",
+  "simulation.start": "Simülasyonu Başlat",
+  "simulation.reset": "Simülasyonu sıfırla",
+  "selection.title": "Seçim",
+  "selection.earthquakeById": "ID ile Deprem Seç...",
+  "selection.worstEarthquake": "En Kötü Depremi Seç",
+  "view.title": "Görünüm",
+  "view.layers": "Katmanlar",
+  "layers.damage": "Hasar",
+  "layers.assignment": "Atama",
+  "layers.isolated": "İzole",
+  "layers.critical": "Kritik",
+  "layers.distribution": "Dağıtım",
+  "help.title": "Yardım",
+  "help.selectLanguage": "Dil Seçimi...",
+  "help.about": "Hakkında...",
+  "footer.progress": "Tamamlanma:",
+  "footer.progress.finished": "Tamamlandı"
+}

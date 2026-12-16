@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "name": "American English",
+    "progress": 100.0
+  },
+  "file.title": "File",
+  "file.load": "Load...",
+  "file.export": "Export...",
+  "simulation.title": "Simulation",
+  "simulation.start": "Start Simulation",
+  "simulation.reset": "Reset Simulation",
+  "selection.title": "Selection",
+  "selection.earthquakeById": "Select Earthquake by ID...",
+  "selection.worstEarthquake": "Select Worst Earthquake",
+  "view.title": "View",
+  "view.layers": "Layers",
+  "layers.damage": "Damage",
+  "layers.assignment": "Assignment",
+  "layers.isolated": "Isolated",
+  "layers.critical": "Critical",
+  "layers.distribution": "Distribution",
+  "help.title": "Help",
+  "help.selectLanguage": "Select Language...",
+  "help.about": "About...",
+  "footer.progress": "Progress:",
+  "footer.progress.finished": "Finished"
+}
