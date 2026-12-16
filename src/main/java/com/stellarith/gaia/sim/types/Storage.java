@@ -1,8 +1,11 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Visitor;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.NotNull;
 
 public class Storage extends Association {
     public Storage(String id, String name, Node node) {
@@ -25,8 +28,7 @@ public class Storage extends Association {
     }
 
     @Override
-    public HashMap<String, Supplier<Object>> getInfoFields() {
-        var map = super.getInfoFields();
-        return map;
+    public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
+        return super.getInfoFields();
     }
 }

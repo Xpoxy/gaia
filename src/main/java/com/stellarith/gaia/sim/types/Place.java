@@ -1,6 +1,9 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.hash.Hasher;
@@ -105,9 +108,10 @@ public abstract class Place {
         return false;
     }
 
-    public HashMap<String, Supplier<Object>> getInfoFields() {
-        HashMap<String, Supplier<Object>> map = new HashMap<>(Hashers.STRING);
-        map.insert("place.id", this::getId);
-        return map;
+    @NotNull
+    public List<Pair<String, Supplier<Object>>> getInfoFields() {
+        List<Pair<String, Supplier<Object>>> fields = new Vec<>();
+        fields.push(Pair.of("place.id", this::getId));
+        return fields;
     }
 }

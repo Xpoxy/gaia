@@ -1,6 +1,7 @@
 package com.stellarith.gaia.gui;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.Pair;
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
@@ -10,29 +11,32 @@ import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
-import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import com.stellarith.starjust.render2d.World2D;
 import com.stellarith.starjust.render2d.gui.WorldView2D;
+import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.MouseInfo;
+import java.util.StringJoiner;
 import java.util.function.Supplier;
-import javax.swing.JLabel;
+import javax.swing.JTextArea;
 
 public class SimView2D extends WorldView2D {
-    private final JLabel statusLabel;
+    private final JTextArea statusLabel;
     private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
+    private Place selected;
 
     public SimView2D(World2D<Graphics2D> world) {
         super(world);
-        JLabel statusLabel = new JLabel();
+        JTextArea statusLabel = new JTextArea();
+        statusLabel.setEditable(false);
         this.add(statusLabel);
 
         this.statusLabel = statusLabel;
         this.nodeInstances = new HashMap<>(Place.HASHER);
         this.roadInstances = new HashMap<>(Place.HASHER);
+        this.selected = null;
     }
 
     private void drawRoads(Simulation sim, Supplier<Theme> themeSupplier) {
@@ -143,8 +147,51 @@ public class SimView2D extends WorldView2D {
     @Override
     public void redraw(Graphics2D rendererContext) {
         super.redraw(rendererContext);
-        this.statusLabel.setText(String.valueOf(MouseInfo
-            .getPointerInfo()
-            .getLocation()));
+        Dimension size = this.getSize();
+
+        var cam = this.getWorld().getMainCamera();
+        var mousePosRaw = this.getMousePosition();
+        if (mousePosRaw == null) {
+            this.statusLabel.setVisible(false);
+            return;
+        }
+        var mousePos = new Vector2(mousePosRaw.x, mousePosRaw.y);
+        mousePosRaw.translate(10, 10);
+        this.statusLabel.setLocation(mousePosRaw);
+        double bestLength = Double.MAX_VALUE;
+        Node best = null;
+        for (Pair<Node, Sculpture2D.Instance> nodeInstance : this.nodeInstances) {
+            double len = cam.toScreenPosition(
+                new Vector2(
+                    (double) size.width / 2.0,
+                    (double) size.height / 2.0
+                ),
+                nodeInstance.value().getPosition()
+            ).sub(mousePos).lengthSquared();
+            if (bestLength > len) {
+                bestLength = len;
+                best = nodeInstance.key();
+            }
+        }
+
+        if (bestLength > 100.0) {
+            this.statusLabel.setVisible(false);
+            return;
+        }
+
+        this.statusLabel.setVisible(true);
+        if (best != null && best != this.selected) {
+            var joiner = new StringJoiner("\n");
+            var translator = Application.getTranslator();
+            var assoc = best.getAssociated();
+            Place place = assoc == null ? best : assoc;
+            for (Pair<String, Supplier<Object>> infoField : place.getInfoFields()) {
+                joiner.add(translator.translate(infoField.key()) +
+                           ": " +
+                           infoField.value().get());
+            }
+            this.statusLabel.setText(joiner.toString());
+            this.selected = place;
+        }
     }
 }

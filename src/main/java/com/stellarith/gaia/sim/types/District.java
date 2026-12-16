@@ -1,6 +1,7 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
@@ -8,6 +9,7 @@ import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
 import com.stellarith.util.Opt;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class District extends Association {
@@ -149,31 +151,31 @@ public class District extends Association {
     }
 
     @Override
-    public HashMap<String, Supplier<Object>> getInfoFields() {
+    public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
         var map = super.getInfoFields();
-        map.insert("district.population", this::getPopulation);
-        map.insert(
+        map.push(Pair.of("district.population", this::getPopulation));
+        map.push(Pair.of(
             "district.is_isolated",
             () -> Application
                 .getTranslator()
                 .translate(this.isIsolated() ? "yes" : "no")
-        );
-        map.insert(
+        ));
+        map.push(Pair.of(
             "district.evacuated_population",
             this::getEvacuatedPopulation
-        );
-        map.insert(
+        ));
+        map.push(Pair.of(
             "district.evacuated_to", () -> {
                 var evac = this.evacuatedTo.getValue();
                 return evac == null ? "-" : evac.key().getId();
             }
-        );
-        map.insert(
+        ));
+        map.push(Pair.of(
             "district.evacuation_distance", () -> {
                 var evac = this.evacuatedTo.getValue();
                 return evac == null ? "-" : evac.value().distance();
             }
-        );
+        ));
         return map;
     }
 }

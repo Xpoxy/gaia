@@ -19,6 +19,7 @@ import com.stellarith.collections.PriorityQueue;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class Node extends Place {
@@ -238,11 +239,12 @@ public class Node extends Place {
         );
     }
 
+    @NotNull
     @Override
-    public HashMap<String, Supplier<Object>> getInfoFields() {
+    public List<Pair<String, Supplier<Object>>> getInfoFields() {
         var map = super.getInfoFields();
-        map.insert("node.position", this::getPosition);
-        map.insert("node.connection_count", this::getConnectedRoadCount);
+        map.push(Pair.of("node.position", this::getPosition));
+        map.push(Pair.of("node.connection_count", this::getConnectedRoadCount));
         return map;
     }
 }

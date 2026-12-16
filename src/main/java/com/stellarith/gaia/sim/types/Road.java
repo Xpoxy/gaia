@@ -1,6 +1,8 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
@@ -121,15 +123,15 @@ public class Road extends Place {
     }
 
     @Override
-    public HashMap<String, Supplier<Object>> getInfoFields() {
+    public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
         var map = super.getInfoFields();
-        map.insert("road.start", () -> this.getStart().getId());
-        map.insert("road.end", () -> this.getEnd().getId());
-        map.insert("road.position", this::getPosition);
-        map.insert("road.length", this::getLength);
-        map.insert("road.durability", this::getDurability);
-        map.insert("road.is_fortified", this::isFortified);
-        map.insert("road.is_destroyed", this::isDestroyed);
+        map.push(Pair.of("road.start", () -> this.getStart().getId()));
+        map.push(Pair.of("road.end", () -> this.getEnd().getId()));
+        map.push(Pair.of("road.position", this::getPosition));
+        map.push(Pair.of("road.length", this::getLength));
+        map.push(Pair.of("road.durability", this::getDurability));
+        map.push(Pair.of("road.is_fortified", this::isFortified));
+        map.push(Pair.of("road.is_destroyed", this::isDestroyed));
         return map;
     }
 }
