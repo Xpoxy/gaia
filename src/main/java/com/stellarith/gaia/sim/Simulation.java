@@ -148,13 +148,12 @@ public class Simulation {
         this.strike(quakes[quakes.length - 1]);
     }
 
-    public 
-
     public void run() {
         Scenario sce = this.getScenario();
         int gridSize = sce.getGridSize();
-        Earthquake[] quakes =
-            new Earthquake[gridSize * gridSize * sce.getMagnitudes().length()];
+        Earthquake[] quakes = new Earthquake[gridSize *
+                                             gridSize *
+                                             sce.getMagnitudes().length()];
 
         int totalBlockage = 0;
         int totalEvacuatedPop = 0;

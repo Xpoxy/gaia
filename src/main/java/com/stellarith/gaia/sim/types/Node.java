@@ -11,6 +11,7 @@ import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 
+import com.stellarith.util.Opt;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
@@ -196,38 +197,46 @@ public class Node extends Place {
     }
 
     /// dijkstra
-    public HashMap<Node, Double> getShortestDistances() {
-        HashMap<Node, Double> distances = new HashMap<>(Place.HASHER);
-        PriorityQueue<Pair<Node, Double>> queue = new PriorityQueue<>(Comparator.comparingDouble(
-            Pair::right));
+    public HashMap<Node, Path> getShortestDistances() {
+        HashMap<Node, Path.LinkedBuilder> builders = new HashMap<>(Place.HASHER);
+        PriorityQueue<Pair<Node, Path.LinkedBuilder>> queue = new PriorityQueue<>(
+            Comparator.comparingDouble(p -> p.right().getDistance()));
 
-        distances.insert(this, 0.0);
-        queue.push(Pair.of(this, 0.0));
+        Path.LinkedBuilder srcBuilder = new Path.LinkedBuilder(null);
+        builders.insert(this, srcBuilder);
+        queue.push(Pair.of(this, srcBuilder));
 
         while (!queue.isEmpty()) {
-            Pair<Node, Double> curr = queue.poll();
+            Pair<Node, Path.LinkedBuilder> curr = queue.poll();
             Node u = curr.left();
 
-            Double curDist = distances.get(u);
-            assert curDist != null; // can't be null
-            if (curr.right() > curDist) {
+            Path.LinkedBuilder currBuilder = curr.right();
+            double currDist = currBuilder.getDistance();
+            Path.LinkedBuilder oldBuild = builders.get(u);
+            assert oldBuild != null; // can't be null
+            double oldDist = oldBuild.getDistance();
+            if (currDist > oldDist) {
                 continue;
             }
 
             u.getConnectedRoads().forEachRemaining(r -> {
                 Node v = r.getOtherEnd(u);
-                assert v != null;
+                assert v != null; // can't be null
 
-                double candidate = curr.right() + r.getLength();
+                double candidate = currDist + r.getLength();
+                Path.LinkedBuilder old = builders.get(v);
 
-                Double dist = distances.get(v);
-                if (dist == null || candidate < dist) {
-                    distances.insert(v, candidate);
-                    queue.push(Pair.of(v, candidate));
+                if (old == null || candidate < old.getDistance()) {
+                    var builder = currBuilder.push(r);
+                    builders.insert(v, builder);
+                    queue.push(Pair.of(v, builder));
                 }
             });
         }
 
-        return distances;
+        return builders.map(
+            (k, v) -> new Pair<>(k, v.build()),
+            () -> new HashMap<>(Place.HASHER)
+        );
     }
 }

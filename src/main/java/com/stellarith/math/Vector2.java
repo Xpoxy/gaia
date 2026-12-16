@@ -75,4 +75,12 @@ public class Vector2 {
     public String toString() {
         return "{" + x + ", " + y + '}';
     }
+
+    public double angleTo(Vector2 rhs) {
+        return Math.acos(this.dot(rhs) / this.length() / rhs.length());
+    }
+
+    public double angle() {
+        return this.angleTo(Vector2.X_AXIS);
+    }
 }

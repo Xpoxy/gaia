@@ -24,6 +24,11 @@ public class Vec<T> extends ExpandingList<T> {
         this.contents = contents.clone();
     }
 
+    public Vec(Vec<T> contents) {
+        this.length = contents.length();
+        this.contents = contents.contents.clone();
+    }
+
     @SuppressWarnings("unchecked")
     public Vec(int capacity) {
         this((T[]) new Object[capacity], 0);
@@ -298,8 +303,7 @@ public class Vec<T> extends ExpandingList<T> {
         return Optional.empty();
     }
 
-    @Override
-    public Object[] toArray() {
+    public T[] toArray() {
         return Arrays.shrink(this.contents, this.length());
     }
 }

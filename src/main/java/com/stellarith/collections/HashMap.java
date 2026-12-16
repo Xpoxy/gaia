@@ -89,8 +89,9 @@ public class HashMap<K, V> extends Map<K, V> {
         return switch (this.getBucket(pair.key())) {
             case null -> false;
             case Bucket.Single<K, V>(var e) ->
-                e.key().equals(pair.key()) && e.value().equals(pair.value());
-            case Bucket.Many<K, V> m -> m.contains(pair);
+                this.hasher.similar(e.key(), pair.key()) &&
+                e.value().equals(pair.value());
+            case Bucket.Many<K, V> m -> m.contains(this.hasher, pair);
         };
     }
 
@@ -99,8 +100,9 @@ public class HashMap<K, V> extends Map<K, V> {
     public boolean containsKey(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> false;
-            case Bucket.Single<K, V>(var e) -> e.key().equals(key);
-            case Bucket.Many<K, V> m -> m.containsKey(key);
+            case Bucket.Single<K, V>(var e) ->
+                this.hasher.similar(e.key(), key);
+            case Bucket.Many<K, V> m -> m.containsKey(this.hasher, key);
         };
     }
 
@@ -120,8 +122,9 @@ public class HashMap<K, V> extends Map<K, V> {
     public Pair<K, V> getEntry(@NotNull K key) {
         return switch (this.getBucket(key)) {
             case null -> null;
-            case Bucket.Single<K, V>(Pair<K, V> e) -> e;
-            case Bucket.Many<K, V> m -> m.findEntry(key);
+            case Bucket.Single<K, V>(Pair<K, V> e) ->
+                this.hasher.similar(e.key(), key) ? e : null;
+            case Bucket.Many<K, V> m -> m.findEntry(this.hasher, key);
         };
     }
 
@@ -290,20 +293,26 @@ public class HashMap<K, V> extends Map<K, V> {
             Vec<Pair<K, V>> entries
         ) implements Bucket<K, V>
         {
-            public boolean contains(Pair<K, V> pair) {
-                return this.entries.any(e -> e.equals(pair));
+            public boolean contains(Hasher<K> hasher, Pair<K, V> pair) {
+                return this.entries.any(e -> hasher.similar(
+                    pair.key(),
+                    e.key()
+                ) && e.value().equals(pair.value()));
             }
 
-            public boolean containsKey(K key) {
-                return this.entries.any(e -> e.key().equals(key));
+            public boolean containsKey(Hasher<K> hasher, K key) {
+                return this.entries.any(e -> hasher.similar(e.key(), key));
             }
 
             public boolean containsValue(V value) {
                 return this.entries.any(e -> e.value().equals(value));
             }
 
-            public Pair<K, V> findEntry(K key) {
-                return this.entries.findValue(e -> e.key().equals(key));
+            public Pair<K, V> findEntry(Hasher<K> hasher, K key) {
+                return this.entries.findValue(e -> hasher.similar(
+                    e.key(),
+                    key
+                ));
             }
 
             @Override

@@ -10,11 +10,13 @@ import org.jetbrains.annotations.Nullable;
 public class District extends Association {
     private final Defaulted<Integer> population;
     private final Defaulted<Boolean> isIsolated;
+    private final Defaulted<@Nullable Pair<EvacuationZone, Path>> evacuatedTo;
 
     public District(String id, String name, int population, Node node) {
         super(id, name, node);
         this.population = Defaulted.of(population);
         this.isIsolated = Defaulted.of(true);
+        this.evacuatedTo = Defaulted.of(null);
     }
 
     public void markIsolated() {
@@ -81,48 +83,51 @@ public class District extends Association {
         );
     }
 
-    @Nullable
-    public EvacuationZone evacuate(int population) {
-        EvacuationZone evac = this.getBestEvacuationZone();
+    public void evacuate(int population) {
+        Pair<EvacuationZone, Path> evac = this.getBestEvacuationZone();
+        this.evacuatedTo.setValue(evac);
         if (evac == null) {
-            return null;
+            return;
         }
-        evac.addPopulationClamped(population);
+        EvacuationZone dest = evac.key();
+        dest.addPopulationClamped(population);
         this.removePopulation(population);
-        return evac;
     }
 
-    @Nullable
-    public EvacuationZone strike(Earthquake earthquake) {
+    public void strike(Earthquake earthquake) {
         int evacPop = this.getEvacuatedPopulation(earthquake);
-        return this.evacuate(evacPop);
+        this.evacuate(evacPop);
     }
 
     @Nullable
-    public EvacuationZone getBestEvacuationZone() {
-        HashMap<Node, Double> distances = this.getNode().getShortestDistances();
+    public Pair<EvacuationZone, Path> getBestEvacuationZone() {
+        HashMap<Node, Path> distances = this.getNode().getShortestDistances();
 
         double shortest = Double.POSITIVE_INFINITY;
-        EvacuationZone best = null;
+        EvacuationZone bestNode = null;
+        Path bestPath = null;
 
-        for (Pair<Node, Double> next : distances) {
+        for (Pair<Node, Path> next : distances) {
             Node node = next.left();
-            double dist = next.right();
+            Path path = next.right();
+            double dist = path.distance();
 
             if (node.getAssociated() instanceof EvacuationZone zone &&
                 zone.canFit(this.getPopulation())) {
                 if (dist < shortest) {
                     shortest = dist;
-                    best = zone;
+                    bestNode = zone;
+                    bestPath = path;
                 }
             }
         }
 
-        if (best != null) {
-            best.addAllocatedClamped(this.getPopulation());
+        if (bestNode == null) {
+            return null;
         }
 
-        return best;
+        bestNode.addAllocatedClamped(this.getPopulation());
+        return Pair.of(bestNode, bestPath);
     }
 
     public boolean isEmpty() {
@@ -133,5 +138,6 @@ public class District extends Association {
     public void reset() {
         this.population.revert();
         this.isIsolated.revert();
+        this.evacuatedTo.revert();
     }
 }

@@ -1,8 +1,10 @@
 package com.stellarith.gaia.gui;
 
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
+import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.math.Vector2;
@@ -25,15 +27,46 @@ public class SimView2D extends WorldView2D {
         this.statusLabel = statusLabel;
     }
 
-    public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
-        this.getWorld().clear();
+    private void drawRoads(Simulation sim, Supplier<Theme> themeSupplier) {
+        var baseColor = new DiffuseColor(themeSupplier, "road.diffuse");
+        var renderer = new LineRenderer2D(
+            baseColor,
+            baseColor.contrasted(),
+            1.0,
+            2.0,
+            8.0
+        );
 
+        var sculpt = new Sculpture2D<>(renderer);
+        var sce = sim.getScenario();
+        sim.getRegistrar().getRoads().forEachRemaining(p -> {
+            Road road = p.value();
+            var angle = -road
+                .getStart()
+                .getPosition()
+                .sub(road.getEnd().getPosition())
+                .angleTo(Vector2.Y_AXIS);
+            var inst = sculpt.instantiate();
+            inst.setPosition(road
+                .getPosition()
+                .sub(Vector2.X_AXIS.mul(sce.getMedianLatitude()))
+                .sub(Vector2.Y_AXIS.mul(sce.getMedianLongitude()))
+                .mul(4000));
+            inst.setRotation(angle);
+            inst.setScale(inst
+                .getScale()
+                .mul(Vector2.Y_AXIS.mul(road.getLength() / 4000.0 * 16.0)));
+        });
+        this.getWorld().addSculpture(sculpt);
+    }
+
+    private void drawNodes(Simulation sim, Supplier<Theme> themeSupplier) {
         var baseColor = new DiffuseColor(themeSupplier, "node.diffuse");
         var renderer = new CircleRenderer2D(
             baseColor,
             baseColor.contrasted(),
-            1.0,
-            4.0
+            0.5,
+            2.0
         );
 
         var sculpt = new Sculpture2D<>(renderer);
@@ -49,6 +82,12 @@ public class SimView2D extends WorldView2D {
                     .mul(4000));
         });
         this.getWorld().addSculpture(sculpt);
+    }
+
+    public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
+        this.getWorld().clear();
+        this.drawRoads(sim, themeSupplier);
+        this.drawNodes(sim, themeSupplier);
     }
 
     @Override

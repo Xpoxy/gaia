@@ -81,11 +81,19 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
         this.push(list, Positive.of(list.length()));
     }
 
+    @Nullable
     public T last() {
+        if (this.isEmpty()) {
+            return null;
+        }
         return this.get(NonNegative.of(this.length() - 1));
     }
 
+    @Nullable
     public T first() {
+        if (this.isEmpty()) {
+            return null;
+        }
         return this.get(NonNegative.of(0));
     }
 
@@ -113,16 +121,6 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
     }
 
     public abstract Optional<Integer> findLast(Predicate<T> filter);
-
-    public Object[] toArray() {
-        Object[] arr = new Object[this.length()];
-        int i = 0;
-        for (T pair : this) {
-            arr[i] = pair;
-            i++;
-        }
-        return arr;
-    }
 
     @Nullable
     public T findLastValue(Predicate<T> filter) {

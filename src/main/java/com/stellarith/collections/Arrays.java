@@ -64,4 +64,15 @@ public class Arrays {
         System.arraycopy(src, 0, dest, 0, at);
         shift(dest, at, by);
     }
+
+    public static <T> void reverse(T[] arr) {
+        for (int i = 0;
+             i < arr.length / 2;
+             i++
+        ) {
+            T t = arr[i];
+            arr[i] = arr[arr.length - 1 - i];
+            arr[arr.length - 1 - i] = t;
+        }
+    }
 }

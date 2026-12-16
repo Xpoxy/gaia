@@ -13,7 +13,7 @@ public class Application {
     }
 
     public static void run() {
-        var sim = new Simulation(Path.of("senaryo"));
+        var sim = new Simulation(Path.of("test_senaryoları/senaryo5/senaryo"));
         var win = new SimWindow(sim);
         while (true) {
             win.getScene().update();
