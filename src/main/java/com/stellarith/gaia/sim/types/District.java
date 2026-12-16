@@ -81,43 +81,48 @@ public class District extends Association {
         );
     }
 
-    public int evacuate(int population) {
-        while (population > 0) {
-            EvacuationZone evac = this.getClosestEvacuationZone();
-            if (evac == null) {
-                return population;
-            }
-            population -= evac.addPopulationClamped(population);
+    @Nullable
+    public EvacuationZone evacuate(int population) {
+        EvacuationZone evac = this.getBestEvacuationZone();
+        if (evac == null) {
+            return null;
         }
-        return 0;
-    }
-
-    public void strike(Earthquake earthquake) {
-        int evacPop = this.getEvacuatedPopulation(earthquake);
-        this.setPopulation(this.getPopulation() - this.evacuate(evacPop));
+        evac.addPopulationClamped(population);
+        this.removePopulation(population);
+        return evac;
     }
 
     @Nullable
-    public EvacuationZone getClosestEvacuationZone() {
+    public EvacuationZone strike(Earthquake earthquake) {
+        int evacPop = this.getEvacuatedPopulation(earthquake);
+        return this.evacuate(evacPop);
+    }
+
+    @Nullable
+    public EvacuationZone getBestEvacuationZone() {
         HashMap<Node, Double> distances = this.getNode().getShortestDistances();
 
         double shortest = Double.POSITIVE_INFINITY;
-        EvacuationZone closest = null;
+        EvacuationZone best = null;
 
         for (Pair<Node, Double> next : distances) {
             Node node = next.left();
             double dist = next.right();
 
             if (node.getAssociated() instanceof EvacuationZone zone &&
-                !zone.isFull()) {
+                zone.canFit(this.getPopulation())) {
                 if (dist < shortest) {
                     shortest = dist;
-                    closest = zone;
+                    best = zone;
                 }
             }
         }
 
-        return closest;
+        if (best != null) {
+            best.addAllocatedClamped(this.getPopulation());
+        }
+
+        return best;
     }
 
     public boolean isEmpty() {

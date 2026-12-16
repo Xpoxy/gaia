@@ -3,12 +3,14 @@ package com.stellarith.gaia.sim.types;
 import com.stellarith.range.Defaulted;
 
 public class EvacuationZone extends Association {
-    private final Defaulted<Integer> capacity;
+    private final int capacity;
+    private final Defaulted<Integer> allocated;
     private final Defaulted<Integer> population;
 
     public EvacuationZone(String id, String name, int capacity, Node node) {
         super(id, name, node);
-        this.capacity = Defaulted.of(capacity);
+        this.capacity = capacity;
+        this.allocated = Defaulted.of(0);
         this.population = Defaulted.of(0);
     }
 
@@ -21,46 +23,53 @@ public class EvacuationZone extends Association {
     // dolmuş sayılır. Her depremin ataması, tüm alanların kapasiteleri
     // başlangıç değerlerine döndürülerek yapılır
 
-    public void setPopulation(int population) throws IllegalArgumentException {
-        if (population > this.getCapacity()) {
-            throw new IllegalArgumentException();
-        }
-        this.population.setValue(population);
-    }
-
     public int setPopulationClamped(int population) {
-        int added = Math.min(this.getCapacity(), population);
-        this.population.setValue(added);
-        return added;
-    }
-
-    public void addPopulation(int delta) throws IllegalArgumentException {
-        this.setPopulation(this.getPopulation() + delta);
+        population = Math.min(this.getCapacity(), population);
+        this.population.setValue(population);
+        return population;
     }
 
     public int addPopulationClamped(int delta) {
         return this.setPopulationClamped(this.getPopulation() + delta);
     }
 
-    public int getInitialCapacity() {
-        return this.capacity.getDefault();
+    public int getAllocated() {
+        return this.allocated.getValue();
+    }
+
+    public int setAllocatedClamped(int allocated) {
+        allocated = Math.min(this.getCapacity(), allocated);
+        this.allocated.setValue(allocated);
+        return allocated;
+    }
+
+    public int addAllocatedClamped(int delta) {
+        return this.setAllocatedClamped(this.getAllocated() + delta);
     }
 
     public int getCapacity() {
-        return this.capacity.getValue();
-    }
-
-    public boolean isFull() {
-        return this.getCapacity() <= this.getPopulation();
+        return this.capacity;
     }
 
     public int getRemainingCapacity() {
         return this.getCapacity() - this.getPopulation();
     }
 
+    public int getRemainingAllocation() {
+        return this.getRemainingCapacity() - this.getAllocated();
+    }
+
+    public boolean canFit(int population) {
+        return this.getRemainingAllocation() >= population;
+    }
+
+    public boolean isFullyAllocated() {
+        return !this.canFit(1);
+    }
+
     @Override
     public void reset() {
-        this.capacity.revert();
+        this.allocated.revert();
         this.population.revert();
     }
 }

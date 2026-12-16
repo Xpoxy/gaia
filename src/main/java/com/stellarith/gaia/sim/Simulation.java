@@ -96,6 +96,7 @@ public class Simulation {
         );
         distsByPopu.sort(Comparator
             .comparingInt(District::getPopulation)
+            .thenComparing(District::getName)
             .reversed());
 
         for (District district : distsByPopu) {
