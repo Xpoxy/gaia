@@ -14,12 +14,15 @@ public class Translator {
 
     private final Path localesDir;
     private Locale locale;
+    private boolean loaded;
     @Nullable
     private JsonObject translations;
 
     public Translator(Path localesDir, Locale defaultLocale) {
         this.localesDir = localesDir.toAbsolutePath();
         this.locale = defaultLocale;
+        this.loaded = false;
+        this.translations = null;
     }
 
     public Translator(Path localesDir) {
@@ -40,22 +43,24 @@ public class Translator {
 
     public void setLocale(Locale locale) {
         this.locale = locale;
+        this.loaded = false;
     }
 
     private void loadTranslations() {
         Path locale = this.localesDir.resolve(this.locale.toLanguageTag() +
                                               ".json");
+        this.loaded = true;
         try {
             this.translations = JsonParser
                 .parseReader(Files.newBufferedReader(locale))
                 .getAsJsonObject();
         } catch (IOException e) {
-            System.out.println(e);
+            System.err.println(e.toString());
         }
     }
 
     public String translate(String key) {
-        if (this.translations == null) {
+        if (!this.loaded) {
             this.loadTranslations();
         }
         if (this.translations == null) {
