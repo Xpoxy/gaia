@@ -5,6 +5,7 @@ import com.stellarith.collections.Pair;
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
+import com.stellarith.gaia.gui.renderer.StarRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
@@ -137,6 +138,19 @@ public class SimView2D extends WorldView2D {
         this.getWorld().addSculpture(sculpt);
     }
 
+    private void drawEarthquake(Simulation sim, Supplier<Theme> themeSupplier) {
+        var baseColor = new DiffuseColor(themeSupplier, "earthquake.diffuse");
+        var sculpt = new Sculpture2D<>(new StarRenderer2D(
+            baseColor,
+            baseColor.contrasted(),
+            1.0,
+            96.0,
+            96.0
+        ));
+        sculpt.instantiate();
+        this.getWorld().addSculpture(sculpt);
+    }
+
     public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
         this.roadInstances.clear();
         this.nodeInstances.clear();
@@ -145,6 +159,7 @@ public class SimView2D extends WorldView2D {
         this.drawNodes(sim, themeSupplier);
         this.drawDistricts(sim, themeSupplier);
         this.drawEvacZones(sim, themeSupplier);
+        this.drawEarthquake(sim, themeSupplier);
     }
 
     public void updateBehavior(double dt) {

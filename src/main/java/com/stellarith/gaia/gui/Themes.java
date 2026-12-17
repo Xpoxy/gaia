@@ -20,6 +20,7 @@ public record Themes() {
             .withColor("district.isolated.diffuse", Color.RED)
             .withColor("district.isolated.border", Color.BLACK)
             .withColor("evac.diffuse", Color.GREEN)
+            .withColor("earthquake.diffuse", Color.RED)
             .withContrast(Color::darker)
             .build();
         DARK = new Theme.Builder()
@@ -32,6 +33,7 @@ public record Themes() {
             .withColor("district.isolated.diffuse", Color.RED)
             .withColor("district.isolated.border", Color.BLACK)
             .withColor("evac.diffuse", Color.GREEN)
+            .withColor("earthquake.diffuse", Color.RED)
             .withContrast(Color::brighter)
             .build();
 
