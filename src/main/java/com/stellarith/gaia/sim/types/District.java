@@ -90,6 +90,9 @@ public class District extends Association {
     }
 
     public void evacuate(int population) {
+        if (population < 1) {
+            return;
+        }
         Pair<EvacuationZone, Path> evac = this.getBestEvacuationZone();
         this.evacuatedTo.setValue(evac);
         if (evac == null) {

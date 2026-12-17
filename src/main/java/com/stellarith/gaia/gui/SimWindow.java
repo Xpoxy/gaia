@@ -1,11 +1,9 @@
 package com.stellarith.gaia.gui;
 
-import com.stellarith.gaia.gui.renderer.LineRenderer2D;
+import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
-import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.starjust.render2d.Scene2D;
-import com.stellarith.starjust.render2d.Sculpture2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
@@ -32,20 +30,6 @@ public class SimWindow {
         this.theme = Themes.DEFAULT;
         Scene2D<Graphics2D> scene = new Scene2D<>();
 
-        // road
-        var baseColor = new DiffuseColor(() -> this.theme, "road.diffuse");
-        var sculpt = new Sculpture2D<>(new LineRenderer2D(
-            baseColor,
-            baseColor.contrasted(),
-            2,
-            8.0,
-            120.0
-        ));
-        sculpt.instantiate();
-        scene.getWorld().addSculpture(sculpt);
-
-        // evac zone
-
         JFrame frame = new JFrame(sim.getScenario().getName() + " - Gaia");
 
         frame.setSize(1200, 800);
@@ -68,11 +52,19 @@ public class SimWindow {
     }
 
     private void repopulate() {
+        this.scene.clear();
+
         JPanel main = new JPanel(new BorderLayout());
         //main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         this.frame.setContentPane(main);
 
         SimView2D simView = new SimView2D(this.scene.getWorld());
+        simView.setBackground(this.theme.getColor("background"));
+        var camController = new CameraController2D(() -> simView
+            .getWorld()
+            .getMainCamera());
+        simView.addMouseWheelListener(camController::applyMouseWheelEvent);
+        this.scene.addBehavior(camController);
         this.scene.addBehavior(simView::updateBehavior);
         simView.repopulate(this.sim, () -> this.theme);
 
@@ -93,9 +85,14 @@ public class SimWindow {
         sceMenu.add(new JMenuItem(Application
             .getTranslator()
             .translate("simulation.start")));
-        sceMenu.add(new JMenuItem(Application
+        var reset = new JMenuItem(Application
             .getTranslator()
-            .translate("simulation.reset")));
+            .translate("simulation.reset"));
+        reset.addActionListener(e -> {
+            this.sim.reset();
+            simView.updateVisuals();
+        });
+        sceMenu.add(reset);
         JMenu selectMenu = new JMenu(Application
             .getTranslator()
             .translate("selection.title"));
@@ -208,9 +205,6 @@ public class SimWindow {
         stats.setEditable(false);
         right.add(stats);
 
-        SimView2D simView = new SimView2D(this.scene.getWorld());
-        this.scene.addBehavior(simView::updateBehavior);
-        simView.repopulate(this.sim, () -> this.theme);
         left.add(simView);
         this.simView = simView;
 

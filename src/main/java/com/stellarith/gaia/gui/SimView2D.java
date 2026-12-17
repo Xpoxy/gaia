@@ -31,7 +31,7 @@ import java.util.function.Supplier;
 import javax.swing.JTextArea;
 
 public class SimView2D extends WorldView2D {
-    private static final double BORDER_WIDTH = 0.5;
+    private static final double BORDER_WIDTH = 1.0;
     private static final double WIDTH_SMALL = 2.0;
     private static final double WIDTH = 6.0;
     private static final double STORAGE_SIZE = 8.0;
@@ -401,7 +401,8 @@ public class SimView2D extends WorldView2D {
             }
         }
 
-        if (bestLength > 100.0) {
+        if (bestLength >
+            100.0 * this.getWorld().getMainCamera().getZoom().lengthSquared()) {
             this.statusLabel.setVisible(false);
             return;
         }

@@ -52,8 +52,8 @@ public class Camera2D {
         Vector2 worldPosition
     ) {
         return worldPosition
-            .mul(this.zoom)
             .add(this.position)
+            .mul(this.zoom)
             .add(halfScreenSize);
     }
 
