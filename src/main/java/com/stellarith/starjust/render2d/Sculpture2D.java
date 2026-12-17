@@ -3,9 +3,13 @@ package com.stellarith.starjust.render2d;
 import com.stellarith.collections.Vec;
 import com.stellarith.math.Vector2;
 import java.util.function.Consumer;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class Sculpture2D<R> {
     private final Vec<Instance> instances;
+    @Nullable
+    private World2D<R> world;
     private Renderer2D<R> renderer;
     private boolean isVisible;
 
@@ -13,6 +17,11 @@ public class Sculpture2D<R> {
         this.instances = new Vec<>();
         this.renderer = renderer;
         this.isVisible = true;
+        this.world = null;
+    }
+
+    public void setWorld(@NotNull World2D<R> world) {
+        this.world = world;
     }
 
     public Renderer2D<R> getRenderer() {
@@ -21,6 +30,14 @@ public class Sculpture2D<R> {
 
     public void setRenderer(Renderer2D<R> renderer) {
         this.renderer = renderer;
+        this.queueRepaint();
+    }
+
+    private void queueRepaint() {
+        if (this.world == null) {
+            return;
+        }
+        this.world.queueRepaint();
     }
 
     public void forInstances(Consumer<Instance> f) {
@@ -41,6 +58,7 @@ public class Sculpture2D<R> {
 
     public void setVisible(boolean isVisible) {
         this.isVisible = isVisible;
+        this.queueRepaint();
     }
 
     public static class Instance {
@@ -75,6 +93,7 @@ public class Sculpture2D<R> {
 
         public void setScale(Vector2 scale) {
             this.scale = scale;
+            this.sculpture.queueRepaint();
         }
 
         public double getRotation() {
@@ -83,6 +102,7 @@ public class Sculpture2D<R> {
 
         public void setRotation(double rotation) {
             this.rotation = rotation;
+            this.sculpture.queueRepaint();
         }
 
         public Vector2 getPosition() {
@@ -91,6 +111,7 @@ public class Sculpture2D<R> {
 
         public void setPosition(Vector2 position) {
             this.position = position;
+            this.sculpture.queueRepaint();
         }
     }
 }

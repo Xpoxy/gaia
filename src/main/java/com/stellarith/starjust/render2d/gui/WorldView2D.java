@@ -1,17 +1,19 @@
 package com.stellarith.starjust.render2d.gui;
 
 import com.stellarith.math.Vector2;
+import com.stellarith.starjust.render2d.Painter2D;
 import com.stellarith.starjust.render2d.World2D;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import javax.swing.JPanel;
 
-public class WorldView2D extends JPanel {
+public class WorldView2D extends JPanel implements Painter2D {
     private final World2D<Graphics2D> world;
 
     public WorldView2D(World2D<Graphics2D> world) {
         this.world = world;
+        world.setPainter(this);
     }
 
     public World2D<Graphics2D> getWorld() {
@@ -32,6 +34,10 @@ public class WorldView2D extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         this.redraw(g2);
         g2.dispose();
-        //        this.repaint();
+    }
+
+    @Override
+    public void queueRepaint() {
+        this.repaint();
     }
 }

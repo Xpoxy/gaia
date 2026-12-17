@@ -5,16 +5,25 @@ import com.stellarith.collections.Pair;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import java.util.Iterator;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class World2D<R> {
     private static long nextSculptureId = 0;
-
     private final HashMap<Long, Sculpture2D<R>> sculptures;
+    @Nullable
+    private Painter2D painter;
     private Camera2D mainCamera;
 
     public World2D() {
         this.mainCamera = new Camera2D();
+        this.mainCamera.setWorld(this);
         this.sculptures = new HashMap<>(Hashers.LONG);
+        this.painter = null;
+    }
+
+    public void setPainter(@NotNull Painter2D painter) {
+        this.painter = painter;
     }
 
     public Camera2D getMainCamera() {
@@ -27,6 +36,7 @@ public class World2D<R> {
 
     public void addSculpture(long id, Sculpture2D<R> sculpture) {
         this.sculptures.insert(id, sculpture);
+        sculpture.setWorld(this);
     }
 
     public long addSculpture(Sculpture2D<R> sculpture) {
@@ -67,5 +77,12 @@ public class World2D<R> {
                 );
             });
         }
+    }
+
+    public void queueRepaint() {
+        if (this.painter == null) {
+            return;
+        }
+        this.painter.queueRepaint();
     }
 }
