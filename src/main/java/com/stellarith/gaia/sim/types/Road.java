@@ -17,6 +17,7 @@ public class Road extends Place {
     private final double durability;
     private final Defaulted<Boolean> isFortified;
     private final Defaulted<Boolean> isDestroyed;
+    private final Defaulted<Boolean> isCritical;
 
     public Road(
         @NotNull String id,
@@ -32,6 +33,7 @@ public class Road extends Place {
         this.durability = durability;
         this.isFortified = Defaulted.of(false);
         this.isDestroyed = Defaulted.of(false);
+        this.isCritical = Defaulted.of(false);
     }
 
     public boolean isFortified() {
@@ -40,6 +42,14 @@ public class Road extends Place {
 
     public void fortify() {
         this.isFortified.setValue(true);
+    }
+
+    public boolean isCritical() {
+        return this.isCritical.getValue();
+    }
+
+    public void markCritical() {
+        this.isCritical.setValue(true);
     }
 
     public boolean isDestroyed() {
@@ -120,6 +130,7 @@ public class Road extends Place {
     public void reset() {
         this.isFortified.revert();
         this.isDestroyed.revert();
+        this.isCritical.revert();
     }
 
     @Override

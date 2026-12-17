@@ -6,14 +6,12 @@ import com.stellarith.gaia.Constants;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.types.*;
 import com.stellarith.hash.Hashers;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 
@@ -317,6 +315,7 @@ public class Registrar {
         this.registerStorages();
         this.registerRoads();
         this.finalizeBuildingRoads();
+        System.out.println(this.roadRegistry.length());
 
         this.lock();
     }

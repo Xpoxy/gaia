@@ -37,8 +37,8 @@ public class EarthquakeMath {
                    Math.cos(phi1) *
                    Math.cos(phi2) *
                    Math.pow(Math.sin(deltaLambda / 2), 2);
-        double c = 2 * Math.atan2(a, 1 - a);
-
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        
         return Constants.EARTH_RADIUS * c;
     }
 

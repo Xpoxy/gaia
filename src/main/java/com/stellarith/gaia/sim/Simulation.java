@@ -11,7 +11,6 @@ import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.math.Vector2;
-
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,7 +35,7 @@ public class Simulation {
         this.registrar = reg;
         this.scenario = reg.createScenario();
         this.jobs = new Vec<>();
-        
+
         this.updateIsolation();
     }
 
@@ -174,6 +173,12 @@ public class Simulation {
                             .toRealPosition(new Vector2(row, col)), mag
                     );
                     quakes[i] = earthquake;
+
+                    // per earthquake
+                    reset();
+                    strike(earthquake);
+                    earthquake.markCriticalRoads(this.getRegistrar());
+
                     totalBlockage += earthquake.getBlockedRoadCount(this.getRegistrar());
                     totalEvacuatedPop += earthquake.getTotalEvacuatedPopulation(
                         this.getRegistrar());
@@ -181,13 +186,19 @@ public class Simulation {
                         this.getRegistrar());
                     totalIsolatedPop += earthquake.getTotalUnevacuatedPopulation(
                         this.getRegistrar());
+
+                    AtomicInteger ii = new AtomicInteger(0);
+                    this.getRegistrar().getRoads().forEachRemaining(p -> {
+                        if (p.value().isCritical()) {
+                            ii.getAndIncrement();
+                        }
+                    });
+                    System.out.println("critical road count: " + ii.get());
+
                     i++;
-                    this.getRegistrar().forAllPlaces(p -> p.value().reset());
                 }
             }
         }
-
-        strike(quakes);
     }
 
     public void reset() {

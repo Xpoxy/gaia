@@ -10,15 +10,12 @@ import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
-
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import com.stellarith.collections.PriorityQueue;
-
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
