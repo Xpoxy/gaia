@@ -1,5 +1,7 @@
 package com.stellarith.gaia.gui;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
@@ -11,6 +13,11 @@ import com.stellarith.starjust.render2d.Scene2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -135,9 +142,22 @@ public class SimWindow {
         JMenu helpMenu = new JMenu(Application
             .getTranslator()
             .translate("help.title"));
-        helpMenu.add(new JMenuItem(Application
+        JMenu languageMenu = new JMenu(Application
             .getTranslator()
-            .translate("help.selectLanguage")));
+            .translate("help.selectLanguage"));
+        Application.getTranslator().forEachLocale((locale, translations) -> {
+            String label = translations
+                .getAsJsonObject("meta")
+                .get("name")
+                .getAsString();
+
+            JMenuItem item = new JMenuItem(label);
+            item.addActionListener(e -> Application
+                .getTranslator()
+                .setLocale(locale));
+            languageMenu.add(item);
+        });
+        helpMenu.add(languageMenu);
         helpMenu.add(new JMenuItem(Application
             .getTranslator()
             .translate("help.about")));

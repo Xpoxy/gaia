@@ -4,8 +4,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.BiConsumer;
 import org.jetbrains.annotations.Nullable;
 
 public class Translator {
@@ -46,6 +50,32 @@ public class Translator {
         this.loaded = false;
     }
 
+    public void forEachLocale(BiConsumer<String, JsonObject> action) {
+        Path localesDir = this.localesDir;
+
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(
+            localesDir,
+            "*.json"
+        )
+        ) {
+            for (Path file : files) {
+                String locale = file
+                    .getFileName()
+                    .toString()
+                    .replace(".json", "");
+
+                try (Reader reader = Files.newBufferedReader(file)) {
+                    action.accept(
+                        locale,
+                        JsonParser.parseReader(reader).getAsJsonObject()
+                    );
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+    
     private void loadTranslations() {
         Path locale = this.localesDir.resolve(this.locale + ".json");
         this.loaded = true;
