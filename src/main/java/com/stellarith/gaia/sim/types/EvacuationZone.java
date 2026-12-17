@@ -82,8 +82,22 @@ public class EvacuationZone extends Association {
     public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
         var map = super.getInfoFields();
         map.push(Pair.of("evac.capacity", this::getCapacity));
-        map.push(Pair.of("evac.allocated", this::getAllocated));
-        map.push(Pair.of("evac.population", this::getPopulation));
+        map.push(Pair.of(
+            "evac.allocated", () -> String.format(
+                "%d (%.2f%%)",
+                this.getAllocated(),
+                (double) this.getAllocated() / (double) this.getCapacity() *
+                100.0
+            )
+        ));
+        map.push(Pair.of(
+            "evac.population", () -> String.format(
+                "%d (%.2f%%)",
+                this.getPopulation(),
+                (double) this.getPopulation() / (double) this.getCapacity() *
+                100.0
+            )
+        ));
         return map;
     }
 }

@@ -7,7 +7,6 @@ import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
-import com.stellarith.util.Opt;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +32,8 @@ public class District extends Association {
     }
 
     public boolean isIsolated() {
+        // TODO: Tahliye nüfusu sıfır olan mahalleler de bu kontrole
+        // dahildir?????????????????????????????????
         return this.isIsolated.getValue();
     }
 
@@ -106,23 +107,25 @@ public class District extends Association {
 
     @Nullable
     public Pair<EvacuationZone, Path> getBestEvacuationZone() {
-        HashMap<Node, Path> distances = this.getNode().getShortestDistances();
+        HashMap<Node, Path.LinkedBuilder> distances = this
+            .getNode()
+            .getShortestDistances();
 
         double shortest = Double.POSITIVE_INFINITY;
         EvacuationZone bestNode = null;
-        Path bestPath = null;
+        Path.LinkedBuilder bestPath = null;
 
-        for (Pair<Node, Path> next : distances) {
+        for (Pair<Node, Path.LinkedBuilder> next : distances) {
             Node node = next.left();
-            Path path = next.right();
-            double dist = path.distance();
+            Path.LinkedBuilder pathBuilder = next.right();
+            double dist = pathBuilder.getDistance();
 
             if (node.getAssociated() instanceof EvacuationZone zone &&
                 zone.canFit(this.getPopulation())) {
                 if (dist < shortest) {
                     shortest = dist;
                     bestNode = zone;
-                    bestPath = path;
+                    bestPath = pathBuilder;
                 }
             }
         }
@@ -132,7 +135,7 @@ public class District extends Association {
         }
 
         bestNode.addAllocatedClamped(this.getPopulation());
-        return Pair.of(bestNode, bestPath);
+        return Pair.of(bestNode, bestPath.build());
     }
 
     public boolean isEmpty() {
@@ -146,23 +149,27 @@ public class District extends Association {
         this.evacuatedTo.revert();
     }
 
-    public int getEvacuatedPopulation() {
+    public int getRemovedPopulation() {
         return this.population.getDefault() - this.population.getValue();
     }
 
     @Override
     public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
         var map = super.getInfoFields();
-        map.push(Pair.of("district.population", this::getPopulation));
         map.push(Pair.of(
             "district.is_isolated",
             () -> Application
                 .getTranslator()
                 .translate(this.isIsolated() ? "yes" : "no")
         ));
+        map.push(Pair.of("district.population", this::getPopulation));
         map.push(Pair.of(
-            "district.evacuated_population",
-            this::getEvacuatedPopulation
+            "district.evacuated_population", () -> String.format(
+                "%d (%.2f%%)",
+                this.getRemovedPopulation(),
+                (double) this.getRemovedPopulation() /
+                (double) this.getInitialPopulation() * 100.0
+            )
         ));
         map.push(Pair.of(
             "district.evacuated_to", () -> {

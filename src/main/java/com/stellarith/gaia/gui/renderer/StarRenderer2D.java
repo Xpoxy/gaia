@@ -64,13 +64,12 @@ public class StarRenderer2D extends ShapeRenderer2D {
         g2.rotate(rotation);
 
         var polygon = new Path2D.Double();
-        double sides = 5.0;
-        double unit = Math.TAU / sides / 2.0;
+        double unit = Math.TAU / this.sides / 2.0;
         double start = -Math.PI / 2.0;
 
         polygon.moveTo(w * Math.cos(start), h * Math.sin(start));
         for (int i = 1;
-             i <= sides;
+             i <= this.sides;
              i++
         ) {
             double inner = start + unit * (i * 2 - 1);

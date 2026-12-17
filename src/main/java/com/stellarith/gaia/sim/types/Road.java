@@ -145,4 +145,9 @@ public class Road extends Place {
         map.push(Pair.of("road.is_destroyed", this::isDestroyed));
         return map;
     }
+
+    public boolean isCritical() {
+        // TODO
+        return false;
+    }
 }

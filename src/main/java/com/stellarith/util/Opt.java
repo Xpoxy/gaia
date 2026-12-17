@@ -30,4 +30,12 @@ public class Opt {
     ) {
         return value == null ? null : mapper.apply(value);
     }
+
+    public static <T, U> U mapOr(
+        @Nullable T value,
+        Function<@NotNull T, @NotNull U> mapper,
+        U def
+    ) {
+        return value == null ? def : mapper.apply(value);
+    }
 }

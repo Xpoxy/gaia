@@ -8,6 +8,7 @@ public class Camera2D {
     private World2D world;
     private Vector2 position;
     private Vector2 zoom;
+
     public Camera2D(Vector2 position, Vector2 zoom) {
         this.position = position;
         this.zoom = zoom;

@@ -1,16 +1,17 @@
 package com.stellarith.starjust.render2d;
 
-import com.stellarith.collections.HashMap;
-import com.stellarith.collections.Pair;
-import com.stellarith.hash.Hashers;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Vec;
 import com.stellarith.math.Vector2;
+import java.util.Comparator;
 import java.util.Iterator;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class World2D<R> {
-    private static long nextSculptureId = 0;
-    private final HashMap<Long, Sculpture2D<R>> sculptures;
+    private final List<Sculpture2D<R>> sculptures;
+    private boolean staleOrdering;
+
     @Nullable
     private Painter2D painter;
     private Camera2D mainCamera;
@@ -18,8 +19,9 @@ public class World2D<R> {
     public World2D() {
         this.mainCamera = new Camera2D();
         this.mainCamera.setWorld(this);
-        this.sculptures = new HashMap<>(Hashers.LONG);
+        this.sculptures = new Vec<>();
         this.painter = null;
+        this.staleOrdering = true;
     }
 
     public void setPainter(@NotNull Painter2D painter) {
@@ -34,35 +36,27 @@ public class World2D<R> {
         this.mainCamera = mainCamera;
     }
 
-    public void addSculpture(long id, Sculpture2D<R> sculpture) {
-        this.sculptures.insert(id, sculpture);
+    public void addSculpture(Sculpture2D<R> sculpture) {
+        this.sculptures.push(sculpture);
         sculpture.setWorld(this);
-    }
-
-    public long addSculpture(Sculpture2D<R> sculpture) {
-        while (this.sculptures.containsKey(nextSculptureId)) {
-            nextSculptureId++;
-        }
-        this.addSculpture(nextSculptureId, sculpture);
-        return nextSculptureId++;
     }
 
     public void clear() {
         this.sculptures.clear();
     }
 
-    public Iterator<Pair<Long, Sculpture2D<R>>> getSculptures() {
+    public Iterator<Sculpture2D<R>> getSculptures() {
         return this.sculptures.iterator();
     }
 
-    public Sculpture2D<R> getSculpture(long id) {
-        return this.sculptures.get(id);
-    }
-
     public void redraw(Vector2 halfScreenSize, R rendererContext) {
+        if (this.staleOrdering) {
+            this.sculptures.mergeSort(Comparator.comparingInt(Sculpture2D::getZIndex));
+            this.staleOrdering = false;
+        }
+
         Camera2D cam = this.getMainCamera();
-        for (Pair<Long, Sculpture2D<R>> pair : this.sculptures) {
-            Sculpture2D<R> sculpt = pair.value();
+        for (var sculpt : this.sculptures) {
             if (!sculpt.isVisible()) {
                 continue;
             }
@@ -84,5 +78,17 @@ public class World2D<R> {
             return;
         }
         this.painter.queueRepaint();
+    }
+
+    public void checkAndMarkResort(int zIndex) {
+        var last = this.sculptures.last();
+        if (last == null) {
+            return;
+        }
+        // linked list + insertion would be faster
+        // O(nlogn) -> O(n)
+        if (zIndex < last.getZIndex()) {
+            this.staleOrdering = true;
+        }
     }
 }

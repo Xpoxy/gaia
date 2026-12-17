@@ -116,7 +116,7 @@ public class Simulation {
             v -> !v.isEmpty(),
             Vec::new
         );
-        distsByPopu.sort(Comparator
+        distsByPopu.mergeSort(Comparator
             .comparingInt(District::getPopulation)
             .thenComparing(District::getName)
             .reversed());

@@ -142,8 +142,7 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
         return builder.toString();
     }
 
-    // TODO: use better algo
-    public void sort(@NotNull Comparator<? super T> cmp) {
+    public void bubbleSort(@NotNull Comparator<? super T> cmp) {
         int end = this.length();
         boolean swapped = true;
         while (swapped && end > 1) {
@@ -163,6 +162,62 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
                 }
             }
             end = lastSwap;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public void mergeSort(@NotNull Comparator<? super T> cmp) {
+        int n = this.length();
+        if (n < 2) {
+            return;
+        }
+
+        T[] src = (T[]) new Object[n];
+        T[] dst = (T[]) new Object[n];
+        for (int i = 0;
+             i < n;
+             i++
+        ) {
+            src[i] = this.get(NonNegative.of(i));
+        }
+
+        for (long size = 1;
+             size < n;
+             size *= 2
+        ) {
+            for (long lo = 0;
+                 lo < n;
+                 lo += 2 * size
+            ) {
+                int mid = (int) Math.min(lo + size, n);
+                int hi = (int) Math.min(lo + 2 * size, n);
+
+                int left = (int) lo;
+                int right = mid;
+                for (int out = (int) lo;
+                     out < hi;
+                     out++
+                ) {
+                    if (left < mid &&
+                        (right >= hi ||
+                         cmp.compare(src[left], src[right]) <= 0)) {
+                        dst[out] = src[left++];
+                    } else {
+                        dst[out] = src[right++];
+                    }
+                }
+            }
+
+            T[] tmp = src;
+            src = dst;
+            dst = tmp;
+        }
+
+        for (int i = 0;
+             i < n;
+             i++
+        ) {
+            this.set(NonNegative.of(i), src[i]);
         }
     }
 }

@@ -1,23 +1,14 @@
 package com.stellarith.gaia.gui;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
-import com.stellarith.math.Vector2;
-import com.stellarith.starjust.Behavior;
 import com.stellarith.starjust.render2d.Scene2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.awt.event.ItemListener;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -68,6 +59,10 @@ public class SimWindow {
         this.repopulate();
     }
 
+    public SimView2D getSimView() {
+        return simView;
+    }
+
     public Scene2D<Graphics2D> getScene() {
         return this.scene;
     }
@@ -76,6 +71,10 @@ public class SimWindow {
         JPanel main = new JPanel(new BorderLayout());
         //main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         this.frame.setContentPane(main);
+
+        SimView2D simView = new SimView2D(this.scene.getWorld());
+        this.scene.addBehavior(simView::updateBehavior);
+        simView.repopulate(this.sim, () -> this.theme);
 
         JPanel header = new JPanel(new BorderLayout());
         JMenuBar toolbar = new JMenuBar();
@@ -113,32 +112,48 @@ public class SimWindow {
             .getTranslator()
             .translate("view.layers"));
         viewMenu.add(layersMenu);
-        layersMenu.add(new JCheckBoxMenuItem(
+        ItemListener updateVisualsEvent = e -> simView.updateVisuals();
+        var damage = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
                 .translate("layers.damage"), true
-        ));
-        layersMenu.add(new JCheckBoxMenuItem(
+        );
+        layersMenu.add(damage);
+        damage.addItemListener(updateVisualsEvent);
+        simView.setLayerGetter("damage", damage::getState);
+        var assignment = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
                 .translate("layers.assignment"), true
-        ));
-        layersMenu.add(new JCheckBoxMenuItem(
+        );
+        layersMenu.add(assignment);
+        assignment.addItemListener(updateVisualsEvent);
+        simView.setLayerGetter("assignment", assignment::getState);
+        var isolation = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
-                .translate("layers.isolated"), true
-        ));
-        layersMenu.add(new JCheckBoxMenuItem(
+                .translate("layers.isolation"), true
+        );
+        layersMenu.add(isolation);
+        isolation.addItemListener(updateVisualsEvent);
+        simView.setLayerGetter("isolation", isolation::getState);
+        var critical = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
                 .translate("layers.critical"), true
-        ));
-        layersMenu.add(new JCheckBoxMenuItem(
+        );
+        layersMenu.add(critical);
+        critical.addItemListener(updateVisualsEvent);
+        simView.setLayerGetter("critical", critical::getState);
+        var distribution = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
-                .translate("layers.distribution"),
-            true
-        ));
+                .translate("layers.distribution"), true
+        );
+        layersMenu.add(distribution);
+        distribution.addItemListener(updateVisualsEvent);
+        simView.setLayerGetter("distribution", distribution::getState);
+        distribution.addItemListener(updateVisualsEvent);
         JMenu helpMenu = new JMenu(Application
             .getTranslator()
             .translate("help.title"));

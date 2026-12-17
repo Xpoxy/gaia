@@ -193,7 +193,7 @@ public class Node extends Place {
     }
 
     /// dijkstra
-    public HashMap<Node, Path> getShortestDistances() {
+    public HashMap<Node, Path.LinkedBuilder> getShortestDistances() {
         HashMap<Node, Path.LinkedBuilder> builders = new HashMap<>(Place.HASHER);
         PriorityQueue<Pair<Node, Path.LinkedBuilder>> queue = new PriorityQueue<>(
             Comparator.comparingDouble(p -> p.right().getDistance()));
@@ -230,10 +230,7 @@ public class Node extends Place {
             });
         }
 
-        return builders.map(
-            (k, v) -> new Pair<>(k, v.build()),
-            () -> new HashMap<>(Place.HASHER)
-        );
+        return builders;
     }
 
     @NotNull
