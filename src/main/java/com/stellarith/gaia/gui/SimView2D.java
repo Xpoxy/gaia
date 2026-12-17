@@ -27,8 +27,11 @@ public class SimView2D extends WorldView2D {
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
     private Place selected;
 
+    private double throttle = 0.1;
+
     public SimView2D(World2D<Graphics2D> world) {
         super(world);
+        this.setLayout(null);
         JTextArea statusLabel = new JTextArea();
         statusLabel.setEditable(false);
         this.add(statusLabel);
@@ -144,9 +147,14 @@ public class SimView2D extends WorldView2D {
         this.drawEvacZones(sim, themeSupplier);
     }
 
-    @Override
-    public void redraw(Graphics2D rendererContext) {
-        super.redraw(rendererContext);
+    public void updateBehavior(double dt) {
+        if (throttle > 0.0) {
+            throttle -= dt;
+            return;
+        } else {
+            throttle = 0.1;
+        }
+
         Dimension size = this.getSize();
 
         var cam = this.getWorld().getMainCamera();
@@ -157,6 +165,7 @@ public class SimView2D extends WorldView2D {
         }
         var mousePos = new Vector2(mousePosRaw.x, mousePosRaw.y);
         mousePosRaw.translate(10, 10);
+        this.statusLabel.setSize(this.statusLabel.getPreferredSize());
         this.statusLabel.setLocation(mousePosRaw);
         double bestLength = Double.MAX_VALUE;
         Node best = null;

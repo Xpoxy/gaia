@@ -127,7 +127,7 @@ public class Road extends Place {
         var map = super.getInfoFields();
         map.push(Pair.of("road.start", () -> this.getStart().getId()));
         map.push(Pair.of("road.end", () -> this.getEnd().getId()));
-        map.push(Pair.of("road.position", this::getPosition));
+        map.push(Pair.of("node.position", this::getPosition));
         map.push(Pair.of("road.length", this::getLength));
         map.push(Pair.of("road.durability", this::getDurability));
         map.push(Pair.of("road.is_fortified", this::isFortified));

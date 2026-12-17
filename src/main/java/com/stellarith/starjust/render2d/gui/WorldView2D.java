@@ -32,6 +32,6 @@ public class WorldView2D extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         this.redraw(g2);
         g2.dispose();
-        this.repaint();
+        //        this.repaint();
     }
 }

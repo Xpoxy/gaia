@@ -6,6 +6,7 @@ import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.math.Vector2;
+import com.stellarith.starjust.Behavior;
 import com.stellarith.starjust.render2d.Scene2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
 import java.awt.BorderLayout;
@@ -173,8 +174,9 @@ public class SimWindow {
         right.add(stats);
 
         SimView2D simView = new SimView2D(this.scene.getWorld());
-        left.add(simView);
+        this.scene.addBehavior(simView::updateBehavior);
         simView.repopulate(this.sim, () -> this.theme);
+        left.add(simView);
         this.simView = simView;
 
         JSplitPane split = new JSplitPane(
