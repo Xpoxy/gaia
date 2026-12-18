@@ -229,6 +229,9 @@ public class Registrar {
     ) {
         this.getNodes().forEachRemaining(call);
         this.getRoads().forEachRemaining(call);
+        this.getDistricts().forEachRemaining(call);
+        this.getEvacuationZones().forEachRemaining(call);
+        this.getStorages().forEachRemaining(call);
     }
 
     public Iterator<Pair<String, Node>> getNodes() {

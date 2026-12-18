@@ -168,8 +168,7 @@ public class Simulation {
 
         // post pass
         if (doJobs) {
-            this.updateIsolation();
-            this.updateCritical();
+            this.updateCostlies();
         }
 
         this.struckQuakes.push(earthquake);
@@ -178,6 +177,11 @@ public class Simulation {
             e.accept(eventArgs);
             return true;
         });
+    }
+
+    private void updateCostlies() {
+        this.updateIsolation();
+        this.updateCritical();
     }
 
     public void strike(Earthquake earthquake) {
@@ -460,6 +464,12 @@ public class Simulation {
             e.accept(this);
             return true;
         });
+    }
+
+    public void resetAndDoJobs() {
+        this.reset();
+        this.updateCostlies();
+        this.blockOnJobs();
     }
 
     public record SimulationSummary(

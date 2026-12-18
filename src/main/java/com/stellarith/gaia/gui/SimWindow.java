@@ -100,7 +100,7 @@ public class SimWindow {
             .getTranslator()
             .translate("simulation.reset"));
         reset.addActionListener(e -> {
-            this.sim.reset();
+            this.sim.resetAndDoJobs();
             simView.updateVisuals();
         });
         sceMenu.add(reset);
@@ -128,7 +128,6 @@ public class SimWindow {
             .getTranslator()
             .translate("selection.node_by_id"));
         selectNode.addActionListener(e -> {
-            this.sim.reset();
             String input = JOptionPane.showInputDialog(
                 this.frame,
                 Application.getTranslator().translate("input.node_id")
