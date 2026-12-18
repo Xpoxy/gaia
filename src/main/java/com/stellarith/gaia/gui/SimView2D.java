@@ -1,7 +1,9 @@
 package com.stellarith.gaia.gui;
 
 import com.stellarith.collections.HashMap;
+import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
 import com.stellarith.gaia.gui.renderer.DashedLineRenderer2D;
@@ -57,6 +59,7 @@ public class SimView2D extends WorldView2D {
     private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
     private final HashMap<District, Sculpture2D.Instance> districtInstances;
+    private final List<Pair<Earthquake, Sculpture2D<Graphics2D>>> quakes;
     @Nullable
     private HashMap<LeyLine, Sculpture2D.Instance> leyLineInstances;
     private Sculpture2D<Graphics2D> hiddenSculpture = null;
@@ -66,12 +69,12 @@ public class SimView2D extends WorldView2D {
     private Sculpture2D<Graphics2D> destroyedRoad = null;
     private Sculpture2D<Graphics2D> regularDistrict = null;
     private Sculpture2D<Graphics2D> isolatedDistrict = null;
-    private Sculpture2D.Instance earthquakeInstance = null;
-
     private Place selected;
     private Place hovered;
 
-    public SimView2D(World2D<Graphics2D> world) {
+    public SimView2D(
+        World2D<Graphics2D> world
+    ) {
         super(world);
         this.setLayout(null);
         JTextArea hoverText = new JTextArea();
@@ -87,6 +90,7 @@ public class SimView2D extends WorldView2D {
         this.statusText = statusText;
         this.layers = new HashMap<>(Hashers.STRING);
         this.leyLineInstances = new HashMap<>(Place.HASHER);
+        this.quakes = new Vec<>();
         this.nodeInstances = new HashMap<>(Place.HASHER);
         this.roadInstances = new HashMap<>(Place.HASHER);
         this.districtInstances = new HashMap<>(Place.HASHER);
@@ -109,8 +113,6 @@ public class SimView2D extends WorldView2D {
                 }
             }
         });
-
-        //        this.setComponentPopupMenu(menu);
     }
 
     private static String getPlaceInfo(Place place) {
@@ -337,7 +339,7 @@ public class SimView2D extends WorldView2D {
         this.getWorld().addSculpture(sculpt);
     }
 
-    private void drawEarthquake(
+    public void drawEarthquake(
         Earthquake quake,
         Scenario sce,
         Supplier<Theme> themeSupplier
@@ -347,15 +349,33 @@ public class SimView2D extends WorldView2D {
             baseColor,
             baseColor.contrasted(),
             1.0,
-            WIDTH * 6.0,
-            WIDTH * 6.0
+            WIDTH * 4.0,
+            WIDTH * 4.0
         ));
         sculpt.setZIndex(QUAKE_Z_INDEX);
-        sculpt.instantiate().setPosition(realToDrawPos(quake.position(), sce));
         this.getWorld().addSculpture(sculpt);
+        this.quakes.push(Pair.of(quake, sculpt));
+        sculpt.instantiate().setPosition(realToDrawPos(quake.position(), sce));
+    }
+
+    private void clearQuakes() {
+        for (var quake : this.quakes) {
+            quake.value().free();
+        }
+        this.quakes.clear();
     }
 
     public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
+        sim.clearStruckListeners();
+        sim.addStruckListener(e -> this.drawEarthquake(
+            e.value(),
+            e.key().getScenario(),
+            themeSupplier
+        ));
+        sim.clearResetListeners();
+        sim.addResetListener(e -> {
+            this.clearQuakes();
+        });
         this.leyLineInstances = null;
         this.roadInstances.clear();
         this.nodeInstances.clear();
@@ -366,7 +386,13 @@ public class SimView2D extends WorldView2D {
         this.drawDistricts(sim, themeSupplier);
         this.drawEvacZones(sim, themeSupplier);
         this.drawStorages(sim, themeSupplier);
-        //        this.drawEarthquake(sim, themeSupplier);
+        sim
+            .getStruckQuakes()
+            .forEachRemaining(quake -> this.drawEarthquake(
+                quake,
+                sim.getScenario(),
+                themeSupplier
+            ));
         this.updateVisuals();
     }
 
@@ -573,5 +599,9 @@ public class SimView2D extends WorldView2D {
             }
         }
         return false;
+    }
+
+    public List<Earthquake> getQuakes() {
+        return this.quakes.map(Pair::key, Vec::new);
     }
 }

@@ -49,16 +49,24 @@ public class LeyLine extends Place {
 
     @Override
     public boolean onSelect() {
-        Application
-            .getSimWindow()
+        var win = Application.getSimWindow();
+        var trans = Application.getTranslator();
+        win
             .askForRangedInteger(this.getIdInt(), this.getIdInt() + this.range)
-            .ifPresent(id -> {
-                var mags = this.sim.getScenario().getMagnitudes();
-                this.sim.strike(new Earthquake(
-                    this.position,
-                    mags.get(NonNegative.of(id % mags.length()))
-                ));
-            });
+            .ifPresent(id -> win
+                .askForBoolean(trans.translate("earthquake.ask_reset_first"))
+                .ifPresent(resetFirst -> {
+                    if (resetFirst) {
+                        this.sim.reset();
+                    }
+
+                    var mags = this.sim.getScenario().getMagnitudes();
+                    this.sim.strike(new Earthquake(
+                        this.position,
+                        mags.get(NonNegative.of(id % mags.length()))
+                    ));
+                    this.sim.blockOnJobs();
+                }));
         return false;
     }
 }

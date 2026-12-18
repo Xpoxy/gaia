@@ -1,5 +1,6 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gui.Theme;
@@ -7,6 +8,7 @@ import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
+import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFrame;
@@ -59,44 +61,10 @@ public class SimWindow {
         return this.scene;
     }
 
-    public OptionalInt askForRangedInteger(int min, int max) {
-        int id = 0;
-        String input = JOptionPane.showInputDialog(
-            this.frame, String.format(
-                Application.getTranslator().translate("input.integer_ranged"),
-                min,
-                max
-            )
-        );
-
-        if (input == null || input.isEmpty()) {
-            return OptionalInt.empty();
-        }
-
-        try {
-            id = Integer.parseInt(input.trim());
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(
-                this.frame,
-                String.format(
-                    Application
-                        .getTranslator()
-                        .translate("error.invalid_integer"), input
-                ),
-                Application.getTranslator().translate("error"),
-                JOptionPane.ERROR_MESSAGE
-            );
-            return OptionalInt.empty();
-        }
-
-        return OptionalInt.of(id);
-    }
-
     private void repopulate() {
         this.scene.clear();
 
         JPanel main = new JPanel(new BorderLayout());
-        //main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         this.frame.setContentPane(main);
 
         SimView2D simView = new SimView2D(this.scene.getWorld());
@@ -329,5 +297,58 @@ public class SimWindow {
 
     public void dispose() {
         this.frame.dispose();
+    }
+
+    public OptionalInt askForRangedInteger(int min, int max) {
+        int id = 0;
+        String input = JOptionPane.showInputDialog(
+            this.frame,
+            String.format(
+                Application.getTranslator().translate("input.integer_ranged"),
+                min,
+                max
+            ),
+            Application.getTranslator().translate("input"),
+            JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (input == null || input.isEmpty()) {
+            return OptionalInt.empty();
+        }
+
+        try {
+            id = Integer.parseInt(input.trim());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                this.frame,
+                String.format(
+                    Application
+                        .getTranslator()
+                        .translate("error.invalid_integer"), input
+                ),
+                Application.getTranslator().translate("error"),
+                JOptionPane.ERROR_MESSAGE
+            );
+            return OptionalInt.empty();
+        }
+
+        return OptionalInt.of(id);
+    }
+
+    public Optional<Boolean> askForBoolean(String message) {
+        int result = JOptionPane.showConfirmDialog(
+            this.frame,
+            message,
+            Application.getTranslator().translate("question"),
+            JOptionPane.YES_NO_CANCEL_OPTION,
+            JOptionPane.QUESTION_MESSAGE
+        );
+
+        return switch (result) {
+            case JOptionPane.YES_OPTION -> Optional.of(true);
+            case JOptionPane.NO_OPTION -> Optional.of(false);
+            default ->
+                Optional.empty(); // CANCEL_OPTION or CLOSED_OPTION (X / Esc)
+        };
     }
 }

@@ -249,6 +249,7 @@ public class Node extends Place {
             Integer seenAt = disc.get(v);
 
             if (seenAt == null) {
+                // TODO: make iterative
                 int childLow = v.tarjan(r, disc, time);
                 if (childLow > index) {
                     r.markCritical();

@@ -75,6 +75,12 @@ public class Sculpture2D<R> {
         this.queueRepaint();
     }
 
+    public void free() {
+        if (this.world != null) {
+            this.world.removeSculpture(this);
+        }
+    }
+
     public static class Instance {
         private Sculpture2D<?> sculpture;
         private Vector2 position;

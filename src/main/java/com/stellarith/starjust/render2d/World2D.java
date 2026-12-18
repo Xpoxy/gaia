@@ -3,6 +3,7 @@ package com.stellarith.starjust.render2d;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Vec;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.NonNegative;
 import java.util.Comparator;
 import java.util.Iterator;
 import org.jetbrains.annotations.NotNull;
@@ -39,6 +40,17 @@ public class World2D<R> {
     public void addSculpture(Sculpture2D<R> sculpture) {
         this.sculptures.push(sculpture);
         sculpture.setWorld(this);
+    }
+
+    public void removeSculpture(Sculpture2D<R> sculpture) {
+        int i = 0;
+        for (Sculpture2D<R> sc : this.sculptures) {
+            if (sc == sculpture) {
+                this.sculptures.remove(NonNegative.of(i));
+                return;
+            }
+            i++;
+        }
     }
 
     public void clear() {

@@ -1,11 +1,14 @@
 package com.stellarith.collections;
 
+import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.range.NonNegative;
 import com.stellarith.range.Positive;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -226,6 +229,17 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
 
     @Override
     public abstract List<T> clone();
-    
+
     public abstract T[] toArray();
+
+    public <U> List<U> map(
+        Function<T, U> mapper,
+        Supplier<List<U>> constructor
+    ) {
+        List<U> list = constructor.get();
+        for (T t : this) {
+            list.push(mapper.apply(t));
+        }
+        return list;
+    }
 }

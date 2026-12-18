@@ -18,18 +18,26 @@ import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 public class Simulation {
     private final Registrar registrar;
     private final Scenario scenario;
 
     private final List<Thread> jobs;
+    private final List<Earthquake> struckQuakes;
+    private final List<Consumer<Pair<Simulation, Earthquake>>> struckEvents;
+    private final List<Consumer<Simulation>> resetEvents;
 
     public Simulation(Registrar registrar, Scenario scenario) {
         this.registrar = registrar;
         this.scenario = scenario;
         this.jobs = new Vec<>();
+        this.struckQuakes = new Vec<>();
+        this.struckEvents = new Vec<>();
+        this.resetEvents = new Vec<>();
 
         this.updateIsolation();
     }
@@ -40,8 +48,15 @@ public class Simulation {
         this.registrar = reg;
         this.scenario = reg.createScenario();
         this.jobs = new Vec<>();
+        this.struckQuakes = new Vec<>();
+        this.struckEvents = new Vec<>();
+        this.resetEvents = new Vec<>();
 
         this.updateIsolation();
+    }
+
+    public Iterator<Earthquake> getStruckQuakes() {
+        return struckQuakes.iterator();
     }
 
     public Registrar getRegistrar() {
@@ -147,6 +162,13 @@ public class Simulation {
             this.updateIsolation();
             this.updateCritical();
         }
+
+        this.struckQuakes.push(earthquake);
+        var eventArgs = Pair.of(this, earthquake);
+        this.struckEvents.all(e -> {
+            e.accept(eventArgs);
+            return true;
+        });
     }
 
     public void strike(Earthquake earthquake) {
@@ -161,6 +183,22 @@ public class Simulation {
             this.strike(quakes[i], false);
         }
         this.strike(quakes[quakes.length - 1]);
+    }
+
+    public void addStruckListener(Consumer<Pair<Simulation, Earthquake>> consumer) {
+        this.struckEvents.push(consumer);
+    }
+
+    public void clearStruckListeners() {
+        this.struckEvents.clear();
+    }
+
+    public void addResetListener(Consumer<Simulation> consumer) {
+        this.resetEvents.push(consumer);
+    }
+
+    public void clearResetListeners() {
+        this.resetEvents.clear();
     }
 
     public int getLeyLineCount() {
@@ -234,7 +272,12 @@ public class Simulation {
     }
 
     public void reset() {
+        this.struckQuakes.clear();
         this.getRegistrar().forAllPlaces(p -> p.value().reset());
+        this.resetEvents.all(e -> {
+            e.accept(this);
+            return true;
+        });
     }
 
     private record SimulationSummary(
