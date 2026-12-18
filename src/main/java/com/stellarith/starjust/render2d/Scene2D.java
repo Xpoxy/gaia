@@ -13,8 +13,9 @@ public class Scene2D<R> extends Scene {
         return this.world;
     }
 
+    @Override
     public void clear() {
-        this.clearBehaviors();
+        super.clear();
         this.world.clear();
     }
 }

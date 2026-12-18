@@ -31,6 +31,13 @@ public class DoublyLinkedList<T> extends List<T> {
         this(0, null, null);
     }
 
+    public DoublyLinkedList(DoublyLinkedList<T> contents) {
+        this();
+        for (T content : contents) {
+            this.push(content);
+        }
+    }
+
     private void resetCur() {
         this.cur = null;
         this.curIndex = -1;
@@ -399,6 +406,11 @@ public class DoublyLinkedList<T> extends List<T> {
             i--;
         }
         return Optional.empty();
+    }
+
+    @Override
+    public DoublyLinkedList<T> clone() {
+        return new DoublyLinkedList<>(this);
     }
 
     public static class Node<T> {

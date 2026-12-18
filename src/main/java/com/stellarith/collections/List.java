@@ -10,7 +10,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class List<T> extends Collection<NonNegative<Integer>, T>
-    implements Iterable<T>, Filterable<Integer, T>, EndianFilterable<Integer, T>
+    implements Cloneable,
+               Iterable<T>,
+               Filterable<Integer, T>,
+               EndianFilterable<Integer, T>
 {
     @Override
     public abstract T get(NonNegative<Integer> index)
@@ -220,4 +223,7 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
             this.set(NonNegative.of(i), src[i]);
         }
     }
+
+    @Override
+    public abstract List<T> clone();
 }

@@ -6,6 +6,7 @@ import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
+import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.registry.RegistrarAlreadyLockedException;
 import com.stellarith.gaia.sim.registry.RegistrarNotLockedException;
 import com.stellarith.math.Vector2;
@@ -65,7 +66,7 @@ public class Node extends Place {
 
     @Override
     public void reset() {
-        this.connectedRoads = (List<Road>) this.initialConnectedRoads.clone();
+        this.connectedRoads = this.initialConnectedRoads.clone();
     }
 
     public void buildRoad(Road road) {
@@ -231,6 +232,40 @@ public class Node extends Place {
         }
 
         return builders;
+    }
+
+    /// Returns the earliest discovery index reachable from u's subtree
+    @SuppressWarnings("DataFlowIssue")
+    public int tarjan(Road up, HashMap<Node, Integer> disc, int[] time) {
+        int index = time[0]++;
+        disc.insert(this, index);
+        int[] low = {index};
+
+        this.getConnectedRoads().forEachRemaining(r -> {
+            if (r.isDestroyed() || r == up) {
+                return;
+            }
+            Node v = r.getOtherEnd(this);
+            Integer seenAt = disc.get(v);
+
+            if (seenAt == null) {
+                int childLow = v.tarjan(r, disc, time);
+                if (childLow > index) {
+                    r.markCritical();
+                }
+                low[0] = Math.min(low[0], childLow);
+            } else {
+                low[0] = Math.min(low[0], seenAt);
+            }
+        });
+
+        return low[0];
+    }
+
+    public void markCriticalRoads(HashMap<Node, Integer> disc, int[] time) {
+        if (disc.get(this) == null) {
+            this.tarjan(null, disc, time);
+        }
     }
 
     @NotNull

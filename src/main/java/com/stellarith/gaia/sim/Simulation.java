@@ -1,5 +1,6 @@
 package com.stellarith.gaia.sim;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Iterators;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
@@ -8,6 +9,7 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.math.Vector2;
@@ -83,6 +85,16 @@ public class Simulation {
                            " roads destroyed");
     }
 
+    public void updateCritical() {
+        // TODO: multithreading??
+        HashMap<Node, Integer> disc = new HashMap<>(Place.HASHER);
+        int[] time = {0};
+        this
+            .getRegistrar()
+            .getNodes()
+            .forEachRemaining(p -> p.value().markCriticalRoads(disc, time));
+    }
+
     public void updateIsolation() {
         this.blockOnJobs();
         this
@@ -128,6 +140,7 @@ public class Simulation {
         // post pass
         if (doJobs) {
             this.updateIsolation();
+            this.updateCritical();
         }
     }
 
@@ -177,7 +190,6 @@ public class Simulation {
                     // per earthquake
                     reset();
                     strike(earthquake);
-                    earthquake.markCriticalRoads(this.getRegistrar());
 
                     totalBlockage += earthquake.getBlockedRoadCount(this.getRegistrar());
                     totalEvacuatedPop += earthquake.getTotalEvacuatedPopulation(
@@ -186,14 +198,6 @@ public class Simulation {
                         this.getRegistrar());
                     totalIsolatedPop += earthquake.getTotalUnevacuatedPopulation(
                         this.getRegistrar());
-
-                    AtomicInteger ii = new AtomicInteger(0);
-                    this.getRegistrar().getRoads().forEachRemaining(p -> {
-                        if (p.value().isCritical()) {
-                            ii.getAndIncrement();
-                        }
-                    });
-                    System.out.println("critical road count: " + ii.get());
 
                     i++;
                 }
