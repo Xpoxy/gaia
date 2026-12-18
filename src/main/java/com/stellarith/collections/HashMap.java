@@ -140,6 +140,11 @@ public class HashMap<K, V> extends Map<K, V> {
         return null;
     }
 
+    public void set(@NotNull K key, @NotNull V value) {
+        this.remove(key);
+        this.insert(key, value);
+    }
+
     private boolean needExpand() {
         return this.length() > this.threshold;
     }

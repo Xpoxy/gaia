@@ -64,7 +64,7 @@ public class District extends Association {
         } else if (intensity >= 5.0) {
             return 0.6;
         } else if (intensity >= 4.0) {
-            return 3.0;
+            return 0.3;
         }
         return 0.0;
     }

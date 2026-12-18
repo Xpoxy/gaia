@@ -28,24 +28,15 @@ public record Earthquake(
         return count.get();
     }
 
-    public static int getTotalEvacuatedPopulation(Registrar reg) {
-        AtomicInteger totalPop = new AtomicInteger(0);
-        reg
-            .getEvacuationZones()
-            .forEachRemaining(pair -> totalPop.addAndGet(pair
-                .value()
-                .getPopulation()));
-        return totalPop.get();
-    }
-
-    public static int getTotalUnevacuatedPopulation(Registrar reg) {
-        AtomicInteger totalPop = new AtomicInteger(0);
-        reg
-            .getDistricts()
-            .forEachRemaining(pair -> totalPop.addAndGet(pair
-                .value()
-                .getPopulation()));
-        return totalPop.get() - getTotalEvacuatedPopulation(reg);
+    public static int getTotalIsolatedPop(Registrar reg) {
+        AtomicInteger count = new AtomicInteger(0);
+        reg.getDistricts().forEachRemaining(pair -> {
+            District district = pair.value();
+            if (district.isIsolated()) {
+                count.addAndGet(district.getPopulation());
+            }
+        });
+        return count.get();
     }
 
     public static int getIsolatedDistrictCount(Registrar reg) {
@@ -57,19 +48,6 @@ public record Earthquake(
             }
         });
         return count.get();
-    }
-
-    public static EarthquakeSummary summarize(Registrar reg) {
-        return new EarthquakeSummary(
-            getBlockedRoadCount(reg),
-            getTotalEvacuatedPopulation(reg),
-            getTotalUnevacuatedPopulation(reg),
-            0.0,
-            getIsolatedDistrictCount(reg),
-            0,
-            0.0,
-            0
-        );
     }
 
     public static void promptAndStrike(Simulation sim, int min, int max) {
@@ -86,6 +64,14 @@ public record Earthquake(
             sim.blockOnJobs();
             win.getSimView().updateVisuals();
         }));
+    }
+
+    public int getTotalEvacuationGoal(Registrar reg) {
+        AtomicInteger goal = new AtomicInteger(0);
+        reg.getDistricts().forEachRemaining(pair -> {
+            goal.addAndGet(pair.value().getEvacuatedPopulation(this));
+        });
+        return goal.get();
     }
 
     public record EarthquakeSummary(
