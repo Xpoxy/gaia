@@ -114,4 +114,12 @@ public abstract class Place {
         fields.push(Pair.of("place.id", this::getId));
         return fields;
     }
+
+    public boolean updateRoadVisualsOnHover() {
+        return false;
+    }
+
+    public boolean updateRoadVisualsOnSelect() {
+        return false;
+    }
 }

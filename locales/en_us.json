@@ -14,6 +14,7 @@
   "selection.title": "Selection",
   "selection.earthquake_by_id": "Select Earthquake by ID...",
   "selection.worst_earthquake": "Select Worst Earthquake",
+  "selection.node_by_id": "Select Node by ID...",
   "view.title": "View",
   "view.layers": "Layers",
   "layers.damage": "Damage",
@@ -46,5 +47,10 @@
   "evac.allocated": "Allocated",
   "evac.population": "Population",
   "theme.light": "Light",
-  "theme.dark": "Dark"
+  "theme.dark": "Dark",
+  "input.positive_integer_ranged": "Enter an integer [1, %d]",
+  "input.node_id": "Enter a node ID",
+  "error": "Error",
+  "error.invalid_integer": "%s is not a valid integer",
+  "error.node_not_found": "The searched node could not be found"
 }

@@ -303,6 +303,7 @@ public class Vec<T> extends ExpandingList<T> {
         return Optional.empty();
     }
 
+    @Override
     public T[] toArray() {
         return Arrays.shrink(this.contents, this.length());
     }

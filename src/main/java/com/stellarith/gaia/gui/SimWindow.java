@@ -7,12 +7,15 @@ import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
+import java.io.File;
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JSplitPane;
@@ -41,6 +44,12 @@ public class SimWindow {
         this.scene = scene;
         this.frame = frame;
         this.repopulate();
+
+        new Thread(() -> {
+            while (this.frame.isEnabled()) {
+                this.scene.update();
+            }
+        }).start();
     }
 
     public SimView2D getSimView() {
@@ -73,9 +82,13 @@ public class SimWindow {
         JMenu fileMenu = new JMenu(Application
             .getTranslator()
             .translate("file.title"));
-        fileMenu.add(new JMenuItem(Application
+        var loadFile = new JMenuItem(Application
             .getTranslator()
-            .translate("file.load")));
+            .translate("file.load"));
+        loadFile.addActionListener(e -> {
+            Application.chooseSim(this.frame);
+        });
+        fileMenu.add(loadFile);
         fileMenu.add(new JMenuItem(Application
             .getTranslator()
             .translate("file.export")));
@@ -96,12 +109,76 @@ public class SimWindow {
         JMenu selectMenu = new JMenu(Application
             .getTranslator()
             .translate("selection.title"));
-        selectMenu.add(new JMenuItem(Application
+        var selectById = new JMenuItem(Application
             .getTranslator()
-            .translate("selection.earthquake_by_id")));
+            .translate("selection.earthquake_by_id"));
+        selectById.addActionListener(e -> {
+            int id = 0;
+            String input = JOptionPane.showInputDialog(
+                this.frame, String.format(
+                    Application
+                        .getTranslator()
+                        .translate("input.positive_integer_ranged"),
+                    this.sim.getPresetQuakeCount()
+                )
+            );
+
+            if (input == null || input.isEmpty()) {
+                return;
+            }
+
+            try {
+                id = Integer.parseInt(input.trim());
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(
+                    this.frame,
+                    String.format(
+                        Application
+                            .getTranslator()
+                            .translate("error.invalid_integer"), input
+                    ),
+                    Application.getTranslator().translate("error"),
+                    JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+
+            this.sim.reset();
+            this.sim.strike(this.sim.getPresetQuake(id));
+            this.sim.blockOnJobs();
+            this.getSimView().repopulate(this.sim, () -> this.theme);
+        });
+        selectMenu.add(selectById);
         selectMenu.add(new JMenuItem(Application
             .getTranslator()
             .translate("selection.worst_earthquake")));
+        var selectNode = new JMenuItem(Application
+            .getTranslator()
+            .translate("selection.node_by_id"));
+        selectNode.addActionListener(e -> {
+            this.sim.reset();
+            String input = JOptionPane.showInputDialog(
+                this.frame,
+                Application.getTranslator().translate("input.node_id")
+            );
+
+            if (input == null || input.isEmpty()) {
+                return;
+            }
+
+            if (!this.getSimView().selectNodeById(input)) {
+                JOptionPane.showMessageDialog(
+                    this.frame,
+                    Application
+                        .getTranslator()
+                        .translate("error.node_not_found"),
+                    Application.getTranslator().translate("error"),
+                    JOptionPane.ERROR_MESSAGE
+                );
+            }
+        });
+        selectMenu.addSeparator();
+        selectMenu.add(selectNode);
         JMenu viewMenu = new JMenu(Application
             .getTranslator()
             .translate("view.title"));
@@ -242,5 +319,9 @@ public class SimWindow {
     public void setTheme(Theme theme) {
         this.theme = theme;
         this.repopulate();
+    }
+
+    public void dispose() {
+        this.frame.dispose();
     }
 }

@@ -1,16 +1,51 @@
 package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.DoublyLinkedList;
+import com.stellarith.collections.List;
+import com.stellarith.range.NonNegative;
+import com.stellarith.util.Opt;
+import java.util.Iterator;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.Nullable;
 
-public record Path(
-    double distance,
+public final class Path {
+    private final double distance;
     @Nullable
-    DoublyLinkedList<Road> roads
-)
-{
+    private final List<Road> roads;
+
+    public Path(double distance, @Nullable List<Road> roads) {
+        this.distance = distance;
+        this.roads = roads;
+    }
+
     public static Path zero() {
         return new Path(0, null);
+    }
+
+    public double getDistance() {
+        return this.distance;
+    }
+
+    @Nullable
+    public Iterator<Road> roads() {
+        return Opt.map(this.roads, List::iterator);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof Path path) {
+            if (path.getDistance() != this.getDistance()) {
+                return false;
+            }
+            AtomicInteger i = new AtomicInteger();
+            return path.roads.all(r -> r.equals(path.roads.get(NonNegative.of(i.getAndIncrement()))));
+        }
+        return false;
+    }
+
+    @Override
+    public String toString() {
+        return "Path[" + "distance=" + distance + ", " + "roads=" + roads + ']';
     }
 
     public static class LinkedBuilder {

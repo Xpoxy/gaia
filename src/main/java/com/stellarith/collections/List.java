@@ -226,4 +226,6 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
 
     @Override
     public abstract List<T> clone();
+    
+    public abstract T[] toArray();
 }

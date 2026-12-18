@@ -1,19 +1,9 @@
 package com.stellarith.gaia.sim.earthquake;
 
-import com.stellarith.collections.Graph;
-import com.stellarith.collections.HashMap;
-import com.stellarith.collections.PriorityQueue;
-import com.stellarith.collections.Vec;
 import com.stellarith.gaia.sim.registry.Registrar;
-import com.stellarith.gaia.sim.types.Association;
 import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.Node;
-import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.math.Vector2;
-import com.stellarith.range.NonNegative;
-import java.util.Comparator;
-import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -24,7 +14,7 @@ public record Earthquake(
     double magnitude
 )
 {
-    public int getBlockedRoadCount(Registrar reg) {
+    public static int getBlockedRoadCount(Registrar reg) {
         AtomicInteger count = new AtomicInteger(0);
         reg.getRoads().forEachRemaining(pair -> {
             Road road = pair.value();
@@ -35,7 +25,7 @@ public record Earthquake(
         return count.get();
     }
 
-    public int getTotalEvacuatedPopulation(Registrar reg) {
+    public static int getTotalEvacuatedPopulation(Registrar reg) {
         AtomicInteger totalPop = new AtomicInteger(0);
         reg
             .getEvacuationZones()
@@ -45,7 +35,7 @@ public record Earthquake(
         return totalPop.get();
     }
 
-    public int getTotalUnevacuatedPopulation(Registrar reg) {
+    public static int getTotalUnevacuatedPopulation(Registrar reg) {
         AtomicInteger totalPop = new AtomicInteger(0);
         reg
             .getDistricts()
@@ -55,7 +45,7 @@ public record Earthquake(
         return totalPop.get() - getTotalEvacuatedPopulation(reg);
     }
 
-    public int getIsolatedDistrictCount(Registrar reg) {
+    public static int getIsolatedDistrictCount(Registrar reg) {
         AtomicInteger count = new AtomicInteger(0);
         reg.getDistricts().forEachRemaining(pair -> {
             District district = pair.value();
@@ -66,7 +56,7 @@ public record Earthquake(
         return count.get();
     }
 
-    public EarthquakeSummary summarize(Registrar reg) {
+    public static EarthquakeSummary summarize(Registrar reg) {
         return new EarthquakeSummary(
             getBlockedRoadCount(reg),
             getTotalEvacuatedPopulation(reg),
@@ -78,12 +68,6 @@ public record Earthquake(
             0
         );
     }
-
-    private record Step(
-        Node node,
-        Road via,
-        int from
-    ) {}
 
     public record EarthquakeSummary(
         int blockedRoadCount,

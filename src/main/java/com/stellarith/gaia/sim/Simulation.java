@@ -13,6 +13,7 @@ import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.NonNegative;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -158,50 +159,47 @@ public class Simulation {
         this.strike(quakes[quakes.length - 1]);
     }
 
-    public void run() {
+    public int getPresetQuakeCount() {
         Scenario sce = this.getScenario();
         int gridSize = sce.getGridSize();
-        Earthquake[] quakes = new Earthquake[gridSize *
-                                             gridSize *
-                                             sce.getMagnitudes().length()];
+        return gridSize * gridSize * sce.getMagnitudes().length();
+    }
 
+    public Earthquake getPresetQuake(int id) {
+        id--;
+        Scenario sce = this.getScenario();
+        int gridSize = sce.getGridSize();
+        var mags = sce.getMagnitudes();
+        return new Earthquake(
+            sce.toRealPosition(new Vector2(
+                (int) (id / gridSize),
+                id % gridSize
+            )),
+            mags.get(NonNegative.of(id % mags.length()))
+        );
+    }
+
+    public void run() {
         int totalBlockage = 0;
         int totalEvacuatedPop = 0;
         int totalUnevacuatedPop = 0;
         int totalIsolatedPop = 0;
 
-        int i = 0;
-        for (int row = 0;
-             row < gridSize;
-             row++
+        for (int i = 0;
+             i < this.getPresetQuakeCount();
+             i++
         ) {
-            for (int col = 0;
-                 col < gridSize;
-                 col++
-            ) {
-                for (double mag : sce.getMagnitudes()) {
-                    Earthquake earthquake = new Earthquake(
-                        this
-                            .getScenario()
-                            .toRealPosition(new Vector2(row, col)), mag
-                    );
-                    quakes[i] = earthquake;
+            Earthquake earthquake = this.getPresetQuake(i + 1);
 
-                    // per earthquake
-                    reset();
-                    strike(earthquake);
+            reset();
+            strike(earthquake);
 
-                    totalBlockage += earthquake.getBlockedRoadCount(this.getRegistrar());
-                    totalEvacuatedPop += earthquake.getTotalEvacuatedPopulation(
-                        this.getRegistrar());
-                    totalUnevacuatedPop += earthquake.getTotalUnevacuatedPopulation(
-                        this.getRegistrar());
-                    totalIsolatedPop += earthquake.getTotalUnevacuatedPopulation(
-                        this.getRegistrar());
+            totalBlockage += Earthquake.getBlockedRoadCount(this.getRegistrar());
+            totalEvacuatedPop += Earthquake.getTotalEvacuatedPopulation(this.getRegistrar());
+            totalUnevacuatedPop += Earthquake.getTotalUnevacuatedPopulation(this.getRegistrar());
+            totalIsolatedPop += Earthquake.getTotalUnevacuatedPopulation(this.getRegistrar());
 
-                    i++;
-                }
-            }
+            i++;
         }
     }
 

@@ -1,30 +1,44 @@
 package com.stellarith.gaia.gui;
 
 import com.stellarith.gaia.sim.Simulation;
-import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.i18n.Translator;
-import com.stellarith.math.Vector2;
 import java.nio.file.Path;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
 
 public class Application {
     private static final Translator translator;
+    private static SimWindow simWindow = null;
 
     static {
         translator = new Translator();
     }
 
     public static void run() {
-        var sim = new Simulation(Path.of("test_senaryoları/senaryo1/senaryo"));
-        sim.strike(new Earthquake(Vector2.ZERO, 16.0));
-        sim.blockOnJobs();
-        var win = new SimWindow(sim);
-        win.getSimView().updateVisuals();
-        while (true) {
-            win.getScene().update();
-        }
+        chooseSim(null);
     }
 
     public static Translator getTranslator() {
         return translator;
+    }
+
+    public static void chooseSim(JFrame parent) {
+        JFileChooser chooser = new JFileChooser(System.getProperty("user.dir"));
+        chooser.setDialogTitle(getTranslator().translate("file.load.title"));
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setAcceptAllFileFilterUsed(false);
+
+        int result = chooser.showOpenDialog(parent);
+
+        if (result == JFileChooser.APPROVE_OPTION) {
+            showSim(chooser.getSelectedFile().toPath());
+        }
+    }
+
+    public static void showSim(Path path) {
+        if (simWindow != null) {
+            simWindow.dispose();
+        }
+        simWindow = new SimWindow(new Simulation(path));
     }
 }

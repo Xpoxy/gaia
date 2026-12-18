@@ -26,9 +26,13 @@ import com.stellarith.starjust.render2d.gui.WorldView2D;
 import com.stellarith.util.Opt;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.StringJoiner;
 import java.util.function.Supplier;
 import javax.swing.JTextArea;
+import javax.swing.JTextPane;
+import javax.swing.SwingUtilities;
 
 public class SimView2D extends WorldView2D {
     private static final double BORDER_WIDTH = 1.0;
@@ -45,7 +49,8 @@ public class SimView2D extends WorldView2D {
     private static final int STORAGE_Z_INDEX = 15;
     private static final int QUAKE_Z_INDEX = 20;
 
-    private final JTextArea statusLabel;
+    private final JTextArea hoverText;
+    private final JTextPane statusText;
     private final HashMap<String, Supplier<Boolean>> layers;
     private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
@@ -53,29 +58,63 @@ public class SimView2D extends WorldView2D {
     private Sculpture2D<Graphics2D> hiddenSculpture = null;
     private Sculpture2D<Graphics2D> regularRoad = null;
     private Sculpture2D<Graphics2D> criticalRoad = null;
+    private Sculpture2D<Graphics2D> evacRoad = null;
     private Sculpture2D<Graphics2D> destroyedRoad = null;
     private Sculpture2D<Graphics2D> regularDistrict = null;
     private Sculpture2D<Graphics2D> isolatedDistrict = null;
     private Sculpture2D.Instance earthquakeInstance = null;
 
     private Place selected;
+    private Place hovered;
 
     public SimView2D(World2D<Graphics2D> world) {
         super(world);
         this.setLayout(null);
-        JTextArea statusLabel = new JTextArea();
-        statusLabel.setEditable(false);
-        this.add(statusLabel);
-
-        this.statusLabel = statusLabel;
+        JTextArea hoverText = new JTextArea();
+        hoverText.setEditable(false);
+        this.add(hoverText);
+        this.hoverText = hoverText;
+        JTextPane statusText = new JTextPane();
+        statusText.setEditable(false);
+        statusText.setSize(statusText.getPreferredSize());
+        statusText.setLocation(10, 10);
+        statusText.setVisible(false);
+        this.add(statusText);
+        this.statusText = statusText;
         this.layers = new HashMap<>(Hashers.STRING);
         this.nodeInstances = new HashMap<>(Place.HASHER);
         this.roadInstances = new HashMap<>(Place.HASHER);
         this.districtInstances = new HashMap<>(Place.HASHER);
-        this.selected = null;
+        this.hovered = null;
 
         this.hiddenSculpture = new Sculpture2D<>(new Renderer2D.Dummy<>());
         this.getWorld().addSculpture(this.hiddenSculpture);
+
+        this.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    var sel = SimView2D.this.selected;
+                    var hovered = SimView2D.this.hovered;
+                    if (sel != null) {
+                        SimView2D.this.deselect();
+                    } else if (hovered != null) {
+                        SimView2D.this.select(hovered);
+                    }
+                }
+            }
+        });
+    }
+
+    private static String getPlaceInfo(Place place) {
+        var joiner = new StringJoiner("\n");
+        var translator = Application.getTranslator();
+        for (Pair<String, Supplier<Object>> infoField : place.getInfoFields()) {
+            joiner.add(translator.translate(infoField.key()) +
+                       ": " +
+                       infoField.value().get());
+        }
+        return joiner.toString();
     }
 
     private Vector2 realToDrawPos(Vector2 pos, Scenario sce) {
@@ -150,6 +189,17 @@ public class SimView2D extends WorldView2D {
         var criticalSculpt = new Sculpture2D<>(criticalRenderer);
         criticalSculpt.setZIndex(ROAD_Z_INDEX);
 
+        var evacColor = new DiffuseColor(themeSupplier, "road.evac.diffuse");
+        var evacRenderer = new LineRenderer2D(
+            evacColor,
+            evacColor.contrasted(),
+            BORDER_WIDTH,
+            WIDTH_SMALL,
+            WIDTH_SMALL * 4.0
+        );
+        var evacSculpt = new Sculpture2D<>(evacRenderer);
+        criticalSculpt.setZIndex(ROAD_Z_INDEX);
+
         var destroyedColor = new DiffuseColor(
             themeSupplier,
             "road.destroyed.diffuse"
@@ -188,6 +238,8 @@ public class SimView2D extends WorldView2D {
         this.regularRoad = regularSculpt;
         world.addSculpture(criticalSculpt);
         this.criticalRoad = criticalSculpt;
+        world.addSculpture(evacSculpt);
+        this.evacRoad = evacSculpt;
         world.addSculpture(destroyedSculpt);
         this.destroyedRoad = destroyedSculpt;
     }
@@ -347,6 +399,33 @@ public class SimView2D extends WorldView2D {
                 pair.value().transferTo(this.regularRoad);
             }
         }
+
+        if (this.selected instanceof District district) {
+            this.showEvacPath(district);
+        }
+        if (this.hovered instanceof District district) {
+            this.showEvacPath(district);
+        }
+    }
+
+    public void showEvacPath(District district) {
+        if (!Opt.mapOr(this.layers.get("distribution"), Supplier::get, true)) {
+            return;
+        }
+
+        var path = district.getEvacuationPath();
+        if (path != null) {
+            var roads = path.roads();
+            if (roads == null) {
+                return;
+            }
+            roads.forEachRemaining(road -> {
+                var inst = this.roadInstances.get(road);
+                if (inst != null) {
+                    inst.transferTo(this.evacRoad);
+                }
+            });
+        }
     }
 
     public void updateDistrictVisuals() {
@@ -373,19 +452,50 @@ public class SimView2D extends WorldView2D {
         this.setLayerGetter(key, () -> value);
     }
 
+    public void select(Place place) {
+        Place old = this.selected;
+        this.selected = place;
+        if ((old != null && old.updateRoadVisualsOnSelect()) ||
+            (place != null && place.updateRoadVisualsOnSelect()) ||
+            (this.hovered != null && this.hovered.updateRoadVisualsOnHover())) {
+            this.hovered = null;
+            this.updateRoadVisuals();
+        }
+        if (place == null) {
+            this.statusText.setVisible(false);
+        } else {
+            this.statusText.setText(Application
+                                        .getTranslator()
+                                        .translate("selected") +
+                                    "\n" +
+                                    getPlaceInfo(place));
+            this.statusText.setSize(this.statusText.getPreferredSize());
+            this.statusText.setVisible(true);
+        }
+        this.hoverText.setVisible(false);
+    }
+
+    public void deselect() {
+        this.select(null);
+    }
+
     public void updateBehavior(double _dt) {
+        if (this.selected != null) {
+            return;
+        }
+
         Dimension size = this.getSize();
 
         var cam = this.getWorld().getMainCamera();
         var mousePosRaw = this.getMousePosition();
         if (mousePosRaw == null) {
-            this.statusLabel.setVisible(false);
+            this.hoverText.setVisible(false);
             return;
         }
         var mousePos = new Vector2(mousePosRaw.x, mousePosRaw.y);
         mousePosRaw.translate(10, 10);
-        this.statusLabel.setSize(this.statusLabel.getPreferredSize());
-        this.statusLabel.setLocation(mousePosRaw);
+        this.hoverText.setSize(this.hoverText.getPreferredSize());
+        this.hoverText.setLocation(mousePosRaw);
         double bestLength = Double.MAX_VALUE;
         Node best = null;
         for (Pair<Node, Sculpture2D.Instance> nodeInstance : this.nodeInstances) {
@@ -404,23 +514,46 @@ public class SimView2D extends WorldView2D {
 
         if (bestLength >
             100.0 * this.getWorld().getMainCamera().getZoom().lengthSquared()) {
-            this.statusLabel.setVisible(false);
+            if (this.hovered != null) {
+                if (this.hovered.updateRoadVisualsOnHover()) {
+                    this.updateRoadVisuals();
+                }
+                this.hovered = null;
+            }
+            this.hoverText.setVisible(false);
             return;
         }
 
-        this.statusLabel.setVisible(true);
-        if (best != null && best != this.selected) {
-            var joiner = new StringJoiner("\n");
-            var translator = Application.getTranslator();
+        this.hoverText.setVisible(true);
+        if (best != null && best != this.hovered) {
             var assoc = best.getAssociated();
             Place place = assoc == null ? best : assoc;
-            for (Pair<String, Supplier<Object>> infoField : place.getInfoFields()) {
-                joiner.add(translator.translate(infoField.key()) +
-                           ": " +
-                           infoField.value().get());
+            this.hoverText.setText(getPlaceInfo(place));
+            Place old = this.hovered;
+            if (old != place) {
+                this.hovered = place;
+                if ((old != null && old.updateRoadVisualsOnHover()) ||
+                    place.updateRoadVisualsOnHover()) {
+                    this.updateRoadVisuals();
+                }
             }
-            this.statusLabel.setText(joiner.toString());
-            this.selected = place;
         }
+    }
+
+    public boolean selectNodeById(String id) {
+        for (Pair<Node, Sculpture2D.Instance> pair : this.nodeInstances) {
+            var assoc = pair.key().getAssociated();
+            Place place = assoc == null ? pair.key() : assoc;
+            if (pair.key().getId().equals(id) ||
+                (assoc != null && assoc.getId().equals(id))) {
+                //                this
+                //                    .getWorld()
+                //                    .getMainCamera()
+                //                    .setPosition(pair.value().getPosition());
+                this.select(place);
+                return true;
+            }
+        }
+        return false;
     }
 }

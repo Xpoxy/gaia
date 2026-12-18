@@ -7,6 +7,7 @@ import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
+import com.stellarith.util.Opt;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -141,6 +142,11 @@ public class District extends Association {
         return Pair.of(bestNode, bestPath.build());
     }
 
+    @Nullable
+    public Path getEvacuationPath() {
+        return Opt.map(this.evacuatedTo.getValue(), Pair::value);
+    }
+
     public boolean isEmpty() {
         return this.getPopulation() <= 0;
     }
@@ -183,9 +189,19 @@ public class District extends Association {
         map.push(Pair.of(
             "district.evacuation_distance", () -> {
                 var evac = this.evacuatedTo.getValue();
-                return evac == null ? "-" : evac.value().distance();
+                return evac == null ? "-" : evac.value().getDistance();
             }
         ));
         return map;
+    }
+
+    @Override
+    public boolean updateRoadVisualsOnHover() {
+        return true;
+    }
+
+    @Override
+    public boolean updateRoadVisualsOnSelect() {
+        return true;
     }
 }
