@@ -36,8 +36,8 @@ public class Simulation {
     private final Scenario scenario;
 
     private final List<Thread> jobs;
-    private final List<Earthquake> struckQuakes;
-    private final List<Consumer<Pair<Simulation, Earthquake>>> struckEvents;
+    private final List<Pair<Earthquake, Earthquake.Summary>> struckQuakes;
+    private final List<Consumer<Pair<Earthquake, Earthquake.Summary>>> struckEvents;
     private final List<Consumer<Simulation>> resetEvents;
 
     public Simulation(Registrar registrar, Scenario scenario) {
@@ -64,7 +64,7 @@ public class Simulation {
         this.updateIsolation();
     }
 
-    public Iterator<Earthquake> getStruckQuakes() {
+    public Iterator<Pair<Earthquake, Earthquake.Summary>> getStruckQuakes() {
         return struckQuakes.iterator();
     }
 
@@ -143,7 +143,7 @@ public class Simulation {
             });
     }
 
-    public void strike(Earthquake earthquake, boolean doJobs) {
+    public Earthquake.Summary strike(Earthquake earthquake, boolean doJobs) {
         this.blockOnJobs();
 
         // strikes
@@ -166,17 +166,21 @@ public class Simulation {
             district.strike(earthquake);
         }
 
+        Earthquake.Summary sum = null;
         // post pass
         if (doJobs) {
             this.updateCostlies();
+            this.blockOnJobs();
+            sum = Earthquake.summarize(this.getRegistrar());
         }
 
-        this.struckQuakes.push(earthquake);
-        var eventArgs = Pair.of(this, earthquake);
+        var eventArgs = Pair.of(earthquake, sum);
+        this.struckQuakes.push(eventArgs);
         this.struckEvents.all(e -> {
             e.accept(eventArgs);
             return true;
         });
+        return sum;
     }
 
     private void updateCostlies() {
@@ -184,11 +188,11 @@ public class Simulation {
         this.updateCritical();
     }
 
-    public void strike(Earthquake earthquake) {
-        this.strike(earthquake, true);
+    public Earthquake.Summary strike(Earthquake earthquake) {
+        return this.strike(earthquake, true);
     }
 
-    public void strike(Earthquake... quakes) {
+    public void strikeMany(Earthquake... quakes) {
         if (quakes.length == 0) {
             return;
         }
@@ -201,7 +205,7 @@ public class Simulation {
         this.strike(quakes[quakes.length - 1]);
     }
 
-    public void addStruckListener(Consumer<Pair<Simulation, Earthquake>> consumer) {
+    public void addStruckListener(Consumer<Pair<Earthquake, Earthquake.Summary>> consumer) {
         this.struckEvents.push(consumer);
     }
 
@@ -282,18 +286,6 @@ public class Simulation {
         return bestKey;
     }
 
-    /// Uses the initial population: after evacuation getPopulation() is
-    /// reduced.
-    private int isolatedPopulation() {
-        int[] sum = {0};
-        this.getRegistrar().getDistricts().forEachRemaining(p -> {
-            if (p.value().isIsolated()) {
-                sum[0] += p.value().getInitialPopulation();
-            }
-        });
-        return sum[0];
-    }
-
     public SimulationSummary bakeForAllLeyLines(
         BiConsumer<Integer, Earthquake> onProgress
     ) {
@@ -330,10 +322,9 @@ public class Simulation {
             });
 
             reset();
-            strike(earthquake);
+            var sum = strike(earthquake);
             this.blockOnJobs();
 
-            var sum = Earthquake.summarize(this.getRegistrar());
             totalBlockage += sum.blockedRoadCount();
             totalEvacuatedPop += sum.totalEvacuatedPopulation();
             totalUnevacuatedPop += sum.totalUnevacuatedPopulation();
@@ -391,7 +382,7 @@ public class Simulation {
         );
     }
 
-    private Road[] runFortifications(
+    private List<Road> runFortifications(
         HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary
     ) {
         List<Road> selected = new Vec<>();
@@ -437,7 +428,7 @@ public class Simulation {
 
         this.reset();
 
-        return selected.toArray();
+        return selected;
     }
 
     private int simulateFortification(
@@ -482,7 +473,7 @@ public class Simulation {
         District mostRiskyDistrict,
         EvacuationZone mostPopularEvacuationZone,
         Earthquake worstEarthquake,
-        Road[] roadsToFortify
+        List<Road> roadsToFortify
     )
 
     {

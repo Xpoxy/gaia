@@ -304,11 +304,6 @@ public class Vec<T> extends ExpandingList<T> {
     }
 
     @Override
-    public T[] toArray() {
-        return Arrays.shrink(this.contents, this.length());
-    }
-
-    @Override
     public Vec<T> clone() {
         return new Vec<>(this);
     }

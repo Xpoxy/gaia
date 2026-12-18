@@ -413,18 +413,6 @@ public class DoublyLinkedList<T> extends List<T> {
         return new DoublyLinkedList<>(this);
     }
 
-    @Override
-    @SuppressWarnings("unchecked")
-    public T[] toArray() {
-        T[] arr = (T[]) new Object[this.length()];
-        int i = 0;
-        for (T t : this) {
-            arr[i] = t;
-            i++;
-        }
-        return arr;
-    }
-
     public static class Node<T> {
         private T value;
 

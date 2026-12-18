@@ -1,13 +1,19 @@
 package com.stellarith.gaia.sim.earthquake;
 
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Path;
 import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
+import com.stellarith.util.Opt;
+import java.lang.ref.Reference;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * @param position point in space
@@ -22,6 +28,17 @@ public record Earthquake(
         reg.getRoads().forEachRemaining(pair -> {
             Road road = pair.value();
             if (road.isDestroyed()) {
+                count.getAndIncrement();
+            }
+        });
+        return count.get();
+    }
+
+    public static int getCriticalRoadCount(Registrar reg) {
+        AtomicInteger count = new AtomicInteger(0);
+        reg.getRoads().forEachRemaining(pair -> {
+            Road road = pair.value();
+            if (road.isCritical()) {
                 count.getAndIncrement();
             }
         });
@@ -66,12 +83,24 @@ public record Earthquake(
             getTotalUnevacuatedPopulation(reg),
             getTotalIsolatedPopulation(reg),
             getIsolatedDistrictCount(reg),
-            // TODO
-            0,
-            0.0,
+            getCriticalRoadCount(reg),
+            getTotalAssignedPathDistance(reg),
             0.0,
             0
         );
+    }
+
+    private static double getTotalAssignedPathDistance(Registrar reg) {
+        AtomicReference<Double> i = new AtomicReference<>(0.0);
+        reg.getDistricts().forEachRemaining(p -> {
+            var evac = p.value().getEvacuationPath();
+            if (evac == null) {
+                return;
+            }
+            double newValue = i.get() + evac.getDistance();
+            i.set(newValue);
+        });
+        return i.get();
     }
 
     public static void promptAndStrike(Simulation sim, int min, int max) {
@@ -87,6 +116,9 @@ public record Earthquake(
             sim.strike(sim.getLeyLineQuake(id));
             sim.blockOnJobs();
             win.getSimView().updateVisuals();
+            Vec<Summary> sums = new Vec<>();
+            sim.getStruckQuakes().forEachRemaining(q -> sums.push(q.value()));
+            win.getSimView().updateSummary(sums);
         }));
     }
 
@@ -111,5 +143,40 @@ public record Earthquake(
         double totalAssignedPathDistance,
         double totalDistributionPathDistance,
         int distributionPathCount
-    ) {}
+    )
+    {
+        public String toPretty() {
+            Translator t = Application.getTranslator();
+            return String.join(
+                "\n",
+                t.translate("earthquake.blocked_road_count") +
+                ": " +
+                blockedRoadCount,
+                t.translate("earthquake.total_evacuated_population") +
+                ": " +
+                totalEvacuatedPopulation,
+                t.translate("earthquake.total_unevacuated_population") +
+                ": " +
+                totalUnevacuatedPopulation,
+                t.translate("earthquake.total_isolated_population") +
+                ": " +
+                totalIsolatedPopulation,
+                t.translate("earthquake.isolated_district_count") +
+                ": " +
+                isolatedDistrictCount,
+                t.translate("earthquake.critical_road_count") +
+                ": " +
+                criticalRoadCount,
+                t.translate("earthquake.total_assigned_path_distance") +
+                ": " +
+                totalAssignedPathDistance,
+                t.translate("earthquake.total_distribution_path_distance") +
+                ": " +
+                totalDistributionPathDistance,
+                t.translate("earthquake.distribution_path_count") +
+                ": " +
+                distributionPathCount
+            );
+        }
+    }
 }

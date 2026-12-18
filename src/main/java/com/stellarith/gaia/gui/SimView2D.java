@@ -59,6 +59,7 @@ public class SimView2D extends WorldView2D {
 
     private final JTextArea hoverText;
     private final JTextPane statusText;
+    private final JTextPane summaryText;
     private final HashMap<String, Supplier<Boolean>> layers;
     private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
@@ -93,6 +94,13 @@ public class SimView2D extends WorldView2D {
         statusText.setVisible(false);
         this.add(statusText);
         this.statusText = statusText;
+        JTextPane summaryText = new JTextPane();
+        summaryText.setEditable(false);
+        summaryText.setSize(summaryText.getPreferredSize());
+        summaryText.setLocation(10, 10);
+        summaryText.setVisible(false);
+        this.add(summaryText);
+        this.summaryText = summaryText;
         this.layers = new HashMap<>(Hashers.STRING);
         this.leyLineInstances = new HashMap<>(Place.HASHER);
         this.quakes = new Vec<>();
@@ -432,8 +440,8 @@ public class SimView2D extends WorldView2D {
     public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
         sim.clearStruckListeners();
         sim.addStruckListener(e -> this.drawEarthquake(
-            e.value(),
-            e.key().getScenario(),
+            e.key(),
+            sim.getScenario(),
             themeSupplier
         ));
         sim.clearResetListeners();
@@ -453,7 +461,7 @@ public class SimView2D extends WorldView2D {
         sim
             .getStruckQuakes()
             .forEachRemaining(quake -> this.drawEarthquake(
-                quake,
+                quake.key(),
                 sim.getScenario(),
                 themeSupplier
             ));
@@ -593,6 +601,7 @@ public class SimView2D extends WorldView2D {
                                     "\n" +
                                     getPlaceInfo(place));
             this.statusText.setSize(this.statusText.getPreferredSize());
+            this.statusText.setLocation(10, 10);
             this.statusText.setVisible(true);
         }
         this.hoverText.setVisible(false);
@@ -702,5 +711,15 @@ public class SimView2D extends WorldView2D {
 
     public List<Earthquake> getQuakes() {
         return this.quakes.map(Pair::key, Vec::new);
+    }
+
+    public void updateSummary(List<Earthquake.Summary> sums) {
+        var join = new StringJoiner("\n\n");
+        for (Earthquake.Summary summary : sums) {
+            join.add(summary.toPretty());
+        }
+        this.summaryText.setVisible(true);
+        this.summaryText.setText(join.toString());
+        this.summaryText.setSize(this.summaryText.getPreferredSize());
     }
 }
