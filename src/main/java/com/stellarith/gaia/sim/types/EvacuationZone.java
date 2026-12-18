@@ -1,6 +1,5 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.range.Defaulted;
@@ -23,15 +22,11 @@ public class EvacuationZone extends Association {
         return this.population.getValue();
     }
 
-    // TODO: Bir depremde bir alana yerleştirilen toplam nüfus kapasitesinin en
-    // az yüzde 90'ı ise (yerleşen × 10 ≥ kapasite × 9) alan o depremde
-    // dolmuş sayılır. Her depremin ataması, tüm alanların kapasiteleri
-    // başlangıç değerlerine döndürülerek yapılır
-
     public int setPopulationClamped(int population) {
-        population = Math.min(this.getCapacity(), population);
-        this.population.setValue(population);
-        return population;
+        int capCap = (int) (this.getCapacity() * 0.9);
+        int real = Math.min(population, capCap);
+        this.population.setValue(real);
+        return population - real;
     }
 
     public int addPopulationClamped(int delta) {

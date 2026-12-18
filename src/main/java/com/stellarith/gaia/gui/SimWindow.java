@@ -246,40 +246,40 @@ public class SimWindow {
         this.frame.setJMenuBar(toolbar);
         main.add(header, BorderLayout.NORTH);
 
-        JToolBar footer = new JToolBar();
-        footer.add(new JLabel(Application
-            .getTranslator()
-            .translate("footer.progress")));
-        var prog = new JProgressBar();
-        prog.setValue(100);
-        footer.add(prog);
-        footer.add(new JLabel("300/300 | " +
-                              Application
-                                  .getTranslator()
-                                  .translate("footer.progress.finished")));
-        main.add(footer, BorderLayout.SOUTH);
+        //        JToolBar footer = new JToolBar();
+        //        footer.add(new JLabel(Application
+        //            .getTranslator()
+        //            .translate("footer.progress")));
+        //        var prog = new JProgressBar();
+        //        prog.setValue(100);
+        //        footer.add(prog);
+        //        footer.add(new JLabel("300/300 | " +
+        //                              Application
+        //                                  .getTranslator()
+        //                                  .translate("footer.progress.finished")));
+        //        main.add(footer, BorderLayout.SOUTH);
 
-        JPanel left = new JPanel(new BorderLayout());
-        left.setBackground(this.theme.getColor("background"));
+        //        JPanel left = new JPanel(new BorderLayout());
+        //        left.setBackground(this.theme.getColor("background"));
+        //
+        //        JPanel right = new JPanel();
+        //        right.setBackground(this.theme.getColor("background"));
+        //        right.add(new JLabel("Summary"));
+        //        var stats = new JTextArea("Lorem ipsum dolor sit amet");
+        //        stats.setEditable(false);
+        //        right.add(stats);
 
-        JPanel right = new JPanel();
-        right.setBackground(this.theme.getColor("background"));
-        right.add(new JLabel("Summary"));
-        var stats = new JTextArea("Lorem ipsum dolor sit amet");
-        stats.setEditable(false);
-        right.add(stats);
-
-        left.add(simView);
+        main.add(simView);
         this.simView = simView;
 
-        JSplitPane split = new JSplitPane(
-            JSplitPane.HORIZONTAL_SPLIT,
-            left,
-            right
-        );
-        split.setResizeWeight(0.6);
-        //split.setDividerSize(0);
-        main.add(split, BorderLayout.CENTER);
+        //        JSplitPane split = new JSplitPane(
+        //            JSplitPane.HORIZONTAL_SPLIT,
+        //            left,
+        //            right
+        //        );
+        //        split.setResizeWeight(0.6);
+        //        //split.setDividerSize(0);
+        //        main.add(split, BorderLayout.CENTER);
 
         this.frame.setVisible(true);
     }
@@ -333,20 +333,28 @@ public class SimWindow {
         return OptionalInt.of(id);
     }
 
-    public Optional<Boolean> askForBoolean(String message) {
-        int result = JOptionPane.showConfirmDialog(
+    public Optional<Boolean> askForBoolean(String message, boolean def) {
+        Object[] options = {
+            Application.getTranslator().translate("yes"),
+            Application.getTranslator().translate("no"),
+            Application.getTranslator().translate("cancel")
+        };
+
+        int result = JOptionPane.showOptionDialog(
             this.frame,
             message,
             Application.getTranslator().translate("question"),
             JOptionPane.YES_NO_CANCEL_OPTION,
-            JOptionPane.QUESTION_MESSAGE
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            options,
+            def ? options[0] : options[1]
         );
 
         return switch (result) {
-            case JOptionPane.YES_OPTION -> Optional.of(true);
-            case JOptionPane.NO_OPTION -> Optional.of(false);
-            default ->
-                Optional.empty(); // CANCEL_OPTION or CLOSED_OPTION (X / Esc)
+            case 0 -> Optional.of(true);
+            case 1 -> Optional.of(false);
+            default -> Optional.empty();
         };
     }
 }

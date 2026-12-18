@@ -100,8 +100,8 @@ public class District extends Association {
             return;
         }
         EvacuationZone dest = evac.key();
-        dest.addPopulationClamped(population);
-        this.removePopulation(population);
+        int diff = dest.addPopulationClamped(population);
+        this.removePopulation(population - diff);
     }
 
     public void strike(Earthquake earthquake) {

@@ -74,21 +74,18 @@ public record Earthquake(
 
     public static void promptAndStrike(Simulation sim, int min, int max) {
         var win = Application.getSimWindow();
-        win
-            .askForRangedInteger(min, max)
-            .ifPresent(id -> win
-                .askForBoolean(Application
-                    .getTranslator()
-                    .translate("earthquake.ask_reset_first"))
-                .ifPresent(resetFirst -> {
-                    if (resetFirst) {
-                        sim.reset();
-                    }
+        win.askForRangedInteger(min, max).ifPresent(id -> win.askForBoolean(
+            Application.getTranslator().translate("earthquake.ask_reset_first"),
+            false
+        ).ifPresent(resetFirst -> {
+            if (resetFirst) {
+                sim.reset();
+            }
 
-                    sim.strike(sim.getLeyLineQuake(id));
-                    sim.blockOnJobs();
-                    win.getSimView().updateVisuals();
-                }));
+            sim.strike(sim.getLeyLineQuake(id));
+            sim.blockOnJobs();
+            win.getSimView().updateVisuals();
+        }));
     }
 
     public record EarthquakeSummary(
