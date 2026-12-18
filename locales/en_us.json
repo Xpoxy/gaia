@@ -11,6 +11,7 @@
   "file.load": "Load...",
   "file.load.title": "Load Scenario",
   "file.export": "Export...",
+  "file.default_summary_name": "simulation_summary",
   "simulation.title": "Simulation",
   "simulation.reset": "Reset Simulation",
   "simulation.bake": "Bake Simulation Results",

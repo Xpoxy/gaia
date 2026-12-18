@@ -9,9 +9,11 @@ import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -23,6 +25,7 @@ import javax.swing.JProgressBar;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.JToolBar;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SimWindow {
     private final JFrame frame;
@@ -108,9 +111,39 @@ public class SimWindow {
         var bakeMenu = new JMenu(Application
             .getTranslator()
             .translate("simulation.bake"));
-        bakeMenu.add(new JMenuItem(Application
+        var bakeAllButton = new JMenuItem(Application
             .getTranslator()
-            .translate("simulation.bake.all")));
+            .translate("simulation.bake.all"));
+        bakeAllButton.addActionListener(l -> {
+            Path startDir = Path.of(System.getProperty("user.dir"));
+            JFileChooser chooser = new JFileChooser(startDir.toFile());
+            chooser.setDialogTitle(Application
+                .getTranslator()
+                .translate("file.load" + ".title"));
+            chooser.setSelectedFile(startDir
+                .resolve(Application
+                    .getTranslator()
+                    .translate("file.default_summary_name"))
+                .toFile());
+            chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            chooser.setAcceptAllFileFilterUsed(false);
+            chooser.addChoosableFileFilter(new FileNameExtensionFilter("Text Files (*.txt)",
+                "txt"
+            ));
+
+            int result = chooser.showOpenDialog(this.frame);
+
+            if (result == JFileChooser.APPROVE_OPTION) {
+                var res = sim.bakeForAllLeyLines((integer, earthquake) -> {
+                    System.out.println(integer);
+                });
+                System.out.println(res.toString());
+                var file = res.createSimSummaryFile(chooser
+                    .getSelectedFile()
+                    .toPath());
+            }
+        });
+        bakeMenu.add(bakeAllButton);
         sceMenu.add(bakeMenu);
         JMenu selectMenu = new JMenu(Application
             .getTranslator()
