@@ -6,7 +6,10 @@ import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.Path;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.hash.Hasher;
+import com.stellarith.hash.Hashers;
 import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
@@ -23,6 +26,20 @@ public record Earthquake(
     double magnitude
 )
 {
+    public static final Hasher<Earthquake> HASHER = new Hasher<>() {
+        @Override
+        public int hash(Earthquake value) {
+            return Hashers.STRING.hash(value.position.toString() +
+                                       value.magnitude);
+        }
+
+        @Override
+        public boolean similar(Earthquake lhs, Earthquake rhs) {
+            return lhs.magnitude == rhs.magnitude &&
+                   lhs.position.equals(rhs.position);
+        }
+    };
+
     public static int getBlockedRoadCount(Registrar reg) {
         AtomicInteger count = new AtomicInteger(0);
         reg.getRoads().forEachRemaining(pair -> {

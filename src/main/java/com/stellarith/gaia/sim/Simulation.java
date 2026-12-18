@@ -287,7 +287,7 @@ public class Simulation {
     }
 
     public SimulationSummary bakeForAllLeyLines(
-        BiConsumer<Integer, Earthquake> onProgress
+        BiConsumer<Integer, Pair<Earthquake, Earthquake.Summary>> onProgress
     ) {
         int earthquakeCount = this.getLeyLineCount();
         int totalBlockage = 0;
@@ -296,7 +296,7 @@ public class Simulation {
         int totalIsolatedPop = 0;
 
         int worstUnevac = 0;
-        Earthquake worstEarthquake = null;
+        int worstEarthquake = -1;
 
         HashMap<District, Integer> districtIsolated = new HashMap<>(Place.HASHER);
         HashMap<EvacuationZone, Integer> zoneFull = new HashMap<>(Place.HASHER);
@@ -311,7 +311,7 @@ public class Simulation {
             Earthquake earthquake = this.getLeyLineQuake(i + 1);
             this.reset();
 
-            this.strike(earthquake);
+            var sum = this.strike(earthquake);
             this.blockOnJobs();
 
             this.getRegistrar().getEvacuationZones().forEachRemaining(p -> {
@@ -320,10 +320,6 @@ public class Simulation {
                     zoneFull.insert(z, Opt.getOr(zoneFull.get(z), () -> 0) + 1);
                 }
             });
-
-            reset();
-            var sum = strike(earthquake);
-            this.blockOnJobs();
 
             totalBlockage += sum.blockedRoadCount();
             totalEvacuatedPop += sum.totalEvacuatedPopulation();
@@ -348,17 +344,20 @@ public class Simulation {
             int unevac = sum.totalUnevacuatedPopulation();
             if (unevac > worstUnevac) { // strict: ties keep the smaller number
                 worstUnevac = unevac;
-                worstEarthquake = earthquake;
+                worstEarthquake = i + 1;
             }
             if (onProgress != null) {
-                onProgress.accept(i + 1, earthquake);
+                onProgress.accept(i + 1, sumPair);
             }
         }
 
-        var roadsToFortify = this.runFortifications(roadClosary);
+        //        var roadsToFortify = this.runFortifications(roadClosary);
 
         Road mostRiskyRoad = Opt.map(
             roadClosary.best((best, val) -> {
+                if (best == null) {
+                    return true;
+                }
                 var bestLen = best.value().length();
                 var newLen = val.value().length();
                 if (bestLen == newLen) {
@@ -378,7 +377,8 @@ public class Simulation {
             this.findMaxKey(districtIsolated.iterator()),
             this.findMaxKey(zoneFull.iterator()),
             worstEarthquake,
-            roadsToFortify
+            //            roadsToFortify
+            new Vec<>()
         );
     }
 
@@ -386,6 +386,17 @@ public class Simulation {
         HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary
     ) {
         List<Road> selected = new Vec<>();
+
+        HashMap<Earthquake, Integer> current = new HashMap<>(Earthquake.HASHER);
+        HashMap<Earthquake, HashMap<Road, Integer>> afterCache = new HashMap<>(
+            Earthquake.HASHER);
+
+        for (var closedRoad : roadClosary) {
+            for (var p : closedRoad.value()) {
+                current.insert(p.key(), p.value().totalIsolatedPopulation());
+            }
+        }
+
         for (int round = 0;
              round < this.getScenario().getFortificationCount();
              round++
@@ -401,12 +412,21 @@ public class Simulation {
 
                 int earn = 0;
                 for (var p : closedRoad.value()) {
-                    int before = selected.isEmpty()
-                        ? p
-                        .value()
-                        .totalIsolatedPopulation()
-                        : simulateFortification(p.key(), selected, null);
-                    int after = simulateFortification(p.key(), selected, r);
+                    Earthquake e = p.key();
+                    int before = current.get(e);
+                    if (before == 0) {
+                        continue; // azalacak nüfus yok
+                    }
+
+                    var cache = afterCache.get(e);
+                    if (cache == null) {
+                        cache = new HashMap<>(Place.HASHER);
+                    }
+                    Integer after = cache.get(r);
+                    if (after == null) {
+                        after = simulateFortification(e, selected, r);
+                        cache.insert(r, after);
+                    }
                     earn += before - after;
                 }
 
@@ -424,10 +444,25 @@ public class Simulation {
             }
 
             selected.push(best);
+
+            for (var closedRoad : roadClosary) {
+                if (closedRoad.key() != best) {
+                    continue;
+                }
+                for (var p : closedRoad.value()) {
+                    Earthquake e = p.key();
+                    var cache = afterCache.get(e);
+                    Integer after = cache == null ? null : cache.get(best);
+                    if (after != null) {
+                        current.insert(e, after);
+                    }
+                    afterCache.remove(e);
+                }
+                break;
+            }
         }
 
         this.reset();
-
         return selected;
     }
 
@@ -444,6 +479,7 @@ public class Simulation {
             candidate.fortify();
         }
         this.strike(e);
+        this.blockOnJobs();
         return Earthquake.getTotalIsolatedPopulation(this.getRegistrar());
     }
 
@@ -472,10 +508,9 @@ public class Simulation {
         Road mostRiskyRoad,
         District mostRiskyDistrict,
         EvacuationZone mostPopularEvacuationZone,
-        Earthquake worstEarthquake,
+        int worstEarthquake,
         List<Road> roadsToFortify
     )
-
     {
         public String toString() {
             return """
@@ -495,11 +530,15 @@ public class Simulation {
                 this.totalEvacuatedPopulation,
                 this.totalUnevacuatedPopulation,
                 this.totalIsolatedPopulation,
-                this.mostRiskyRoad,
-                this.mostRiskyDistrict,
-                this.mostPopularEvacuationZone,
-                this.worstEarthquake,
-                this.roadsToFortify
+                this.mostRiskyRoad == null ? "-" : this.mostRiskyRoad.getId(),
+                this.mostRiskyDistrict == null
+                    ? "-"
+                    : this.mostRiskyDistrict.getId(),
+                this.mostPopularEvacuationZone == null
+                    ? "-"
+                    : this.mostPopularEvacuationZone.getId(),
+                this.worstEarthquake == -1 ? "-" : this.worstEarthquake,
+                this.roadsToFortify.isEmpty() ? "-" : this.roadsToFortify
             );
         }
 

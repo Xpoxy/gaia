@@ -43,6 +43,7 @@ public class Application {
         if (simWindow != null) {
             simWindow.dispose();
         }
-        simWindow = new SimWindow(new Simulation(path));
+        var sim = new Simulation(path);
+        simWindow = new SimWindow(sim);
     }
 }

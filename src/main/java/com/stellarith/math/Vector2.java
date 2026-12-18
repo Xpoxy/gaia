@@ -1,5 +1,7 @@
 package com.stellarith.math;
 
+import java.util.Objects;
+
 public class Vector2 {
     public static final Vector2 ZERO = new Vector2(0.0, 0.0);
     public static final Vector2 ONE = new Vector2(1.0, 1.0);
@@ -82,5 +84,15 @@ public class Vector2 {
 
     public double angle() {
         return this.angleTo(Vector2.X_AXIS);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        Vector2 vector2 = (Vector2) o;
+        return Double.compare(x, vector2.x) == 0 &&
+               Double.compare(y, vector2.y) == 0;
     }
 }
