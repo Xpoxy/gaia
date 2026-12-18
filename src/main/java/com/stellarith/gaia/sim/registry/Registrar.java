@@ -315,7 +315,6 @@ public class Registrar {
         this.registerStorages();
         this.registerRoads();
         this.finalizeBuildingRoads();
-        System.out.println(this.roadRegistry.length());
 
         this.lock();
     }

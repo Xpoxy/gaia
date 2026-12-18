@@ -12,8 +12,8 @@
   "simulation.start": "Simülasyonu Başlat",
   "simulation.reset": "Simülasyonu sıfırla",
   "selection.title": "Seçim",
-  "selection.earthquakeById": "ID ile Deprem Seç...",
-  "selection.worstEarthquake": "En Kötü Depremi Seç",
+  "selection.earthquake_by_id": "ID ile Deprem Seç...",
+  "selection.worst_earthquake": "En Kötü Depremi Seç",
   "view.title": "Görünüm",
   "view.layers": "Katmanlar",
   "layers.damage": "Hasar",
@@ -22,7 +22,8 @@
   "layers.critical": "Kritik",
   "layers.distribution": "Dağıtım",
   "help.title": "Yardım",
-  "help.selectLanguage": "Dil Seçimi...",
+  "help.select_language": "Dil Seçimi...",
+  "help.select_theme": "Tema Seçimi...",
   "help.about": "Hakkında...",
   "footer.progress": "Tamamlanma:",
   "footer.progress.finished": "Tamamlandı",
@@ -43,5 +44,7 @@
   "district.evacuation_distance": "Tahliye Uzaklığı",
   "evac.capacity": "Kapasite",
   "evac.allocated": "Atanan",
-  "evac.population": "Nüfus"
+  "evac.population": "Nüfus",
+  "theme.light": "Açık",
+  "theme.dark": "Koyu"
 }

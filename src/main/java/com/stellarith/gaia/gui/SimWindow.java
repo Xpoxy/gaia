@@ -98,10 +98,10 @@ public class SimWindow {
             .translate("selection.title"));
         selectMenu.add(new JMenuItem(Application
             .getTranslator()
-            .translate("selection.earthquakeById")));
+            .translate("selection.earthquake_by_id")));
         selectMenu.add(new JMenuItem(Application
             .getTranslator()
-            .translate("selection.worstEarthquake")));
+            .translate("selection.worst_earthquake")));
         JMenu viewMenu = new JMenu(Application
             .getTranslator()
             .translate("view.title"));
@@ -156,7 +156,7 @@ public class SimWindow {
             .translate("help.title"));
         JMenu languageMenu = new JMenu(Application
             .getTranslator()
-            .translate("help.selectLanguage"));
+            .translate("help.select_language"));
         Application.getTranslator().forEachLocale((locale, translations) -> {
             String label = translations
                 .getAsJsonObject("meta")
@@ -164,12 +164,27 @@ public class SimWindow {
                 .getAsString();
 
             JMenuItem item = new JMenuItem(label);
-            item.addActionListener(e -> Application
-                .getTranslator()
-                .setLocale(locale));
+            item.addActionListener(e -> {
+                Application.getTranslator().setLocale(locale);
+                this.repopulate();
+            });
             languageMenu.add(item);
         });
         helpMenu.add(languageMenu);
+        JMenu themeMenu = new JMenu(Application
+            .getTranslator()
+            .translate("help.select_theme"));
+        var lightTheme = new JMenuItem(Application
+            .getTranslator()
+            .translate("theme.light"));
+        lightTheme.addActionListener(e -> this.setTheme(Themes.LIGHT));
+        themeMenu.add(lightTheme);
+        var darkTheme = new JMenuItem(Application
+            .getTranslator()
+            .translate("theme.dark"));
+        darkTheme.addActionListener(e -> this.setTheme(Themes.DARK));
+        themeMenu.add(darkTheme);
+        helpMenu.add(themeMenu);
         helpMenu.add(new JMenuItem(Application
             .getTranslator()
             .translate("help.about")));

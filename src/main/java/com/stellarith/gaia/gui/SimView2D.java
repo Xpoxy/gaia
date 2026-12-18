@@ -321,6 +321,7 @@ public class SimView2D extends WorldView2D {
         this.drawEvacZones(sim, themeSupplier);
         this.drawStorages(sim, themeSupplier);
         //        this.drawEarthquake(sim, themeSupplier);
+        this.updateVisuals();
     }
 
     public void updateRoadVisuals() {

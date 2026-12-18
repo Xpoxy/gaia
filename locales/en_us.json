@@ -12,8 +12,8 @@
   "simulation.start": "Start Simulation",
   "simulation.reset": "Reset Simulation",
   "selection.title": "Selection",
-  "selection.earthquakeById": "Select Earthquake by ID...",
-  "selection.worstEarthquake": "Select Worst Earthquake",
+  "selection.earthquake_by_id": "Select Earthquake by ID...",
+  "selection.worst_earthquake": "Select Worst Earthquake",
   "view.title": "View",
   "view.layers": "Layers",
   "layers.damage": "Damage",
@@ -22,7 +22,8 @@
   "layers.critical": "Critical",
   "layers.distribution": "Distribution",
   "help.title": "Help",
-  "help.selectLanguage": "Select Language...",
+  "help.select_language": "Select Language...",
+  "help.select_theme": "Select Theme...",
   "help.about": "About...",
   "footer.progress": "Progress:",
   "footer.progress.finished": "Finished",
@@ -43,5 +44,7 @@
   "district.evacuation_distance": "Evacuation Distance",
   "evac.capacity": "Capacity",
   "evac.allocated": "Allocated",
-  "evac.population": "Population"
+  "evac.population": "Population",
+  "theme.light": "Light",
+  "theme.dark": "Dark"
 }
