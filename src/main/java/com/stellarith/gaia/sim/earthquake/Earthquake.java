@@ -1,9 +1,12 @@
 package com.stellarith.gaia.sim.earthquake;
 
+import com.stellarith.gaia.gui.Application;
+import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.math.Vector2;
+import com.stellarith.range.NonNegative;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -67,6 +70,25 @@ public record Earthquake(
             0.0,
             0
         );
+    }
+
+    public static void promptAndStrike(Simulation sim, int min, int max) {
+        var win = Application.getSimWindow();
+        win
+            .askForRangedInteger(min, max)
+            .ifPresent(id -> win
+                .askForBoolean(Application
+                    .getTranslator()
+                    .translate("earthquake.ask_reset_first"))
+                .ifPresent(resetFirst -> {
+                    if (resetFirst) {
+                        sim.reset();
+                    }
+
+                    sim.strike(sim.getLeyLineQuake(id));
+                    sim.blockOnJobs();
+                    win.getSimView().updateVisuals();
+                }));
     }
 
     public record EarthquakeSummary(

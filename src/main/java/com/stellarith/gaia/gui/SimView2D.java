@@ -429,7 +429,7 @@ public class SimView2D extends WorldView2D {
     }
 
     public void showEvacPath(District district) {
-        if (!Opt.mapOr(this.layers.get("distribution"), Supplier::get, true)) {
+        if (!Opt.mapOr(this.layers.get("assignment"), Supplier::get, true)) {
             return;
         }
 
@@ -459,9 +459,17 @@ public class SimView2D extends WorldView2D {
         }
     }
 
+    public void updateQuakeVisuals() {
+        boolean vis = Opt.mapOr(this.layers.get("damage"), Supplier::get, true);
+        for (Pair<Earthquake, Sculpture2D<Graphics2D>> quake : this.quakes) {
+            quake.value().setVisible(vis);
+        }
+    }
+
     public void updateVisuals() {
         this.updateRoadVisuals();
         this.updateDistrictVisuals();
+        this.updateQuakeVisuals();
     }
 
     public void setLayerGetter(String key, Supplier<Boolean> value) {

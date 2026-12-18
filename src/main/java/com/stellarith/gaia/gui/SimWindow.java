@@ -3,6 +3,7 @@ package com.stellarith.gaia.gui;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
+import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gui.Theme;
 import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
@@ -95,9 +96,6 @@ public class SimWindow {
         JMenu sceMenu = new JMenu(Application
             .getTranslator()
             .translate("simulation.title"));
-        sceMenu.add(new JMenuItem(Application
-            .getTranslator()
-            .translate("simulation.start")));
         var reset = new JMenuItem(Application
             .getTranslator()
             .translate("simulation.reset"));
@@ -106,26 +104,26 @@ public class SimWindow {
             simView.updateVisuals();
         });
         sceMenu.add(reset);
+        sceMenu.addSeparator();
+        var bakeMenu = new JMenu(Application
+            .getTranslator()
+            .translate("simulation.bake"));
+        bakeMenu.add(new JMenuItem(Application
+            .getTranslator()
+            .translate("simulation.bake.all")));
+        sceMenu.add(bakeMenu);
         JMenu selectMenu = new JMenu(Application
             .getTranslator()
             .translate("selection.title"));
         var selectById = new JMenuItem(Application
             .getTranslator()
             .translate("selection.earthquake_by_id"));
-        selectById.addActionListener(e -> {
-            this
-                .askForRangedInteger(1, this.sim.getLeyLineCount())
-                .ifPresent(id -> {
-                    this.sim.reset();
-                    this.sim.strike(this.sim.getLeyLineQuake(id));
-                    this.sim.blockOnJobs();
-                    this.getSimView().repopulate(this.sim, () -> this.theme);
-                });
-        });
+        selectById.addActionListener(e -> Earthquake.promptAndStrike(
+            this.sim,
+            1,
+            this.sim.getLeyLineCount()
+        ));
         selectMenu.add(selectById);
-        selectMenu.add(new JMenuItem(Application
-            .getTranslator()
-            .translate("selection.worst_earthquake")));
         var selectNode = new JMenuItem(Application
             .getTranslator()
             .translate("selection.node_by_id"));
