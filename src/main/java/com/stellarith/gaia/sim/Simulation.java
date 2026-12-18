@@ -9,9 +9,11 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Storage;
+import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
 import java.nio.file.Path;
@@ -118,6 +120,8 @@ public class Simulation {
     }
 
     public void strike(Earthquake earthquake, boolean doJobs) {
+        this.blockOnJobs();
+
         // strikes
         this
             .getRegistrar()
@@ -159,24 +163,50 @@ public class Simulation {
         this.strike(quakes[quakes.length - 1]);
     }
 
-    public int getPresetQuakeCount() {
+    public int getLeyLineCount() {
         Scenario sce = this.getScenario();
         int gridSize = sce.getGridSize();
         return gridSize * gridSize * sce.getMagnitudes().length();
     }
 
-    public Earthquake getPresetQuake(int id) {
+    public Earthquake getLeyLineQuake(int id) {
         id--;
         Scenario sce = this.getScenario();
-        int gridSize = sce.getGridSize();
         var mags = sce.getMagnitudes();
         return new Earthquake(
-            sce.toRealPosition(new Vector2(
-                (int) (id / gridSize),
-                id % gridSize
-            )),
+            this.getLeyLinePosition(id + 1),
             mags.get(NonNegative.of(id % mags.length()))
         );
+    }
+
+    private Vector2 getLeyLinePosition(int id) {
+        id--;
+        Scenario sce = this.getScenario();
+        id /= sce.getMagnitudes().length();
+        int gridSize = sce.getGridSize();
+        return sce.toRealPosition(new Vector2(
+            (int) (id / gridSize),
+            id % gridSize
+        ));
+    }
+
+    public HashMap<String, LeyLine> generateLeyLines() {
+        HashMap<String, LeyLine> map = new HashMap<>(Hashers.STRING);
+        int len = this.getScenario().getMagnitudes().length();
+        for (int i = 0;
+             i < this.getLeyLineCount() / len;
+             i++
+        ) {
+            int id = i * len + 1;
+            var line = new LeyLine(
+                this,
+                id,
+                this.getLeyLinePosition(id),
+                len - 1
+            );
+            map.insert(String.valueOf(id), line);
+        }
+        return map;
     }
 
     public void run() {
@@ -186,10 +216,10 @@ public class Simulation {
         int totalIsolatedPop = 0;
 
         for (int i = 0;
-             i < this.getPresetQuakeCount();
+             i < this.getLeyLineCount();
              i++
         ) {
-            Earthquake earthquake = this.getPresetQuake(i + 1);
+            Earthquake earthquake = this.getLeyLineQuake(i + 1);
 
             reset();
             strike(earthquake);

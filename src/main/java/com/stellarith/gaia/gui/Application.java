@@ -14,6 +14,10 @@ public class Application {
         translator = new Translator();
     }
 
+    public static SimWindow getSimWindow() {
+        return simWindow;
+    }
+
     public static void run() {
         chooseSim(null);
     }

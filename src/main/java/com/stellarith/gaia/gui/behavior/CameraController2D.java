@@ -17,7 +17,8 @@ public class CameraController2D implements Behavior {
     private Vector2 dragSpeed;
     private Point lastMousePosition;
 
-    private boolean shouldDrag;
+    private boolean shouldDrag = false;
+    private double draggedFor = 0;
 
     public CameraController2D(Supplier<Camera2D> camera) {
         this.camera = camera;
@@ -25,15 +26,15 @@ public class CameraController2D implements Behavior {
         Toolkit.getDefaultToolkit().addAWTEventListener(
             event -> {
                 var e = (MouseEvent) event;
-                if (SwingUtilities.isRightMouseButton(e)) {
+                if (SwingUtilities.isMiddleMouseButton(e)) {
                     if (e.getID() == MouseEvent.MOUSE_PRESSED) {
                         this.shouldDrag = true;
                     } else if (e.getID() == MouseEvent.MOUSE_RELEASED) {
                         this.shouldDrag = false;
+                        if (this.draggedFor < 0.05) {
+                            this.getCamera().setZoom(Vector2.ONE);
+                        }
                     }
-                } else if (SwingUtilities.isMiddleMouseButton(e) &&
-                           e.getID() == MouseEvent.MOUSE_PRESSED) {
-                    this.getCamera().setZoom(Vector2.ONE);
                 }
             }, AWTEvent.MOUSE_EVENT_MASK
         );
@@ -66,6 +67,7 @@ public class CameraController2D implements Behavior {
     public void update(double dt) {
         if (!this.shouldDrag) {
             this.lastMousePosition = null;
+            this.draggedFor = 0;
             return;
         }
 
@@ -87,6 +89,7 @@ public class CameraController2D implements Behavior {
                     .mul(this.dragSpeed)
                     .mul(1.0 / cam.getZoom().length())));
             this.lastMousePosition = curPos;
+            this.draggedFor += distSq;
         }
     }
 }

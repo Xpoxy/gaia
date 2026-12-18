@@ -5,6 +5,7 @@ import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
+import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
@@ -121,5 +122,9 @@ public abstract class Place {
 
     public boolean updateRoadVisualsOnSelect() {
         return false;
+    }
+
+    public boolean onSelect() {
+        return true;
     }
 }

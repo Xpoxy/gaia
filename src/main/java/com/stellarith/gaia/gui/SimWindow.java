@@ -7,9 +7,8 @@ import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
-import java.io.File;
+import java.util.OptionalInt;
 import javax.swing.JCheckBoxMenuItem;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -58,6 +57,39 @@ public class SimWindow {
 
     public Scene2D<Graphics2D> getScene() {
         return this.scene;
+    }
+
+    public OptionalInt askForRangedInteger(int min, int max) {
+        int id = 0;
+        String input = JOptionPane.showInputDialog(
+            this.frame, String.format(
+                Application.getTranslator().translate("input.integer_ranged"),
+                min,
+                max
+            )
+        );
+
+        if (input == null || input.isEmpty()) {
+            return OptionalInt.empty();
+        }
+
+        try {
+            id = Integer.parseInt(input.trim());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(
+                this.frame,
+                String.format(
+                    Application
+                        .getTranslator()
+                        .translate("error.invalid_integer"), input
+                ),
+                Application.getTranslator().translate("error"),
+                JOptionPane.ERROR_MESSAGE
+            );
+            return OptionalInt.empty();
+        }
+
+        return OptionalInt.of(id);
     }
 
     private void repopulate() {
@@ -113,40 +145,14 @@ public class SimWindow {
             .getTranslator()
             .translate("selection.earthquake_by_id"));
         selectById.addActionListener(e -> {
-            int id = 0;
-            String input = JOptionPane.showInputDialog(
-                this.frame, String.format(
-                    Application
-                        .getTranslator()
-                        .translate("input.positive_integer_ranged"),
-                    this.sim.getPresetQuakeCount()
-                )
-            );
-
-            if (input == null || input.isEmpty()) {
-                return;
-            }
-
-            try {
-                id = Integer.parseInt(input.trim());
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(
-                    this.frame,
-                    String.format(
-                        Application
-                            .getTranslator()
-                            .translate("error.invalid_integer"), input
-                    ),
-                    Application.getTranslator().translate("error"),
-                    JOptionPane.ERROR_MESSAGE
-                );
-                return;
-            }
-
-            this.sim.reset();
-            this.sim.strike(this.sim.getPresetQuake(id));
-            this.sim.blockOnJobs();
-            this.getSimView().repopulate(this.sim, () -> this.theme);
+            this
+                .askForRangedInteger(1, this.sim.getLeyLineCount())
+                .ifPresent(id -> {
+                    this.sim.reset();
+                    this.sim.strike(this.sim.getLeyLineQuake(id));
+                    this.sim.blockOnJobs();
+                    this.getSimView().repopulate(this.sim, () -> this.theme);
+                });
         });
         selectMenu.add(selectById);
         selectMenu.add(new JMenuItem(Application

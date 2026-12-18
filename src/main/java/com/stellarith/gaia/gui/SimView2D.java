@@ -12,6 +12,7 @@ import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
@@ -33,6 +34,7 @@ import java.util.function.Supplier;
 import javax.swing.JTextArea;
 import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
+import org.jetbrains.annotations.Nullable;
 
 public class SimView2D extends WorldView2D {
     private static final double BORDER_WIDTH = 1.0;
@@ -55,6 +57,8 @@ public class SimView2D extends WorldView2D {
     private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
     private final HashMap<Road, Sculpture2D.Instance> roadInstances;
     private final HashMap<District, Sculpture2D.Instance> districtInstances;
+    @Nullable
+    private HashMap<LeyLine, Sculpture2D.Instance> leyLineInstances;
     private Sculpture2D<Graphics2D> hiddenSculpture = null;
     private Sculpture2D<Graphics2D> regularRoad = null;
     private Sculpture2D<Graphics2D> criticalRoad = null;
@@ -82,6 +86,7 @@ public class SimView2D extends WorldView2D {
         this.add(statusText);
         this.statusText = statusText;
         this.layers = new HashMap<>(Hashers.STRING);
+        this.leyLineInstances = new HashMap<>(Place.HASHER);
         this.nodeInstances = new HashMap<>(Place.HASHER);
         this.roadInstances = new HashMap<>(Place.HASHER);
         this.districtInstances = new HashMap<>(Place.HASHER);
@@ -104,6 +109,8 @@ public class SimView2D extends WorldView2D {
                 }
             }
         });
+
+        //        this.setComponentPopupMenu(menu);
     }
 
     private static String getPlaceInfo(Place place) {
@@ -124,10 +131,7 @@ public class SimView2D extends WorldView2D {
             .mul(ZOOM);
     }
 
-    private void drawEartquakeGrid(
-        Simulation sim,
-        Supplier<Theme> themeSupplier
-    ) {
+    private void drawLeyLines(Simulation sim, Supplier<Theme> themeSupplier) {
         var baseColor = new DiffuseColor(themeSupplier, "road.diffuse");
         var regularRenderer = new PolygonRenderer2D(
             baseColor,
@@ -140,25 +144,14 @@ public class SimView2D extends WorldView2D {
         var sculpt = new Sculpture2D<>(regularRenderer);
         sculpt.setZIndex(GRID_Z_INDEX);
 
-        Scenario sce = sim.getScenario();
-        int gridSize = sce.getGridSize();
-
-        for (int row = 0;
-             row < gridSize;
-             row++
-        ) {
-            for (int col = 0;
-                 col < gridSize;
-                 col++
-            ) {
+        var sce = sim.getScenario();
+        this.leyLineInstances = sim.generateLeyLines().map(
+            (id, leyLine) -> {
                 var inst = sculpt.instantiate();
-                inst.setPosition(realToDrawPos(
-                    sce.toRealPosition(new Vector2(row,
-                        col
-                    )), sce
-                ));
-            }
-        }
+                inst.setPosition(realToDrawPos(leyLine.getPosition(), sce));
+                return Pair.of(leyLine, inst);
+            }, () -> new HashMap<>(Place.HASHER)
+        );
 
         this.getWorld().addSculpture(sculpt);
     }
@@ -363,10 +356,11 @@ public class SimView2D extends WorldView2D {
     }
 
     public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
+        this.leyLineInstances = null;
         this.roadInstances.clear();
         this.nodeInstances.clear();
         this.getWorld().clear();
-        this.drawEartquakeGrid(sim, themeSupplier);
+        this.drawLeyLines(sim, themeSupplier);
         this.drawRoads(sim, themeSupplier);
         this.drawNodes(sim, themeSupplier);
         this.drawDistricts(sim, themeSupplier);
@@ -454,6 +448,10 @@ public class SimView2D extends WorldView2D {
 
     public void select(Place place) {
         Place old = this.selected;
+        if (place != null && !place.onSelect()) {
+            this.selected = null;
+            return;
+        }
         this.selected = place;
         if ((old != null && old.updateRoadVisualsOnSelect()) ||
             (place != null && place.updateRoadVisualsOnSelect()) ||
@@ -496,16 +494,33 @@ public class SimView2D extends WorldView2D {
         mousePosRaw.translate(10, 10);
         this.hoverText.setSize(this.hoverText.getPreferredSize());
         this.hoverText.setLocation(mousePosRaw);
+
         double bestLength = Double.MAX_VALUE;
-        Node best = null;
+        Place best = null;
+        var half = new Vector2(
+            (double) size.width / 2.0,
+            (double) size.height / 2.0
+        );
+        if (this.leyLineInstances != null) {
+            for (Pair<LeyLine, Sculpture2D.Instance> leyLineInstance : this.leyLineInstances) {
+                double len = cam
+                    .toScreenPosition(
+                        half,
+                        leyLineInstance.value().getPosition()
+                    )
+                    .sub(mousePos)
+                    .lengthSquared();
+                if (bestLength > len) {
+                    bestLength = len;
+                    best = leyLineInstance.key();
+                }
+            }
+        }
         for (Pair<Node, Sculpture2D.Instance> nodeInstance : this.nodeInstances) {
-            double len = cam.toScreenPosition(
-                new Vector2(
-                    (double) size.width / 2.0,
-                    (double) size.height / 2.0
-                ),
-                nodeInstance.value().getPosition()
-            ).sub(mousePos).lengthSquared();
+            double len = cam
+                .toScreenPosition(half, nodeInstance.value().getPosition())
+                .sub(mousePos)
+                .lengthSquared();
             if (bestLength > len) {
                 bestLength = len;
                 best = nodeInstance.key();
@@ -526,8 +541,11 @@ public class SimView2D extends WorldView2D {
 
         this.hoverText.setVisible(true);
         if (best != null && best != this.hovered) {
-            var assoc = best.getAssociated();
-            Place place = assoc == null ? best : assoc;
+            Place place = best;
+            if (best instanceof Node node) {
+                var assoc = node.getAssociated();
+                place = assoc == null ? best : assoc;
+            }
             this.hoverText.setText(getPlaceInfo(place));
             Place old = this.hovered;
             if (old != place) {
