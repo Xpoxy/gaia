@@ -18,6 +18,7 @@ import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
+import com.stellarith.util.Opt;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -27,6 +28,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class Simulation {
@@ -259,19 +261,21 @@ public class Simulation {
 
     /// Key with the largest count. Ties go to the smaller ID. Returns "-" when
     /// every counter is zero.
-    private String findMaxKey(Iterator<Pair<String, Integer>> iter) {
-        String bestKey = null;
+    private <T extends Place> T findMaxKey(Iterator<Pair<T, Integer>> iter) {
+        T bestKey = null;
         int max = 0;
         while (iter.hasNext()) {
-            Pair<String, Integer> p = iter.next();
+            Pair<T, Integer> p = iter.next();
             int c = p.value();
             if (c > max ||
-                (c == max && c > 0 && p.key().compareTo(bestKey) < 0)) {
+                (c == max &&
+                 c > 0 &&
+                 p.key().getId().compareTo(bestKey.getId()) < 0)) {
                 max = c;
                 bestKey = p.key();
             }
         }
-        return bestKey == null ? "-" : bestKey;
+        return bestKey;
     }
 
     /// Uses the initial population: after evacuation getPopulation() is
@@ -286,17 +290,20 @@ public class Simulation {
         return sum[0];
     }
 
-    public SimulationSummary bakeForAllLeyLines() {
+    public SimulationSummary bakeForAllLeyLines(
+        BiConsumer<Integer, Earthquake> onProgress
+    ) {
         int earthquakeCount = this.getLeyLineCount();
         int totalBlockage = 0;
         int totalEvacuatedPop = 0;
         int totalUnevacuatedPop = 0;
         int totalIsolatedPop = 0;
-        int worstUnevac = 0;
-        int worstIndex = -1;
 
-        HashMap<String, Integer> districtIsolated = new HashMap<>(Hashers.STRING);
-        HashMap<String, Integer> zoneFull = new HashMap<>(Hashers.STRING);
+        int worstUnevac = 0;
+        Earthquake worstEarthquake = null;
+
+        HashMap<District, Integer> districtIsolated = new HashMap<>(Place.HASHER);
+        HashMap<EvacuationZone, Integer> zoneFull = new HashMap<>(Place.HASHER);
 
         HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary = new HashMap<>(
             Place.HASHER);
@@ -319,12 +326,10 @@ public class Simulation {
             this.strike(earthquake);
             this.blockOnJobs();
 
-            int[] placed = {0};
             this.getRegistrar().getEvacuationZones().forEachRemaining(p -> {
                 EvacuationZone z = p.value();
-                placed[0] += z.getPopulation();
                 if (z.isFullyAllocated()) {
-                    zoneFull.set(z.getId(), zoneFull.get(z.getId()) + 1);
+                    zoneFull.set(z, zoneFull.get(z) + 1);
                 }
             });
 
@@ -353,16 +358,28 @@ public class Simulation {
                 }
             });
 
+            int unevac = sum.totalUnevacuatedPopulation();
             if (unevac > worstUnevac) { // strict: ties keep the smaller number
                 worstUnevac = unevac;
-                worstIndex = i;
+                worstEarthquake = earthquake;
             }
             if (onProgress != null) {
-                onProgress.accept(i + 1);
+                onProgress.accept(i + 1, earthquake);
             }
         }
 
         var roadsToFortify = this.runFortifications(roadClosary);
+
+        Road mostRiskyRoad = Opt.map(
+            roadClosary.best((best, val) -> {
+                var bestLen = best.value().length();
+                var newLen = val.value().length();
+                if (bestLen == newLen) {
+                    return val.key().getId().compareTo(best.key().getId()) < 0;
+                }
+                return newLen > bestLen;
+            }), Pair::key
+        );
 
         return new SimulationSummary(
             earthquakeCount,
@@ -370,10 +387,10 @@ public class Simulation {
             totalEvacuatedPop,
             totalUnevacuatedPop,
             totalIsolatedPop,
-            this.findMaxKey(roadClosary.iterator()),
+            mostRiskyRoad,
             this.findMaxKey(districtIsolated.iterator()),
             this.findMaxKey(zoneFull.iterator()),
-            worstIndex < 0 ? null : String.valueOf(worstIndex + 1),
+            worstEarthquake,
             roadsToFortify
         );
     }
@@ -491,8 +508,6 @@ public class Simulation {
                 this.roadsToFortify
             );
         }
-    }
-}
 
         public File createSimSummaryFile(Path path) {
             String content = this.toString();

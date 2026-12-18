@@ -3,10 +3,12 @@ package com.stellarith.collections;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class Map<K, V> extends Collection<K, V>
     implements Iterable<Pair<K, V>>, Filterable<Pair<K, V>, Pair<K, V>>
@@ -108,5 +110,16 @@ public abstract class Map<K, V> extends Collection<K, V>
         builder.setLength(builder.length() - (this.length() > 0 ? 2 : 1));
         builder.append(" }");
         return builder.toString();
+    }
+
+    @Nullable
+    public Pair<K, V> best(BiPredicate<Pair<K, V>, Pair<K, V>> compare) {
+        Pair<K, V> best = null;
+        for (Pair<K, V> p : this) {
+            if (compare.test(best, p)) {
+                best = p;
+            }
+        }
+        return best;
     }
 }

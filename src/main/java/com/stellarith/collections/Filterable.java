@@ -1,6 +1,7 @@
 package com.stellarith.collections;
 
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 public interface Filterable<R, T> {

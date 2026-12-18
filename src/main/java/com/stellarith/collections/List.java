@@ -6,6 +6,7 @@ import com.stellarith.range.Positive;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -241,5 +242,16 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
             list.push(mapper.apply(t));
         }
         return list;
+    }
+
+    @Nullable
+    public T best(BiPredicate<T, T> compare) {
+        T best = null;
+        for (T t : this) {
+            if (compare.test(best, t)) {
+                best = t;
+            }
+        }
+        return best;
     }
 }
