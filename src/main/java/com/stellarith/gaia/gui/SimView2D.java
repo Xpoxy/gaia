@@ -376,11 +376,11 @@ public class SimView2D extends WorldView2D {
         );
         var second = EarthquakeMath.calculateImpactDistance(
             quake.magnitude(),
-            6.0
+            5.0
         );
-        var first = EarthquakeMath.calculateImpactDistance(
+        var third = EarthquakeMath.calculateImpactDistance(
             quake.magnitude(),
-            6.0
+            4.0
         );
         var sculpt = new Sculpture2D<>(new Renderer2D.Combined<>(
             new StarRenderer2D(
@@ -389,14 +389,31 @@ public class SimView2D extends WorldView2D {
                 1.0,
                 WIDTH * 4.0,
                 WIDTH * 4.0
-            ),
-            new DashedCircleRenderer2D(
-                rangeColor,
-                rangeColor.contrasted(),
-                1.0,
-                WIDTH * 4.0,
-                WIDTH * 4.0
-            )
+            ), new DashedCircleRenderer2D(
+            rangeColor,
+            rangeColor.contrasted(),
+            1.0,
+            first * ZOOM / 2.0,
+            1.0,
+            WIDTH_SMALL,
+            0.0
+        ), new DashedCircleRenderer2D(
+            rangeColor,
+            rangeColor.contrasted(),
+            1.0,
+            second * ZOOM / 2.0,
+            1.0,
+            WIDTH_SMALL * 4.0,
+            WIDTH_SMALL * 3.0
+        ), new DashedCircleRenderer2D(
+            rangeColor,
+            rangeColor.contrasted(),
+            1.0,
+            third * ZOOM / 2.0,
+            1.0,
+            WIDTH_SMALL,
+            WIDTH_SMALL * 3.0
+        )
         ));
         sculpt.setZIndex(QUAKE_Z_INDEX);
         this.getWorld().addSculpture(sculpt);

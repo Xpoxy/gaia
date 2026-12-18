@@ -49,8 +49,10 @@ public class CircleRenderer2D extends ShapeRenderer2D {
             h
         );
 
-        g2.setColor(col);
-        g2.fill(shape);
+        if (col != null) {
+            g2.setColor(col);
+            g2.fill(shape);
+        }
 
         g2.setColor(borderCol);
         g2.setStroke(new BasicStroke((float) this.getBorderWidth()));

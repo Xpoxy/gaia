@@ -23,10 +23,10 @@ public class DashedCircleRenderer2D extends CircleRenderer2D {
         double gapLength
     ) {
         super(color, borderColor, borderWidth, radius);
-        if (thickness <= 0 || dashLength <= 0 || gapLength <= 0) {
-            throw new IllegalArgumentException(
-                "thickness, dash and gap must be positive");
-        }
+        //        if (thickness <= 0 || dashLength <= 0 || gapLength <= 0) {
+        //            throw new IllegalArgumentException(
+        //                "thickness, dash and gap must be positive");
+        //        }
         this.thickness = thickness;
         this.dashLength = dashLength;
         this.gapLength = gapLength;

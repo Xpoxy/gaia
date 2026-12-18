@@ -453,6 +453,7 @@ public class Simulation {
     }
 
     public void reset() {
+        this.blockOnJobs();
         this.struckQuakes.clear();
         this.getRegistrar().forAllPlaces(p -> p.value().reset());
         this.resetEvents.all(e -> {
