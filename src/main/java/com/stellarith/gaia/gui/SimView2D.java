@@ -6,6 +6,7 @@ import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.renderer.BoxRenderer2D;
 import com.stellarith.gaia.gui.renderer.CircleRenderer2D;
+import com.stellarith.gaia.gui.renderer.DashedCircleRenderer2D;
 import com.stellarith.gaia.gui.renderer.DashedLineRenderer2D;
 import com.stellarith.gaia.gui.renderer.LineRenderer2D;
 import com.stellarith.gaia.gui.renderer.PolygonRenderer2D;
@@ -16,11 +17,14 @@ import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Node;
+import com.stellarith.gaia.sim.types.Path;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.hash.Hashers;
+import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Renderer2D;
 import com.stellarith.starjust.render2d.Sculpture2D;
@@ -66,6 +70,7 @@ public class SimView2D extends WorldView2D {
     private Sculpture2D<Graphics2D> regularRoad = null;
     private Sculpture2D<Graphics2D> criticalRoad = null;
     private Sculpture2D<Graphics2D> evacRoad = null;
+    private Sculpture2D<Graphics2D> distroRoad = null;
     private Sculpture2D<Graphics2D> destroyedRoad = null;
     private Sculpture2D<Graphics2D> regularDistrict = null;
     private Sculpture2D<Graphics2D> isolatedDistrict = null;
@@ -193,7 +198,7 @@ public class SimView2D extends WorldView2D {
             WIDTH_SMALL * 4.0
         );
         var evacSculpt = new Sculpture2D<>(evacRenderer);
-        criticalSculpt.setZIndex(ROAD_Z_INDEX);
+        evacSculpt.setZIndex(ROAD_Z_INDEX);
 
         var destroyedColor = new DiffuseColor(
             themeSupplier,
@@ -210,6 +215,20 @@ public class SimView2D extends WorldView2D {
         );
         var destroyedSculpt = new Sculpture2D<>(destroyedRenderer);
         destroyedSculpt.setZIndex(ROAD_Z_INDEX);
+
+        var distroColor = new DiffuseColor(
+            themeSupplier,
+            "road.distro.diffuse"
+        );
+        var distroRenderer = new LineRenderer2D(
+            distroColor,
+            distroColor.contrasted(),
+            BORDER_WIDTH,
+            WIDTH_SMALL,
+            WIDTH_SMALL * 4.0
+        );
+        var distroSculpt = new Sculpture2D<>(distroRenderer);
+        distroSculpt.setZIndex(ROAD_Z_INDEX);
 
         var sce = sim.getScenario();
         sim.getRegistrar().getRoads().forEachRemaining(p -> {
@@ -237,6 +256,8 @@ public class SimView2D extends WorldView2D {
         this.evacRoad = evacSculpt;
         world.addSculpture(destroyedSculpt);
         this.destroyedRoad = destroyedSculpt;
+        world.addSculpture(distroSculpt);
+        this.distroRoad = distroSculpt;
     }
 
     private void drawNodes(Simulation sim, Supplier<Theme> themeSupplier) {
@@ -345,15 +366,41 @@ public class SimView2D extends WorldView2D {
         Supplier<Theme> themeSupplier
     ) {
         var baseColor = new DiffuseColor(themeSupplier, "earthquake.diffuse");
-        var sculpt = new Sculpture2D<>(new StarRenderer2D(
-            baseColor,
-            baseColor.contrasted(),
-            1.0,
-            WIDTH * 4.0,
-            WIDTH * 4.0
+        var rangeColor = new DiffuseColor(
+            themeSupplier,
+            "earthquake.range.diffuse"
+        );
+        var first = EarthquakeMath.calculateImpactDistance(
+            quake.magnitude(),
+            6.0
+        );
+        var second = EarthquakeMath.calculateImpactDistance(
+            quake.magnitude(),
+            6.0
+        );
+        var first = EarthquakeMath.calculateImpactDistance(
+            quake.magnitude(),
+            6.0
+        );
+        var sculpt = new Sculpture2D<>(new Renderer2D.Combined<>(
+            new StarRenderer2D(
+                baseColor,
+                baseColor.contrasted(),
+                1.0,
+                WIDTH * 4.0,
+                WIDTH * 4.0
+            ),
+            new DashedCircleRenderer2D(
+                rangeColor,
+                rangeColor.contrasted(),
+                1.0,
+                WIDTH * 4.0,
+                WIDTH * 4.0
+            )
         ));
         sculpt.setZIndex(QUAKE_Z_INDEX);
         this.getWorld().addSculpture(sculpt);
+
         this.quakes.push(Pair.of(quake, sculpt));
         sculpt.instantiate().setPosition(realToDrawPos(quake.position(), sce));
     }
@@ -426,6 +473,13 @@ public class SimView2D extends WorldView2D {
         if (this.hovered instanceof District district) {
             this.showEvacPath(district);
         }
+
+        if (this.selected instanceof Storage sto) {
+            this.showDistroPath(sto);
+        }
+        if (this.hovered instanceof Storage sto) {
+            this.showDistroPath(sto);
+        }
     }
 
     public void showEvacPath(District district) {
@@ -443,6 +497,26 @@ public class SimView2D extends WorldView2D {
                 var inst = this.roadInstances.get(road);
                 if (inst != null) {
                     inst.transferTo(this.evacRoad);
+                }
+            });
+        }
+    }
+
+    public void showDistroPath(Storage storage) {
+        if (!Opt.mapOr(this.layers.get("distribution"), Supplier::get, true)) {
+            return;
+        }
+
+        Path path = storage.getDistroPath();
+        if (path != null) {
+            var roads = path.roads();
+            if (roads == null) {
+                return;
+            }
+            roads.forEachRemaining(road -> {
+                var inst = this.roadInstances.get(road);
+                if (inst != null) {
+                    inst.transferTo(this.distroRoad);
                 }
             });
         }

@@ -1,6 +1,5 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Visitor;
@@ -30,5 +29,9 @@ public class Storage extends Association {
     @Override
     public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
         return super.getInfoFields();
+    }
+
+    public Path getDistroPath() {
+        return null;
     }
 }

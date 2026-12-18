@@ -17,6 +17,7 @@ public record Themes() {
             .withColor("road.critical.diffuse", Color.ORANGE)
             .withColor("road.evac.diffuse", Color.BLUE)
             .withColor("road.destroyed.diffuse", Color.RED)
+            .withColor("road.distro.diffuse", Color.GREEN)
             .withColor("node.diffuse", Color.GRAY)
             .withColor("district.diffuse", Color.BLUE)
             .withColor("district.isolated.diffuse", Color.RED)
@@ -24,6 +25,7 @@ public record Themes() {
             .withColor("evac.diffuse", Color.GREEN)
             .withColor("storage.diffuse", Color.MAGENTA)
             .withColor("earthquake.diffuse", Color.RED)
+            .withColor("earthquake.range.diffuse", Color.RED.darker())
             .withContrast(Color::darker)
             .build();
         DARK = new Theme.Builder()
@@ -33,6 +35,7 @@ public record Themes() {
             .withColor("road.critical.diffuse", Color.ORANGE)
             .withColor("road.evac.diffuse", Color.CYAN)
             .withColor("road.destroyed.diffuse", Color.RED)
+            .withColor("road.distro.diffuse", Color.GREEN)
             .withColor("node.diffuse", Color.GRAY)
             .withColor("district.diffuse", Color.CYAN)
             .withColor("district.isolated.diffuse", Color.RED)
@@ -40,6 +43,7 @@ public record Themes() {
             .withColor("evac.diffuse", Color.GREEN)
             .withColor("storage.diffuse", Color.PINK)
             .withColor("earthquake.diffuse", Color.RED)
+            .withColor("earthquake.range.diffuse", Color.RED.darker())
             .withContrast(Color::brighter)
             .build();
 

@@ -315,21 +315,13 @@ public class Simulation {
             Earthquake earthquake = this.getLeyLineQuake(i + 1);
             this.reset();
 
-            int[] goal = {0};
-            this
-                .getRegistrar()
-                .getDistricts()
-                .forEachRemaining(p -> goal[0] += p
-                    .value()
-                    .getEvacuatedPopulation(earthquake));
-
             this.strike(earthquake);
             this.blockOnJobs();
 
             this.getRegistrar().getEvacuationZones().forEachRemaining(p -> {
                 EvacuationZone z = p.value();
                 if (z.isFullyAllocated()) {
-                    zoneFull.set(z, zoneFull.get(z) + 1);
+                    zoneFull.insert(z, Opt.getOr(zoneFull.get(z), () -> 0) + 1);
                 }
             });
 

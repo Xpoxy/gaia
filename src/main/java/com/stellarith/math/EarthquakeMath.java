@@ -38,7 +38,7 @@ public class EarthquakeMath {
                    Math.cos(phi2) *
                    Math.pow(Math.sin(deltaLambda / 2), 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        
+
         return Constants.EARTH_RADIUS * c;
     }
 
@@ -58,5 +58,12 @@ public class EarthquakeMath {
             magnitude,
             calculateHaversineDistance(a, b)
         );
+    }
+
+    public static double calculateImpactDistance(
+        double magnitude,
+        double intensity
+    ) {
+        return Math.pow(2.0, magnitude - intensity) - 1.0;
     }
 }
