@@ -1,7 +1,6 @@
 package com.stellarith.gaia.sim.earthquake;
 
 import com.stellarith.collections.Vec;
-import com.stellarith.gaia.Constants;
 import com.stellarith.math.Vector2;
 
 import java.io.IOException;
@@ -20,7 +19,7 @@ public class Scenario {
     private final String name;
     private final int gridSize;
     private final Vec<Double> magnitudes;
-    private final int reinforcementCount;
+    private final int forticiationCount;
 
     private final double minLatitude;
     private final double maxLatitude;
@@ -74,7 +73,7 @@ public class Scenario {
         this.name = scenarioName;
         this.gridSize = gridSize;
         this.magnitudes = magnitudes;
-        this.reinforcementCount = reinforcementCount;
+        this.forticiationCount = reinforcementCount;
         this.minLatitude = minLatitude;
         this.maxLatitude = maxLatitude;
         this.minLongitude = minLongitude;
@@ -93,8 +92,8 @@ public class Scenario {
         return this.magnitudes;
     }
 
-    public int getReinforcementCount() {
-        return this.reinforcementCount;
+    public int getFortificationCount() {
+        return this.forticiationCount;
     }
 
     public Vector2 toRealPosition(

@@ -150,16 +150,15 @@ public class Simulation {
             .getRoads()
             .forEachRemaining(p -> p.value().strike(earthquake));
 
-        // Rule 7: evacuation population descending, then smaller ID first
         List<District> distsByPopu = Iterators.collect(
             Iterators.map(this.registrar.getDistricts(), Pair::value),
-            v -> v.getEvacuatedPopulation(earthquake) > 0,
+            v -> !v.isEmpty(),
             Vec::new
         );
         distsByPopu.mergeSort(Comparator
-            .comparingInt((District d) -> d.getEvacuatedPopulation(earthquake))
-            .reversed()
-            .thenComparing(District::getId));
+            .comparingInt(District::getPopulation)
+            .thenComparing(District::getName)
+            .reversed());
 
         for (District district : distsByPopu) {
             district.strike(earthquake);
@@ -287,44 +286,26 @@ public class Simulation {
         return sum[0];
     }
 
-    public SimulationSummary analyzeSimulation() {
-        return this.analyzeSimulation(null);
-    }
-
-    public SimulationSummary analyzeSimulation(Consumer<Integer> onProgress) {
-        HashMap<String, Integer> roadClosed = new HashMap<>(Hashers.STRING);
-        HashMap<String, Integer> districtIsolated = new HashMap<>(Hashers.STRING);
-        HashMap<String, Integer> zoneFull = new HashMap<>(Hashers.STRING);
-
-        this
-            .getRegistrar()
-            .getRoads()
-            .forEachRemaining(p -> roadClosed.insert(p.value().getId(), 0));
-        this
-            .getRegistrar()
-            .getDistricts()
-            .forEachRemaining(p -> districtIsolated.insert(
-                p.value().getId(),
-                0
-            ));
-        this
-            .getRegistrar()
-            .getEvacuationZones()
-            .forEachRemaining(p -> zoneFull.insert(p.value().getId(), 0));
-
-        int count = this.getLeyLineCount();
+    public SimulationSummary bakeForAllLeyLines() {
+        int earthquakeCount = this.getLeyLineCount();
         int totalBlockage = 0;
-        int totalGoal = 0;
-        int totalUnevac = 0;
-        int totalIso = 0;
+        int totalEvacuatedPop = 0;
+        int totalUnevacuatedPop = 0;
+        int totalIsolatedPop = 0;
         int worstUnevac = 0;
         int worstIndex = -1;
 
+        HashMap<String, Integer> districtIsolated = new HashMap<>(Hashers.STRING);
+        HashMap<String, Integer> zoneFull = new HashMap<>(Hashers.STRING);
+
+        HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary = new HashMap<>(
+            Place.HASHER);
+
         for (int i = 0;
-             i < count;
+             i < earthquakeCount;
              i++
         ) {
-            Earthquake q = this.getLeyLineQuake(i + 1);
+            Earthquake earthquake = this.getLeyLineQuake(i + 1);
             this.reset();
 
             int[] goal = {0};
@@ -333,9 +314,9 @@ public class Simulation {
                 .getDistricts()
                 .forEachRemaining(p -> goal[0] += p
                     .value()
-                    .getEvacuatedPopulation(q));
+                    .getEvacuatedPopulation(earthquake));
 
-            this.strike(q);
+            this.strike(earthquake);
             this.blockOnJobs();
 
             int[] placed = {0};
@@ -347,28 +328,30 @@ public class Simulation {
                 }
             });
 
-            this.getRegistrar().getRoads().forEachRemaining(p -> {
-                Road r = p.value();
-                if (r.isDestroyed()) {
-                    roadClosed.set(r.getId(), roadClosed.get(r.getId()) + 1);
+            reset();
+            strike(earthquake);
+            this.blockOnJobs();
+
+            var sum = Earthquake.summarize(this.getRegistrar());
+            totalBlockage += sum.blockedRoadCount();
+            totalEvacuatedPop += sum.totalEvacuatedPopulation();
+            totalUnevacuatedPop += sum.totalUnevacuatedPopulation();
+            totalIsolatedPop += sum.totalIsolatedPopulation();
+
+            var sumPair = Pair.of(earthquake, sum);
+            this.getRegistrar().getRoads().forEachRemaining(r -> {
+                Road road = r.value();
+                if (road.isDestroyed()) {
+                    var list = roadClosary.get(road);
+                    if (list == null) {
+                        list = new Vec<>();
+                        list.push(sumPair);
+                        roadClosary.insert(road, list);
+                    } else {
+                        list.push(sumPair);
+                    }
                 }
             });
-
-            this.getRegistrar().getDistricts().forEachRemaining(p -> {
-                District d = p.value();
-                if (d.isIsolated()) {
-                    districtIsolated.set(
-                        d.getId(),
-                        districtIsolated.get(d.getId()) + 1
-                    );
-                }
-            });
-
-            totalBlockage += Earthquake.getBlockedRoadCount(this.getRegistrar());
-            int unevac = goal[0] - placed[0];
-            totalGoal += goal[0];
-            totalUnevac += unevac;
-            totalIso += this.isolatedPopulation();
 
             if (unevac > worstUnevac) { // strict: ties keep the smaller number
                 worstUnevac = unevac;
@@ -378,24 +361,86 @@ public class Simulation {
                 onProgress.accept(i + 1);
             }
         }
-        this.reset();
 
-        SimulationSummary sum = new SimulationSummary(
-            count,
+        var roadsToFortify = this.runFortifications(roadClosary);
+
+        return new SimulationSummary(
+            earthquakeCount,
             totalBlockage,
-            totalGoal,
-            totalUnevac,
-            totalIso,
-            this.findMaxKey(roadClosed.iterator()),
+            totalEvacuatedPop,
+            totalUnevacuatedPop,
+            totalIsolatedPop,
+            this.findMaxKey(roadClosary.iterator()),
             this.findMaxKey(districtIsolated.iterator()),
             this.findMaxKey(zoneFull.iterator()),
-            worstIndex < 0 ? "-" : String.valueOf(worstIndex + 1),
-            "-" // fortification not implemented yet
+            worstIndex < 0 ? null : String.valueOf(worstIndex + 1),
+            roadsToFortify
         );
+    }
 
-        System.out.println(sum);
-        
-        return sum;
+    private Road[] runFortifications(
+        HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary
+    ) {
+        List<Road> selected = new Vec<>();
+        for (int round = 0;
+             round < this.getScenario().getFortificationCount();
+             round++
+        ) {
+            Road best = null;
+            int bestEarn = 0;
+
+            for (var closedRoad : roadClosary) {
+                Road r = closedRoad.key();
+                if (selected.contains(r)) {
+                    continue;
+                }
+
+                int earn = 0;
+                for (var p : closedRoad.value()) {
+                    int before = selected.isEmpty()
+                        ? p
+                        .value()
+                        .totalIsolatedPopulation()
+                        : simulateFortification(p.key(), selected, null);
+                    int after = simulateFortification(p.key(), selected, r);
+                    earn += before - after;
+                }
+
+                if (earn > 0 &&
+                    (earn > bestEarn ||
+                     (earn == bestEarn &&
+                      r.getId().compareTo(best.getId()) < 0))) {
+                    best = r;
+                    bestEarn = earn;
+                }
+            }
+
+            if (best == null) {
+                break;
+            }
+
+            selected.push(best);
+        }
+
+        this.reset();
+
+        return selected.toArray();
+    }
+
+    private int simulateFortification(
+        Earthquake e,
+        List<Road> selected,
+        Road candidate
+    ) {
+        this.reset();
+        for (Road s : selected) {
+            s.fortify();
+        }
+        if (candidate != null) {
+            candidate.fortify();
+        }
+        this.strike(e);
+        return Earthquake.getTotalIsolatedPopulation(this.getRegistrar());
     }
 
     public void reset() {
@@ -410,15 +455,16 @@ public class Simulation {
     public record SimulationSummary(
         int earthquakeCount,
         int totalBlockage,
-        int totalEvacuationGoal,
+        int totalEvacuatedPopulation,
         int totalUnevacuatedPopulation,
         int totalIsolatedPopulation,
-        String mostRiskyRoad,
-        String mostRiskyDistrict,
-        String mostPopularEvacuationZone,
-        String worstEarthquake,
-        String roadsToFortify
+        Road mostRiskyRoad,
+        District mostRiskyDistrict,
+        EvacuationZone mostPopularEvacuationZone,
+        Earthquake worstEarthquake,
+        Road[] roadsToFortify
     )
+
     {
         public String toString() {
             return """
@@ -435,7 +481,7 @@ public class Simulation {
                 """.formatted(
                 this.earthquakeCount,
                 this.totalBlockage,
-                this.totalEvacuationGoal,
+                this.totalEvacuatedPopulation,
                 this.totalUnevacuatedPopulation,
                 this.totalIsolatedPopulation,
                 this.mostRiskyRoad,
@@ -445,6 +491,8 @@ public class Simulation {
                 this.roadsToFortify
             );
         }
+    }
+}
 
         public File createSimSummaryFile(Path path) {
             String content = this.toString();
