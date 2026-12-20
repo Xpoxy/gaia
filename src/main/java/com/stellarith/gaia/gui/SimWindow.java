@@ -141,10 +141,12 @@ public class SimWindow {
 
             if (result == JFileChooser.APPROVE_OPTION) {
                 var res = this.sim.bakeForAllLeyLines(p -> {});
+                Path selectedPath = chooser.getSelectedFile().toPath();
                 System.out.println(res.toString());
-                var file = res.createSimSummaryFile(chooser
-                    .getSelectedFile()
-                    .toPath());
+                if (!selectedPath.endsWith(".txt")) {
+                    selectedPath = Path.of(selectedPath + ".txt");
+                }
+                var file = res.createSimSummaryFile(selectedPath);
             }
         });
         bakeMenu.add(bakeAllButton);
