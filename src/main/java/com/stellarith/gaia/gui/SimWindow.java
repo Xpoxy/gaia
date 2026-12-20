@@ -10,6 +10,8 @@ import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -122,31 +124,49 @@ public class SimWindow {
             .translate("simulation.bake.all"));
         bakeAllButton.addActionListener(l -> {
             Path startDir = Path.of(System.getProperty("user.dir"));
-            JFileChooser chooser = new JFileChooser(startDir.toFile());
+            Path defaultDir = startDir.resolve(Application
+                .getTranslator()
+                .translate("file.default_output_dir"));
+
+            JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle(Application
                 .getTranslator()
                 .translate("file.load" + ".title"));
-            chooser.setSelectedFile(startDir
-                .resolve(Application
-                    .getTranslator()
-                    .translate("file.default_summary_name"))
-                .toFile());
-            chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             chooser.setAcceptAllFileFilterUsed(false);
-            chooser.addChoosableFileFilter(new FileNameExtensionFilter("Text Files (*.txt)",
-                "txt"
-            ));
+
+            try {
+                Files.createDirectories(defaultDir);
+            } catch (IOException e) {
+                System.out.println("Failed to create output directory " +
+                                   e.getMessage());
+            }
+
+            chooser.setCurrentDirectory(defaultDir.getParent().toFile());
+            chooser.setSelectedFile(defaultDir.toFile());
 
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
                 var res = this.sim.bakeForAllLeyLines(p -> {});
-                Path selectedPath = chooser.getSelectedFile().toPath();
                 System.out.println(res.toString());
-                if (!selectedPath.endsWith(".txt")) {
-                    selectedPath = Path.of(selectedPath + ".txt");
+
+                try {
+                    Files.createDirectories(chooser.getSelectedFile().toPath());
+                } catch (IOException e) {
+                    System.out.println("Failed to create output directory " +
+                                       e.getMessage());
                 }
-                var file = res.createSimSummaryFile(selectedPath);
+                // populate directory
+                // TODO: make a separate function to populate the directory
+                Path simSummaryPath = chooser
+                    .getSelectedFile()
+                    .toPath()
+                    .resolve(Application
+                                 .getTranslator()
+                                 .translate("file.sim_summary_file_name") +
+                             ".txt");
+                var file = res.createSimSummaryFile(simSummaryPath);
             }
         });
         bakeMenu.add(bakeAllButton);
