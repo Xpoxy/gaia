@@ -185,7 +185,8 @@ public record Earthquake(
 
     public int getTotalUnevacuatedPopulation(
         Registrar registrar,
-        int generation
+        int generation,
+        int evacuated
     ) {
         int total = 0;
         var it = registrar.getDistricts();
@@ -197,10 +198,10 @@ public record Earthquake(
                 var goal = immut.getPopulationToEvacuate(this);
                 var totPop = immut.getPopulation();
                 var remaining = mut.getPopulation();
-                total += goal - (totPop - remaining);
+                total += (totPop - remaining) - goal;
             }
         }
-        return total;
+        return evacuated + total;
     }
 
     public Summary summarize(SimulationRound simulationRound)
@@ -211,9 +212,14 @@ public record Earthquake(
             registrar,
             generation
         );
+        var evacuated = this.getTotalEvacuatedPopulation(registrar, generation);
         return new Summary(
-            this.getTotalEvacuatedPopulation(registrar, generation),
-            this.getTotalUnevacuatedPopulation(registrar, generation),
+            evacuated,
+            this.getTotalUnevacuatedPopulation(
+                registrar,
+                generation,
+                evacuated
+            ),
             isolation.left(),
             Earthquake.getCriticalRoads(registrar, generation),
             Earthquake.getDestroyedRoads(registrar, generation),

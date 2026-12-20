@@ -181,6 +181,13 @@ public class Simulation {
             if (curLength > bestLength) {
                 bestLength = curLength;
                 mostRiskyRoad = closedRoad.key();
+            } else if (curLength == bestLength &&
+                       mostRiskyRoad != null &&
+                       closedRoad
+                           .key()
+                           .getId()
+                           .compareTo(mostRiskyRoad.getId()) < 0) {
+                mostRiskyRoad = closedRoad.key();
             }
         }
 
@@ -363,9 +370,9 @@ public class Simulation {
                 for (District district : pair.right().isolatedDistricts()) {
                     Integer ref = appeared.get(district);
                     if (ref == null) {
-                        ref = 1;
+                        ref = 0;
                     }
-                    appeared.insert(district, ref);
+                    appeared.insert(district, ref + 1);
                 }
             }
             int bestRefs = 0;
@@ -375,8 +382,13 @@ public class Simulation {
                 if (refs > bestRefs) {
                     bestRefs = refs;
                     best = pair.key();
+                } else if (refs == bestRefs &&
+                           best != null &&
+                           pair.key().getId().compareTo(best.getId()) < 0) {
+                    best = pair.key();
                 }
             }
+            System.out.println(bestRefs);
             return best;
         }
 
@@ -398,7 +410,11 @@ public class Simulation {
             EvacuationZone best = null;
             for (Pair<EvacuationZone, Integer> pair : appeared) {
                 int refs = pair.value();
-                if (refs > bestRefs) {
+                if (refs == bestRefs &&
+                    best != null &&
+                    pair.key().getId().compareTo(best.getId()) < 0) {
+                    best = pair.key();
+                } else if (refs > bestRefs) {
                     bestRefs = refs;
                     best = pair.key();
                 }
