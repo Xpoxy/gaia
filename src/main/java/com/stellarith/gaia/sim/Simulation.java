@@ -99,11 +99,10 @@ public class Simulation {
         id--;
         Scenario sce = this.getScenario();
         id /= sce.getMagnitudes().length();
-        int gridSize = sce.getGridSize();
-        return sce.toRealPosition(new Vector2(
-            id % gridSize,
-            (int) (id / gridSize)
-        ));
+        int n = sce.getGridSize();
+        int i = id / n;
+        int j = id % n;
+        return sce.toRealPosition(new Vector2(i, j));
     }
 
     public HashMap<String, LeyLine> generateLeyLines() {
