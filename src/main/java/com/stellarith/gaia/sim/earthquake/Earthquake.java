@@ -221,8 +221,8 @@ public record Earthquake(
                 evacuated
             ),
             isolation.left(),
-            Earthquake.getCriticalRoads(registrar, generation),
             Earthquake.getDestroyedRoads(registrar, generation),
+            Earthquake.getCriticalRoads(registrar, generation),
             isolation.right(),
             Earthquake.getFullEvacuationZones(registrar, generation),
             Earthquake.getEvacuationPaths(registrar, generation),

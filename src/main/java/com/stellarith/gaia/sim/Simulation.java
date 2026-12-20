@@ -190,6 +190,11 @@ public class Simulation {
                 mostRiskyRoad = closedRoad.key();
             }
         }
+        System.out.println(closedRoads.map(
+            (k, v) -> {
+                return Pair.of(k, v.length());
+            }, () -> new HashMap<>(Road.HASHER)
+        ));
 
         //        var roadsToFortify = this.runFortifications(roadClosary);
         List<Road> roadsToFortify = new Vec<>();
@@ -388,7 +393,6 @@ public class Simulation {
                     best = pair.key();
                 }
             }
-            System.out.println(bestRefs);
             return best;
         }
 
