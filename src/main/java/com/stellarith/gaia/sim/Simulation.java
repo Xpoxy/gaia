@@ -313,9 +313,6 @@ public class Simulation {
         private final int worstEarthquake;
         private final List<Road> roadsToFortify;
 
-        private District mostRiskyDistrict;
-        private EvacuationZone mostPopularEvacuationZone;
-
         public SimulationSummary(
             List<Pair<Integer, Earthquake.Summary>> earthquakes,
             Road mostRiskyRoad,
@@ -406,7 +403,7 @@ public class Simulation {
                     if (ref == null) {
                         ref = 1;
                     }
-                    appeared.insert(evacuationZone, ref);
+                    appeared.insert(evacuationZone, ref + 1);
                 }
             }
             int bestRefs = 0;
