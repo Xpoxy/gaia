@@ -19,7 +19,8 @@ public class Deferred<T> extends Defaulted<T> {
         return this.calculated;
     }
 
-    public void calculate(T value) {
+    @Override
+    public void setValue(T value) {
         super.setValue(value);
         this.calculated = true;
     }

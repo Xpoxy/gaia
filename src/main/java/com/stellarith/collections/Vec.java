@@ -84,6 +84,9 @@ public class Vec<T> extends ExpandingList<T> {
     @Override
     public void set(NonNegative<Integer> index, T value)
         throws IndexOutOfBoundsException {
+        if (index.getValue() == this.length()) {
+            this.push(value);
+        }
         this.contents[index.getValue()] = value;
     }
 

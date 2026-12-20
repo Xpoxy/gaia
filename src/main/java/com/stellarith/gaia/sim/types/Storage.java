@@ -1,6 +1,5 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.gaia.sim.types.mut.PlaceMut;
 import com.stellarith.gaia.sim.types.mut.StorageMut;
 
 public class Storage extends Association {
@@ -9,11 +8,7 @@ public class Storage extends Association {
     }
 
     @Override
-    public PlaceMut<?> newMut(int generation) {
+    public StorageMut newMut(int generation) {
         return new StorageMut(generation, this);
-    }
-
-    public Path getDistroPath() {
-        return null;
     }
 }

@@ -1,9 +1,10 @@
 package com.stellarith.gaia.gui;
 
-import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.Visuality;
+import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gui.Theme;
 import com.stellarith.starjust.render2d.Scene2D;
 import java.awt.BorderLayout;
@@ -15,22 +16,18 @@ import java.util.OptionalInt;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
-import javax.swing.JToolBar;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SimWindow {
     private final JFrame frame;
     private final Scene2D<Graphics2D> scene;
     private final Simulation sim;
+    private final SimulationRound playground;
     private SimView2D simView;
     private Theme theme;
 
@@ -46,6 +43,7 @@ public class SimWindow {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         this.sim = sim;
+        this.playground = sim.createRound();
         this.scene = scene;
         this.frame = frame;
         this.repopulate();
@@ -57,8 +55,16 @@ public class SimWindow {
         }).start();
     }
 
+    public Simulation getSimulation() {
+        return this.sim;
+    }
+
+    public SimulationRound getPlayground() {
+        return this.playground;
+    }
+
     public SimView2D getSimView() {
-        return simView;
+        return this.simView;
     }
 
     public Scene2D<Graphics2D> getScene() {
@@ -71,7 +77,7 @@ public class SimWindow {
         JPanel main = new JPanel(new BorderLayout());
         this.frame.setContentPane(main);
 
-        SimView2D simView = new SimView2D(this.scene.getWorld());
+        SimView2D simView = new SimView2D(this.getScene().getWorld(), this);
         simView.setBackground(this.theme.getColor("background"));
         var camController = new CameraController2D(() -> simView
             .getWorld()
@@ -79,7 +85,7 @@ public class SimWindow {
         simView.addMouseWheelListener(camController::applyMouseWheelEvent);
         this.scene.addBehavior(camController);
         this.scene.addBehavior(simView::updateBehavior);
-        simView.repopulate(this.sim, () -> this.theme);
+        simView.repopulate();
 
         JPanel header = new JPanel(new BorderLayout());
         JMenuBar toolbar = new JMenuBar();
@@ -103,8 +109,8 @@ public class SimWindow {
             .getTranslator()
             .translate("simulation.reset"));
         reset.addActionListener(e -> {
-            this.sim.resetAndDoJobs();
-            simView.updateVisuals();
+            this.playground.reset();
+            simView.updateVisuals(Visuality.all());
         });
         sceMenu.add(reset);
         sceMenu.addSeparator();
@@ -134,7 +140,7 @@ public class SimWindow {
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
-                var res = sim.bakeForAllLeyLines((integer, earthquake) -> {
+                var res = this.sim.bakeForAllLeyLines((integer, earthquake) -> {
                     System.out.println(integer);
                 });
                 System.out.println(res.toString());
@@ -152,7 +158,7 @@ public class SimWindow {
             .getTranslator()
             .translate("selection.earthquake_by_id"));
         selectById.addActionListener(e -> Earthquake.promptAndStrike(
-            this.sim,
+            this.getPlayground(),
             1,
             this.sim.getLeyLineCount()
         ));
@@ -190,7 +196,7 @@ public class SimWindow {
             .getTranslator()
             .translate("view.layers"));
         viewMenu.add(layersMenu);
-        ItemListener updateVisualsEvent = e -> simView.updateVisuals();
+        ItemListener updateVisualsEvent = e -> simView.updateVisuals(Visuality.all());
         var damage = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
@@ -326,6 +332,7 @@ public class SimWindow {
     }
 
     public void dispose() {
+        this.playground.close();
         this.frame.dispose();
     }
 

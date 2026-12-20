@@ -1,4 +1,4 @@
-package com.stellarith.gaia.sim.types.async;
+package com.stellarith.gaia.sim;
 
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.Iterators;
@@ -6,7 +6,6 @@ import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.event.Event;
-import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.mut.DistrictMut;
@@ -32,14 +31,22 @@ public class SimulationRound {
     private final Event<Pair<Earthquake, Earthquake.Summary>> struckEvent;
     private final Event<Void> resetEvent;
 
-    public SimulationRound(Simulation simulation) {
+    public SimulationRound(Simulation simulation, int generation) {
         this.simulation = simulation;
-        this.generation = nextGeneration++;
+        this.generation = generation;
         this.earthquakes = new Vec<>();
         this.struckEvent = new Event<>();
         this.resetEvent = new Event<>();
 
+        simulation
+            .getRegistrar()
+            .forAllPlaces(pair -> pair.value().generateMut(generation));
+
         this.updateCostlyStatesAndAwait();
+    }
+
+    public SimulationRound(Simulation simulation) {
+        this(simulation, nextGeneration++);
     }
 
     public Iterator<Pair<Earthquake, Earthquake.Summary>> getEarthquakes() {
@@ -120,8 +127,8 @@ public class SimulationRound {
             .getSimulation()
             .getRegistrar()
             .forAllPlaces(p -> p.value().asMut(this.getGeneration()).reset());
-        this.resetEvent.emit(null);
         this.updateCostlyStatesAndAwait();
+        this.resetEvent.emit(null);
     }
 
     public List<CompletableFuture<Void>> updateCostlyStates() {
@@ -135,7 +142,7 @@ public class SimulationRound {
             .allOf(futures.toArray(CompletableFuture[]::new))
             .join();
 
-        // untouched districts are not isolated, reflect:
+        // untouched districts are isolated, reflect:
         this
             .getSimulation()
             .getRegistrar()
@@ -157,15 +164,15 @@ public class SimulationRound {
     }
 
     public List<CompletableFuture<Void>> updateIsolation() {
-        // isolation should remain stagnant until a call to reset:
-        //        this
-        //            .getSimulation()
-        //            .getRegistrar()
-        //            .getDistricts()
-        //            .forEachRemaining(p -> {
-        //                var mut = (DistrictMut) p.value().asMut(this.getGeneration());
-        //                mut.resetIsolation();
-        //            });
+        // isolation should remain stagnant (true) until a call to reset:
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getDistricts()
+            .forEachRemaining(p -> {
+                var mut = (DistrictMut) p.value().asMut(this.getGeneration());
+                mut.resetIsolation();
+            });
 
         var futures = new Vec<CompletableFuture<Void>>();
         var visitorFactory = PlaceMut.sharedVisitorFactory();

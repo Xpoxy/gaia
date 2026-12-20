@@ -70,28 +70,7 @@ public class District extends Association {
     }
 
     @Override
-    public void reset() {
-        this.population.revert();
-        this.isIsolated.revert();
-        this.evacuatedTo.revert();
-    }
-
-    public int getRemovedPopulation() {
-        return this.population.getDefault() - this.population.getValue();
-    }
-
-    @Override
-    public AssociationMut<? extends Association> newMut(int generation) {
+    public DistrictMut newMut(int generation) {
         return new DistrictMut(generation, this);
-    }
-
-    @Override
-    public boolean updateRoadVisualsOnHover() {
-        return true;
-    }
-
-    @Override
-    public boolean updateRoadVisualsOnSelect() {
-        return true;
     }
 }

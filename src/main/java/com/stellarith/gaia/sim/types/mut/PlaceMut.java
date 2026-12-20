@@ -5,13 +5,18 @@ import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.types.Place;
+import com.stellarith.gaia.sim.types.Selectable;
+import com.stellarith.gaia.sim.types.Visuality;
+import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.range.NonNegative;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class PlaceMut<T extends Place> {
+public abstract class PlaceMut<T extends Place>
+    implements Selectable<SimulationRound>
+{
     public static final Hasher<PlaceMut<?>> HASHER = new Hasher<>() {
         @Override
         public int hash(PlaceMut<?> value) {
@@ -84,7 +89,28 @@ public abstract class PlaceMut<T extends Place> {
 
     public abstract void reset();
 
+    @Override
+    public byte updateVisualsOnHover() {
+        return Visuality.none();
+    }
+
+    @Override
+    public boolean onHover(SimulationRound arguments) {
+        return true;
+    }
+
+    @Override
+    public byte updateVisualsOnSelect() {
+        return Visuality.none();
+    }
+
+    @Override
+    public boolean onSelect(SimulationRound ignored) {
+        return true;
+    }
+
     @NotNull
+    @Override
     public List<Pair<String, Supplier<Object>>> getInfoFields() {
         var fields = this.asImmutable().getInfoFields();
         fields.insert(

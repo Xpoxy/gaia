@@ -113,7 +113,7 @@ public class Node extends Place {
     }
 
     @Override
-    public PlaceMut<?> newMut(int generation) {
+    public NodeMut newMut(int generation) {
         return new NodeMut(generation, this);
     }
 

@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class Place implements Mutable<PlaceMut<?>> {
+public abstract class Place implements Mutable<PlaceMut<?>>, Infoable {
     public static final Hasher<Place> HASHER = new Hasher<>() {
         @Override
         public int hash(Place value) {
@@ -74,25 +74,6 @@ public abstract class Place implements Mutable<PlaceMut<?>> {
         return false;
     }
 
-    @NotNull
-    public List<Pair<String, Supplier<Object>>> getInfoFields() {
-        List<Pair<String, Supplier<Object>>> fields = new Vec<>();
-        fields.push(Pair.of("place.id", this::getId));
-        return fields;
-    }
-
-    public boolean updateRoadVisualsOnHover() {
-        return false;
-    }
-
-    public boolean updateRoadVisualsOnSelect() {
-        return false;
-    }
-
-    public boolean onSelect() {
-        return true;
-    }
-
     @Override
     public @NotNull PlaceMut<?> asMut(int generation) {
         var mut = this.muts.get(NonNegative.of(generation));
@@ -105,16 +86,28 @@ public abstract class Place implements Mutable<PlaceMut<?>> {
     public abstract PlaceMut<?> newMut(int generation);
 
     @Override
-    public Generation<PlaceMut<?>> generateMut() {
-        var generation = this.muts.length();
+    public PlaceMut<?> generateMut(int generation) {
+        if (this.hasMut(generation)) {
+            throw new RuntimeException("Generation " +
+                                       generation +
+                                       " is occupied");
+        }
+        while (this.muts.length() < generation) {
+            this.muts.push((PlaceMut<?>) null);
+        }
         var mut = this.newMut(generation);
-        this.muts.push(mut);
-        return new Generation<>(generation, mut);
+        this.muts.set(NonNegative.of(generation), mut);
+        return mut;
     }
 
     @Override
     public boolean hasMut(int generation) {
-        var mut = this.muts.get(NonNegative.of(generation));
+        PlaceMut<?> mut;
+        try {
+            mut = this.muts.get(NonNegative.of(generation));
+        } catch (IndexOutOfBoundsException ignored) {
+            return false;
+        }
         return mut != null;
     }
 
@@ -126,5 +119,13 @@ public abstract class Place implements Mutable<PlaceMut<?>> {
     @Override
     public void closeMuts() {
         this.muts.clear();
+    }
+
+    @NotNull
+    @Override
+    public List<Pair<String, Supplier<Object>>> getInfoFields() {
+        List<Pair<String, Supplier<Object>>> fields = new Vec<>();
+        fields.push(Pair.of("place.id", this::getId));
+        return fields;
     }
 }

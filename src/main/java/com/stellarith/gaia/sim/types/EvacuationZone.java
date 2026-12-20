@@ -2,6 +2,8 @@ package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
+import com.stellarith.gaia.sim.types.mut.EvacuationZoneMut;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
@@ -15,6 +17,11 @@ public class EvacuationZone extends Association {
 
     public int getCapacity() {
         return this.capacity;
+    }
+
+    @Override
+    public EvacuationZoneMut newMut(int generation) {
+        return new EvacuationZoneMut(generation, this);
     }
 
     @Override

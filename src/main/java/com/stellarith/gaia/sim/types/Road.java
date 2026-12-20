@@ -78,7 +78,7 @@ public class Road extends Place {
     }
 
     @Override
-    public PlaceMut<?> newMut(int generation) {
+    public RoadMut newMut(int generation) {
         return new RoadMut(generation, this);
     }
 }

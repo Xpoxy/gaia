@@ -5,16 +5,11 @@ import org.jetbrains.annotations.NotNull;
 public interface Mutable<T> {
     @NotNull T asMut(int generation);
 
-    Generation<T> generateMut();
+    T generateMut(int generation);
 
     boolean hasMut(int generation);
 
     void closeMut(int generation);
 
     void closeMuts();
-
-    record Generation<T>(
-        int generation,
-        T mut
-    ) {}
 }

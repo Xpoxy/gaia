@@ -6,8 +6,9 @@ import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.gaia.sim.types.async.SimulationRound;
+import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gaia.sim.types.mut.DistrictMut;
 import com.stellarith.gaia.sim.types.mut.EvacuationZoneMut;
 import com.stellarith.gaia.sim.types.Path;
@@ -129,6 +130,21 @@ public record Earthquake(
         return Pair.of(population, districts);
     }
 
+    private static List<EvacuationZone> getFullEvacuationZones(
+        Registrar registrar,
+        int generation
+    ) {
+        List<EvacuationZone> zones = new Vec<>();
+        registrar.getEvacuationZones().forEachRemaining(pair -> {
+            var immutable = pair.value();
+            var mut = (EvacuationZoneMut) immutable.asMut(generation);
+            if (mut.isFullyPopulated()) {
+                zones.push(immutable);
+            }
+        });
+        return zones;
+    }
+
     private static List<Path> getEvacuationPaths(
         Registrar registrar,
         int generation
@@ -136,9 +152,21 @@ public record Earthquake(
         List<Path> paths = new Vec<>();
         registrar.getDistricts().forEachRemaining(pair -> {
             var mut = (DistrictMut) pair.value().asMut(generation);
-            paths.push(mut.getEvacuationPath());
+            var path = mut.getEvacuationPath();
+            if (path == null) {
+                return;
+            }
+            paths.push(path);
         });
         return paths;
+    }
+
+    private static List<Path> getDistributionPaths(
+        Registrar registrar,
+        int generation
+    ) {
+        // TODO: implement
+        return new Vec<>();
     }
 
     public static void promptAndStrike(
@@ -158,12 +186,6 @@ public record Earthquake(
             simulationRound.strike(simulationRound
                 .getSimulation()
                 .getLeyLineQuake(id));
-            win.getSimView().updateVisuals();
-            Vec<Summary> sums = new Vec<>();
-            simulationRound
-                .getEarthquakes()
-                .forEachRemaining(q -> sums.push(q.value()));
-            win.getSimView().updateSummary(sums);
         }));
     }
 
@@ -174,6 +196,7 @@ public record Earthquake(
         private final List<Road> destroyedRoads;
         private final List<Road> criticalRoads;
         private final List<District> isolatedDistricts;
+        private final List<EvacuationZone> fullEvacuationZones;
         private final List<Path> evacuationPaths;
         private final List<Path> distributionPaths;
 
@@ -187,6 +210,7 @@ public record Earthquake(
             List<Road> destroyedRoads,
             List<Road> criticalRoads,
             List<District> isolatedDistricts,
+            List<EvacuationZone> fullEvacuationZones,
             List<Path> evacuationPaths,
             List<Path> distributionPaths
         ) {
@@ -196,6 +220,7 @@ public record Earthquake(
             this.destroyedRoads = destroyedRoads;
             this.criticalRoads = criticalRoads;
             this.isolatedDistricts = isolatedDistricts;
+            this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
         }
@@ -218,6 +243,7 @@ public record Earthquake(
                 Earthquake.getCriticalRoads(registrar, generation),
                 Earthquake.getDestroyedRoads(registrar, generation),
                 isolation.right(),
+                Earthquake.getFullEvacuationZones(registrar, generation),
                 Earthquake.getEvacuationPaths(registrar, generation),
                 Earthquake.getDistributionPaths(registrar, generation)
             );
@@ -303,6 +329,10 @@ public record Earthquake(
 
         public List<District> isolatedDistricts() {
             return this.isolatedDistricts;
+        }
+
+        public List<EvacuationZone> fullEvacuationZones() {
+            return this.fullEvacuationZones;
         }
 
         public List<Path> evacuationPaths() {

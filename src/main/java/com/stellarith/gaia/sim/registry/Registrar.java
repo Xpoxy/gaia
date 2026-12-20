@@ -227,8 +227,9 @@ public class Registrar {
     public void forAllPlaces(
         Consumer<Pair<String, ? extends Place>> call
     ) {
-        this.getNodes().forEachRemaining(call);
+        // order is important for mut creation:
         this.getRoads().forEachRemaining(call);
+        this.getNodes().forEachRemaining(call);
         this.getDistricts().forEachRemaining(call);
         this.getEvacuationZones().forEachRemaining(call);
         this.getStorages().forEachRemaining(call);

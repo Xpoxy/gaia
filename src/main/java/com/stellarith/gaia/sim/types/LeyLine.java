@@ -3,22 +3,19 @@ package com.stellarith.gaia.sim.types;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
-import com.stellarith.gaia.gui.Application;
-import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.SimulationRound;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
 import com.stellarith.math.Vector2;
-import com.stellarith.range.NonNegative;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
 
-public class LeyLine extends Place {
-    private final Simulation sim;
+public class LeyLine extends Place implements Selectable<SimulationRound> {
     private final Vector2 position;
     private final int range;
 
-    public LeyLine(Simulation sim, int id, Vector2 position, int range) {
+    public LeyLine(int id, Vector2 position, int range) {
         super(Integer.toString(id));
-        this.sim = sim;
         this.position = position;
         this.range = range;
     }
@@ -28,12 +25,13 @@ public class LeyLine extends Place {
         return this.position;
     }
 
-    public int getIdInt() {
-        return Integer.parseInt(super.getId());
+    @Override
+    public PlaceMut<?> newMut(int generation) {
+        throw new RuntimeException("Ley lines cannot be mutated");
     }
 
-    public void strike(Simulation sim, double mag) {
-        sim.strike(new Earthquake(this.getPosition(), mag));
+    public int getIdInt() {
+        return Integer.parseInt(super.getId());
     }
 
     @Override
@@ -48,9 +46,24 @@ public class LeyLine extends Place {
     }
 
     @Override
-    public boolean onSelect() {
+    public byte updateVisualsOnHover() {
+        return Visuality.none();
+    }
+
+    @Override
+    public boolean onHover(SimulationRound arguments) {
+        return true;
+    }
+
+    @Override
+    public byte updateVisualsOnSelect() {
+        return Visuality.none();
+    }
+
+    @Override
+    public boolean onSelect(SimulationRound round) {
         Earthquake.promptAndStrike(
-            this.sim,
+            round,
             this.getIdInt(),
             this.getIdInt() + this.range
         );

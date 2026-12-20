@@ -7,6 +7,7 @@ import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.Path;
+import com.stellarith.gaia.sim.types.Visuality;
 import com.stellarith.range.Defaulted;
 import com.stellarith.range.Deferred;
 import com.stellarith.util.Opt;
@@ -33,7 +34,7 @@ public class DistrictMut extends AssociationMut<District>
     public void reset() {
         this.population.revert();
         this.evacuatedTo.revert();
-        this.isIsolated.revert();
+        this.resetIsolation();
     }
 
     /// Current population
@@ -67,6 +68,10 @@ public class DistrictMut extends AssociationMut<District>
 
     public void touchIsolated() {
         this.isIsolated.setValue(this.isIsolated.getValue());
+    }
+
+    public void resetIsolation() {
+        this.isIsolated.revert();
     }
 
     /// Empty if isolation is yet to be calculated
@@ -145,6 +150,16 @@ public class DistrictMut extends AssociationMut<District>
     @Nullable
     public Path getEvacuationPath() {
         return Opt.map(this.evacuatedTo.getValue(), Pair::value);
+    }
+
+    @Override
+    public byte updateVisualsOnHover() {
+        return Visuality.ROADS;
+    }
+
+    @Override
+    public byte updateVisualsOnSelect() {
+        return Visuality.ROADS;
     }
 
     @Override

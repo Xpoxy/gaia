@@ -12,7 +12,6 @@ import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.gaia.sim.types.async.SimulationRound;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
@@ -115,12 +114,7 @@ public class Simulation {
              i++
         ) {
             int id = i * len + 1;
-            var line = new LeyLine(
-                this,
-                id,
-                this.getLeyLinePosition(id),
-                len - 1
-            );
+            var line = new LeyLine(id, this.getLeyLinePosition(id), len - 1);
             map.insert(String.valueOf(id), line);
         }
         return map;
@@ -145,6 +139,10 @@ public class Simulation {
         return bestKey;
     }
 
+    public SimulationRound createRound() {
+        return new SimulationRound(this);
+    }
+
     public SimulationSummary bakeForAllLeyLines(
         BiConsumer<Integer, Pair<Earthquake, Earthquake.Summary>> onProgress
     ) {
@@ -160,7 +158,7 @@ public class Simulation {
             final int id = i + 1;
             futures.push(CompletableFuture.supplyAsync(() -> {
                 Earthquake earthquake = this.getLeyLineQuake(id);
-                var round = new SimulationRound(this);
+                var round = this.createRound();
                 var result = Pair.of(id, round.strike(earthquake));
                 round.close();
                 return result;
@@ -200,6 +198,7 @@ public class Simulation {
         }
 
         //        var roadsToFortify = this.runFortifications(roadClosary);
+        List<Road> roadsToFortify = new Vec<>();
 
         return new SimulationSummary(
             summaries,
@@ -372,11 +371,52 @@ public class Simulation {
         }
 
         public District mostRiskyDistrict() {
-
+            HashMap<District, Integer> appeared = new HashMap<>(District.HASHER);
+            for (Pair<Integer, Earthquake.Summary> pair : this.earthquakes) {
+                for (District district : pair.right().isolatedDistricts()) {
+                    Integer ref = appeared.get(district);
+                    if (ref == null) {
+                        ref = 1;
+                    }
+                    appeared.insert(district, ref);
+                }
+            }
+            int bestRefs = 0;
+            District best = null;
+            for (Pair<District, Integer> pair : appeared) {
+                int refs = pair.value();
+                if (refs > bestRefs) {
+                    bestRefs = refs;
+                    best = pair.key();
+                }
+            }
+            return best;
         }
 
         public EvacuationZone mostPopularEvacuationZone() {
-
+            HashMap<EvacuationZone, Integer> appeared = new HashMap<>(
+                EvacuationZone.HASHER);
+            for (Pair<Integer, Earthquake.Summary> pair : this.earthquakes) {
+                for (EvacuationZone evacuationZone : pair
+                    .right()
+                    .fullEvacuationZones()) {
+                    Integer ref = appeared.get(evacuationZone);
+                    if (ref == null) {
+                        ref = 1;
+                    }
+                    appeared.insert(evacuationZone, ref);
+                }
+            }
+            int bestRefs = 0;
+            EvacuationZone best = null;
+            for (Pair<EvacuationZone, Integer> pair : appeared) {
+                int refs = pair.value();
+                if (refs > bestRefs) {
+                    bestRefs = refs;
+                    best = pair.key();
+                }
+            }
+            return best;
         }
 
         public String toString() {
