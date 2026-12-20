@@ -185,8 +185,7 @@ public record Earthquake(
 
     public int getTotalUnevacuatedPopulation(
         Registrar registrar,
-        int generation,
-        int evacuated
+        int generation
     ) {
         int total = 0;
         var it = registrar.getDistricts();
@@ -209,14 +208,9 @@ public record Earthquake(
             registrar,
             generation
         );
-        var evacuated = this.getTotalEvacuatedPopulation(registrar, generation);
         return new Summary(
-            evacuated,
-            this.getTotalUnevacuatedPopulation(
-                registrar,
-                generation,
-                evacuated
-            ),
+            this.getTotalEvacuatedPopulation(registrar, generation),
+            this.getTotalUnevacuatedPopulation(registrar, generation),
             isolation.left(),
             Earthquake.getDestroyedRoads(registrar, generation),
             Earthquake.getCriticalRoads(registrar, generation),
