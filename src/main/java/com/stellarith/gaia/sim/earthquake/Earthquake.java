@@ -195,13 +195,10 @@ public record Earthquake(
             var immut = pair.value();
             var mut = (DistrictMut) immut.asMut(generation);
             if (mut.failedEvacuation()) {
-                var goal = immut.getPopulationToEvacuate(this);
-                var totPop = immut.getPopulation();
-                var remaining = mut.getPopulation();
-                total += (totPop - remaining) - goal;
+                total += immut.getPopulationToEvacuate(this);
             }
         }
-        return evacuated + total;
+        return total;
     }
 
     public Summary summarize(SimulationRound simulationRound)

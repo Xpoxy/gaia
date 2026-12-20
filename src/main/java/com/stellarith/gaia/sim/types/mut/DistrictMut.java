@@ -108,7 +108,7 @@ public class DistrictMut extends AssociationMut<District>
     }
 
     @Nullable
-    public Pair<EvacuationZoneMut, Path> getBestEvacuationZone() {
+    public Pair<EvacuationZoneMut, Path> getBestEvacuationZone(int population) {
         HashMap<NodeMut, Path.LinkedBuilder> distances = this
             .getNode()
             .getShortestDistances();
@@ -123,7 +123,7 @@ public class DistrictMut extends AssociationMut<District>
             double dist = pathBuilder.getDistance();
 
             if (node.getAssociated() instanceof EvacuationZoneMut zone &&
-                zone.canAllocate(this.getPopulation())) {
+                zone.canAllocate(population)) {
                 if (dist == shortest && bestEvacuationZone != null) {
                     if (zone
                             .asImmutable()
@@ -153,7 +153,7 @@ public class DistrictMut extends AssociationMut<District>
     public Pair<EvacuationZoneMut, Path> allocateEvacuationZone(
         int population
     ) {
-        var pair = this.getBestEvacuationZone();
+        var pair = this.getBestEvacuationZone(population);
         if (pair == null) {
             return null;
         }

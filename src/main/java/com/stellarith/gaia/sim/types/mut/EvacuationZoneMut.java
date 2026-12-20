@@ -57,17 +57,13 @@ public class EvacuationZoneMut extends AssociationMut<EvacuationZone> {
         return this.setPopulation(this.getPopulation() + delta);
     }
 
-    public int getRemainingCapacity() {
-        return this.asImmutable().getCapacity() - this.getPopulation();
-    }
-
     public boolean isFullyPopulated() {
         return (int) (this.asImmutable().getCapacity() * FULLNESS_FACTOR) <=
                this.getPopulation();
     }
 
     public int getRemainingAllocation() {
-        return this.getRemainingCapacity() - this.getAllocated();
+        return this.asImmutable().getCapacity() - this.getAllocated();
     }
 
     public boolean canAllocate(int population) {
