@@ -5,17 +5,20 @@ import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.collections.Visitor;
-import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.mut.AssociationMut;
+import com.stellarith.gaia.sim.types.mut.Mutable;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
-import java.util.function.Function;
+import com.stellarith.range.NonNegative;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public abstract class Place {
+public abstract class Place implements Mutable<PlaceMut<?>> {
     public static final Hasher<Place> HASHER = new Hasher<>() {
         @Override
         public int hash(Place value) {
@@ -29,46 +32,11 @@ public abstract class Place {
     };
 
     private final @NotNull String id;
+    private final List<@Nullable PlaceMut<?>> muts;
 
     protected Place(@NotNull String id) {
         this.id = id;
-    }
-
-    public static Visitor<Place> visitor() {
-        return new Visitor<>() {
-            private final HashMap<Place, Boolean> visited = new HashMap<>(HASHER);
-
-            @Override
-            public void visit(Place r) {
-                visited.insert(r, true);
-            }
-
-            @Override
-            public boolean hasVisited(Place r) {
-                return visited.containsKey(r);
-            }
-        };
-    }
-
-    public static Supplier<Visitor<Place>> sharedVisitorFactory() {
-        final HashMap<Place, Boolean> visited = new HashMap<>(HASHER);
-        final Object lock = new Object();
-
-        return () -> new Visitor<>() {
-            @Override
-            public void visit(Place r) {
-                synchronized (lock) {
-                    visited.insert(r, true);
-                }
-            }
-
-            @Override
-            public boolean hasVisited(Place r) {
-                synchronized (lock) {
-                    return visited.containsKey(r);
-                }
-            }
-        };
+        this.muts = new Vec<>();
     }
 
     public @NotNull String getId() {
@@ -76,9 +44,6 @@ public abstract class Place {
     }
 
     public abstract Vector2 getPosition();
-
-    public void reset() {
-    }
 
     public double calculateImpactIntensity(double magnitude, Vector2 origin) {
         return EarthquakeMath.calculateImpactIntensity(
@@ -126,5 +91,40 @@ public abstract class Place {
 
     public boolean onSelect() {
         return true;
+    }
+
+    @Override
+    public @NotNull PlaceMut<?> asMut(int generation) {
+        var mut = this.muts.get(NonNegative.of(generation));
+        if (mut == null) {
+            throw new RuntimeException(new IndexOutOfBoundsException(generation));
+        }
+        return mut;
+    }
+
+    public abstract PlaceMut<?> newMut(int generation);
+
+    @Override
+    public Generation<PlaceMut<?>> generateMut() {
+        var generation = this.muts.length();
+        var mut = this.newMut(generation);
+        this.muts.push(mut);
+        return new Generation<>(generation, mut);
+    }
+
+    @Override
+    public boolean hasMut(int generation) {
+        var mut = this.muts.get(NonNegative.of(generation));
+        return mut != null;
+    }
+
+    @Override
+    public void closeMut(int generation) {
+        this.muts.set(NonNegative.of(generation), null);
+    }
+
+    @Override
+    public void closeMuts() {
+        this.muts.clear();
     }
 }

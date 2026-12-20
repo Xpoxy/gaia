@@ -1,9 +1,10 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
+import com.stellarith.gaia.sim.types.mut.RoadMut;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.Defaulted;
 import java.util.function.Supplier;
@@ -15,9 +16,6 @@ public class Road extends Place {
     private final @NotNull Node end;
     private final double length;
     private final double durability;
-    private final Defaulted<Boolean> isFortified;
-    private final Defaulted<Boolean> isDestroyed;
-    private final Defaulted<Boolean> isCritical;
 
     public Road(
         @NotNull String id,
@@ -31,29 +29,6 @@ public class Road extends Place {
         this.end = end;
         this.length = length;
         this.durability = durability;
-        this.isFortified = Defaulted.of(false);
-        this.isDestroyed = Defaulted.of(false);
-        this.isCritical = Defaulted.of(false);
-    }
-
-    public boolean isFortified() {
-        return this.isFortified.getValue();
-    }
-
-    public void fortify() {
-        this.isFortified.setValue(true);
-    }
-
-    public boolean isCritical() {
-        return this.isCritical.getValue();
-    }
-
-    public void markCritical() {
-        this.isCritical.setValue(true);
-    }
-
-    public boolean isDestroyed() {
-        return this.isDestroyed.getValue();
     }
 
     public Vector2 getMidpoint() {
@@ -63,41 +38,6 @@ public class Road extends Place {
     @Override
     public Vector2 getPosition() {
         return this.getMidpoint();
-    }
-
-    public boolean wouldGetDestroyed(double magnitude, Vector2 origin) {
-        if (this.isFortified()) {
-            return false;
-        }
-        return this.calculateImpactIntensity(magnitude, origin) >=
-               this.getDurability();
-    }
-
-    /// Whether this road would get destroyed if struct by `earthquake`.
-    public boolean wouldGetDestroyed(Earthquake earthquake) {
-        return this.wouldGetDestroyed(
-            earthquake.magnitude(),
-            earthquake.position()
-        );
-    }
-
-    public void destroy() {
-        this.start.disconnectRoad(this);
-        this.end.disconnectRoad(this);
-        this.isDestroyed.setValue(true);
-    }
-
-    public void strike(double magnitude, Vector2 origin) {
-        if (this.isDestroyed.getValue()) {
-            return;
-        }
-        if (this.wouldGetDestroyed(magnitude, origin)) {
-            this.destroy();
-        }
-    }
-
-    public void strike(Earthquake earthquake) {
-        this.strike(earthquake.magnitude(), earthquake.position());
     }
 
     public @NotNull Node getStart() {
@@ -127,22 +67,18 @@ public class Road extends Place {
     }
 
     @Override
-    public void reset() {
-        this.isFortified.revert();
-        this.isDestroyed.revert();
-        this.isCritical.revert();
+    public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
+        var fields = super.getInfoFields();
+        fields.push(Pair.of("road.start", () -> this.getStart().getId()));
+        fields.push(Pair.of("road.end", () -> this.getEnd().getId()));
+        fields.push(Pair.of("node.position", this::getPosition));
+        fields.push(Pair.of("road.length", this::getLength));
+        fields.push(Pair.of("road.durability", this::getDurability));
+        return fields;
     }
 
     @Override
-    public @NotNull List<Pair<String, Supplier<Object>>> getInfoFields() {
-        var map = super.getInfoFields();
-        map.push(Pair.of("road.start", () -> this.getStart().getId()));
-        map.push(Pair.of("road.end", () -> this.getEnd().getId()));
-        map.push(Pair.of("node.position", this::getPosition));
-        map.push(Pair.of("road.length", this::getLength));
-        map.push(Pair.of("road.durability", this::getDurability));
-        map.push(Pair.of("road.is_fortified", this::isFortified));
-        map.push(Pair.of("road.is_destroyed", this::isDestroyed));
-        return map;
+    public PlaceMut<?> newMut(int generation) {
+        return new RoadMut(generation, this);
     }
 }

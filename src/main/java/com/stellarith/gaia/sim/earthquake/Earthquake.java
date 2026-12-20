@@ -1,22 +1,22 @@
 package com.stellarith.gaia.sim.earthquake;
 
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.Application;
-import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.Path;
-import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.gaia.sim.types.async.SimulationRound;
+import com.stellarith.gaia.sim.types.mut.DistrictMut;
+import com.stellarith.gaia.sim.types.mut.EvacuationZoneMut;
+import com.stellarith.gaia.sim.types.Path;
+import com.stellarith.gaia.sim.types.mut.RoadMut;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
-import com.stellarith.range.NonNegative;
-import com.stellarith.util.Opt;
-import java.lang.ref.Reference;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Optional;
 
 /**
  * @param position point in space
@@ -40,160 +40,277 @@ public record Earthquake(
         }
     };
 
-    public static int getBlockedRoadCount(Registrar reg) {
-        AtomicInteger count = new AtomicInteger(0);
-        reg.getRoads().forEachRemaining(pair -> {
-            Road road = pair.value();
-            if (road.isDestroyed()) {
-                count.getAndIncrement();
+    private static List<Road> getDestroyedRoads(
+        Registrar registrar,
+        int generation
+    ) {
+        List<Road> roads = new Vec<>();
+        registrar.getRoads().forEachRemaining(pair -> {
+            var immutable = pair.value();
+            var mut = (RoadMut) immutable.asMut(generation);
+            if (mut.isDestroyed()) {
+                roads.push(immutable);
             }
         });
-        return count.get();
+        return roads;
     }
 
-    public static int getCriticalRoadCount(Registrar reg) {
-        AtomicInteger count = new AtomicInteger(0);
-        reg.getRoads().forEachRemaining(pair -> {
-            Road road = pair.value();
-            if (road.isCritical()) {
-                count.getAndIncrement();
+    public static List<Road> getCriticalRoads(
+        Registrar registrar,
+        int generation
+    ) throws SimulationRound.InvalidState {
+        List<Road> roads = new Vec<>();
+        var it = registrar.getRoads();
+        while (it.hasNext()) {
+            var pair = it.next();
+            var immutable = pair.value();
+            var mut = (RoadMut) immutable.asMut(generation);
+            Optional<Boolean> criticality = mut.getCritical();
+            if (criticality.isEmpty()) {
+                throw new SimulationRound.InvalidState();
             }
-        });
-        return count.get();
-    }
-
-    public static int getTotalEvacuatedPopulation(Registrar reg) {
-        AtomicInteger totalPop = new AtomicInteger(0);
-        reg
-            .getEvacuationZones()
-            .forEachRemaining(pair -> totalPop.addAndGet(pair
-                .value()
-                .getPopulation()));
-        return totalPop.get();
-    }
-
-    public static int getTotalUnevacuatedPopulation(Registrar reg) {
-        AtomicInteger totalPop = new AtomicInteger(0);
-        reg
-            .getDistricts()
-            .forEachRemaining(pair -> totalPop.addAndGet(pair
-                .value()
-                .getPopulation()));
-        return totalPop.get() - getTotalEvacuatedPopulation(reg);
-    }
-
-    public static int getIsolatedDistrictCount(Registrar reg) {
-        AtomicInteger count = new AtomicInteger(0);
-        reg.getDistricts().forEachRemaining(pair -> {
-            District district = pair.value();
-            if (district.isIsolated()) {
-                count.getAndIncrement();
+            if (criticality.get()) {
+                roads.push(immutable);
             }
-        });
-        return count.get();
+        }
+        return roads;
     }
 
-    public static Summary summarize(Registrar reg) {
-        return new Summary(
-            getBlockedRoadCount(reg),
-            getTotalEvacuatedPopulation(reg),
-            getTotalUnevacuatedPopulation(reg),
-            getTotalIsolatedPopulation(reg),
-            getIsolatedDistrictCount(reg),
-            getCriticalRoadCount(reg),
-            getTotalAssignedPathDistance(reg),
-            0.0,
-            0
-        );
+    public static int getTotalEvacuatedPopulation(
+        Registrar registrar,
+        int generation
+    ) {
+        int total = 0;
+        var it = registrar.getEvacuationZones();
+        while (it.hasNext()) {
+            var pair = it.next();
+            var mut = (EvacuationZoneMut) pair.value().asMut(generation);
+            total += mut.getPopulation();
+        }
+        return total;
     }
 
-    private static double getTotalAssignedPathDistance(Registrar reg) {
-        AtomicReference<Double> i = new AtomicReference<>(0.0);
-        reg.getDistricts().forEachRemaining(p -> {
-            var evac = p.value().getEvacuationPath();
-            if (evac == null) {
-                return;
+    public static int getTotalPopulation(Registrar registrar) {
+        int total = 0;
+        var it = registrar.getDistricts();
+        while (it.hasNext()) {
+            var pair = it.next();
+            total += pair.value().getPopulation();
+        }
+        return total;
+    }
+
+    public static int getTotalUnevacuatedPopulation(
+        Registrar registrar,
+        int evacuated
+    ) {
+        return Earthquake.getTotalPopulation(registrar) - evacuated;
+    }
+
+    public static Pair<Integer, List<District>> getIsolatedPopulationAndDistricts(Registrar registrar,
+                                                                                  int generation
+    ) throws SimulationRound.InvalidState {
+        List<District> districts = new Vec<>();
+        var it = registrar.getDistricts();
+        int population = 0;
+        while (it.hasNext()) {
+            var pair = it.next();
+            var immutable = pair.value();
+            var mut = (DistrictMut) immutable.asMut(generation);
+            Optional<Boolean> isolation = mut.getIsolation();
+            if (isolation.isEmpty()) {
+                throw new SimulationRound.InvalidState();
             }
-            double newValue = i.get() + evac.getDistance();
-            i.set(newValue);
-        });
-        return i.get();
+            if (isolation.get()) {
+                districts.push(immutable);
+                population += mut.getPopulation();
+            }
+        }
+        return Pair.of(population, districts);
     }
 
-    public static void promptAndStrike(Simulation sim, int min, int max) {
+    private static List<Path> getEvacuationPaths(
+        Registrar registrar,
+        int generation
+    ) {
+        List<Path> paths = new Vec<>();
+        registrar.getDistricts().forEachRemaining(pair -> {
+            var mut = (DistrictMut) pair.value().asMut(generation);
+            paths.push(mut.getEvacuationPath());
+        });
+        return paths;
+    }
+
+    public static void promptAndStrike(
+        SimulationRound simulationRound,
+        int min,
+        int max
+    ) {
         var win = Application.getSimWindow();
         win.askForRangedInteger(min, max).ifPresent(id -> win.askForBoolean(
             Application.getTranslator().translate("earthquake.ask_reset_first"),
             false
         ).ifPresent(resetFirst -> {
             if (resetFirst) {
-                sim.reset();
+                simulationRound.reset();
             }
 
-            sim.strike(sim.getLeyLineQuake(id));
-            sim.blockOnJobs();
+            simulationRound.strike(simulationRound
+                .getSimulation()
+                .getLeyLineQuake(id));
             win.getSimView().updateVisuals();
             Vec<Summary> sums = new Vec<>();
-            sim.getStruckQuakes().forEachRemaining(q -> sums.push(q.value()));
+            simulationRound
+                .getEarthquakes()
+                .forEachRemaining(q -> sums.push(q.value()));
             win.getSimView().updateSummary(sums);
         }));
     }
 
-    public static int getTotalIsolatedPopulation(Registrar registrar) {
-        AtomicInteger i = new AtomicInteger();
-        registrar.getDistricts().forEachRemaining(p -> {
-            var dist = p.value();
-            if (dist.isIsolated()) {
-                i.addAndGet(dist.getPopulation());
-            }
-        });
-        return i.get();
-    }
+    public static final class Summary {
+        private final int totalEvacuatedPopulation;
+        private final int totalUnevacuatedPopulation;
+        private final int totalIsolatedPopulation;
+        private final List<Road> destroyedRoads;
+        private final List<Road> criticalRoads;
+        private final List<District> isolatedDistricts;
+        private final List<Path> evacuationPaths;
+        private final List<Path> distributionPaths;
 
-    public record Summary(
-        int blockedRoadCount,
-        int totalEvacuatedPopulation,
-        int totalUnevacuatedPopulation,
-        int totalIsolatedPopulation,
-        int isolatedDistrictCount,
-        int criticalRoadCount,
-        double totalAssignedPathDistance,
-        double totalDistributionPathDistance,
-        int distributionPathCount
-    )
-    {
+        private double totalEvacuationPathDistance = -1;
+        private double totalDistributionPathDistance = -1;
+
+        public Summary(
+            int totalEvacuatedPopulation,
+            int totalUnevacuatedPopulation,
+            int totalIsolatedPopulation,
+            List<Road> destroyedRoads,
+            List<Road> criticalRoads,
+            List<District> isolatedDistricts,
+            List<Path> evacuationPaths,
+            List<Path> distributionPaths
+        ) {
+            this.totalEvacuatedPopulation = totalEvacuatedPopulation;
+            this.totalUnevacuatedPopulation = totalUnevacuatedPopulation;
+            this.totalIsolatedPopulation = totalIsolatedPopulation;
+            this.destroyedRoads = destroyedRoads;
+            this.criticalRoads = criticalRoads;
+            this.isolatedDistricts = isolatedDistricts;
+            this.evacuationPaths = evacuationPaths;
+            this.distributionPaths = distributionPaths;
+        }
+
+        public static Summary ofRound(SimulationRound simulationRound)
+            throws SimulationRound.InvalidState {
+            var registrar = simulationRound.getSimulation().getRegistrar();
+            var generation = simulationRound.getGeneration();
+            var evacuated = Earthquake.getTotalEvacuatedPopulation(
+                registrar,
+                generation
+            );
+            var isolation = Earthquake.getIsolatedPopulationAndDistricts(registrar,
+                generation
+            );
+            return new Summary(
+                evacuated,
+                Earthquake.getTotalUnevacuatedPopulation(registrar, evacuated),
+                isolation.left(),
+                Earthquake.getCriticalRoads(registrar, generation),
+                Earthquake.getDestroyedRoads(registrar, generation),
+                isolation.right(),
+                Earthquake.getEvacuationPaths(registrar, generation),
+                Earthquake.getDistributionPaths(registrar, generation)
+            );
+        }
+
+        public double totalEvacuationPathDistance() {
+            if (this.totalEvacuationPathDistance != -1) {
+                return this.totalEvacuationPathDistance;
+            }
+            double totalEvacuationPathDistance = 0.0;
+            for (Path evacuationPath : this.evacuationPaths) {
+                totalEvacuationPathDistance += evacuationPath.getDistance();
+            }
+            this.totalEvacuationPathDistance = totalEvacuationPathDistance;
+            return totalEvacuationPathDistance;
+        }
+
+        public double totalDistributionPathDistance() {
+            if (this.totalDistributionPathDistance != -1) {
+                return this.totalDistributionPathDistance;
+            }
+            double totalDistributionPathDistance = 0.0;
+            for (Path distributionPath : this.distributionPaths) {
+                totalDistributionPathDistance += distributionPath.getDistance();
+            }
+            this.totalDistributionPathDistance = totalDistributionPathDistance;
+            return totalDistributionPathDistance;
+        }
+
         public String toPretty() {
             Translator t = Application.getTranslator();
             return String.join(
                 "\n",
                 t.translate("earthquake.blocked_road_count") +
                 ": " +
-                blockedRoadCount,
+                this.destroyedRoads.length(),
                 t.translate("earthquake.total_evacuated_population") +
                 ": " +
-                totalEvacuatedPopulation,
+                this.totalEvacuatedPopulation,
                 t.translate("earthquake.total_unevacuated_population") +
                 ": " +
-                totalUnevacuatedPopulation,
+                this.totalUnevacuatedPopulation,
                 t.translate("earthquake.total_isolated_population") +
                 ": " +
-                totalIsolatedPopulation,
+                this.totalIsolatedPopulation,
                 t.translate("earthquake.isolated_district_count") +
                 ": " +
-                isolatedDistrictCount,
+                this.isolatedDistricts,
                 t.translate("earthquake.critical_road_count") +
                 ": " +
-                criticalRoadCount,
+                this.criticalRoads.length(),
                 t.translate("earthquake.total_assigned_path_distance") +
                 ": " +
-                totalAssignedPathDistance,
+                this.totalEvacuationPathDistance(),
                 t.translate("earthquake.total_distribution_path_distance") +
                 ": " +
-                totalDistributionPathDistance,
+                this.totalDistributionPathDistance(),
                 t.translate("earthquake.distribution_path_count") +
                 ": " +
-                distributionPathCount
+                this.distributionPaths.length()
             );
+        }
+
+        public int totalEvacuatedPopulation() {
+            return this.totalEvacuatedPopulation;
+        }
+
+        public int totalUnevacuatedPopulation() {
+            return this.totalUnevacuatedPopulation;
+        }
+
+        public int totalIsolatedPopulation() {
+            return this.totalIsolatedPopulation;
+        }
+
+        public List<Road> destroyedRoads() {
+            return this.destroyedRoads;
+        }
+
+        public List<Road> criticalRoads() {
+            return this.criticalRoads;
+        }
+
+        public List<District> isolatedDistricts() {
+            return this.isolatedDistricts;
+        }
+
+        public List<Path> evacuationPaths() {
+            return this.evacuationPaths;
+        }
+
+        public List<Path> distributionPaths() {
+            return this.distributionPaths;
         }
     }
 }

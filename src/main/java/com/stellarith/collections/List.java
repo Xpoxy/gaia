@@ -1,11 +1,11 @@
 package com.stellarith.collections;
 
-import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.range.NonNegative;
 import com.stellarith.range.Positive;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.StringJoiner;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -251,5 +251,27 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
             }
         }
         return best;
+    }
+
+    public T[] toArray(T[] array) {
+        for (int i = 0;
+             i < Math.min(array.length, this.length());
+             i++
+        ) {
+            array[i] = this.get(NonNegative.of(i));
+        }
+        return array;
+    }
+
+    public T[] toArray(Function<Integer, T[]> constructor) {
+        return this.toArray(constructor.apply(this.length()));
+    }
+
+    public String joinString(CharSequence sequence) {
+        StringJoiner joiner = new StringJoiner(sequence);
+        for (T t : this) {
+            joiner.add(t.toString());
+        }
+        return joiner.toString();
     }
 }

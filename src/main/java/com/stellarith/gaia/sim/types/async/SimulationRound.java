@@ -1,0 +1,196 @@
+package com.stellarith.gaia.sim.types.async;
+
+import com.stellarith.collections.HashMap;
+import com.stellarith.collections.Iterators;
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
+import com.stellarith.collections.Vec;
+import com.stellarith.event.Event;
+import com.stellarith.gaia.sim.Simulation;
+import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.mut.DistrictMut;
+import com.stellarith.gaia.sim.types.mut.NodeMut;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
+import com.stellarith.gaia.sim.types.mut.RoadMut;
+import com.stellarith.gaia.sim.types.mut.StorageMut;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.Nullable;
+
+public class SimulationRound {
+    private static int nextGeneration;
+
+    static {
+        nextGeneration = 0;
+    }
+
+    private final Simulation simulation;
+    private final int generation;
+    private final List<Pair<Earthquake, Earthquake.Summary>> earthquakes;
+    private final Event<Pair<Earthquake, Earthquake.Summary>> struckEvent;
+    private final Event<Void> resetEvent;
+
+    public SimulationRound(Simulation simulation) {
+        this.simulation = simulation;
+        this.generation = nextGeneration++;
+        this.earthquakes = new Vec<>();
+        this.struckEvent = new Event<>();
+        this.resetEvent = new Event<>();
+
+        this.updateCostlyStatesAndAwait();
+    }
+
+    public Iterator<Pair<Earthquake, Earthquake.Summary>> getEarthquakes() {
+        return this.earthquakes.iterator();
+    }
+
+    public Event<Void> getResetEvent() {
+        return this.resetEvent;
+    }
+
+    public Event<Pair<Earthquake, Earthquake.Summary>> getStruckEvent() {
+        return this.struckEvent;
+    }
+
+    public int getGeneration() {
+        return this.generation;
+    }
+
+    public Simulation getSimulation() {
+        return this.simulation;
+    }
+
+    @Nullable
+    public Earthquake.Summary strike(
+        Earthquake earthquake,
+        boolean generateSummary
+    ) {
+        // roads
+        this.getSimulation().getRegistrar().getRoads().forEachRemaining(p -> {
+            var mut = (RoadMut) p.value().asMut(this.getGeneration());
+            mut.strike(earthquake);
+        });
+
+        // districts
+        List<District> distsByPopulation = Iterators.collect(
+            Iterators.map(
+                this.getSimulation().getRegistrar().getDistricts(),
+                Pair::value
+            ), v -> !v.isEmpty(), Vec::new
+        );
+        distsByPopulation.mergeSort(Comparator
+            .comparingInt(District::getPopulation)
+            .thenComparing(District::getName)
+            .reversed());
+
+        for (District district : distsByPopulation) {
+            var mut = (DistrictMut) district.asMut(this.getGeneration());
+            mut.strike(earthquake);
+        }
+
+        // finalize
+        Earthquake.Summary summary = null;
+        if (generateSummary) {
+            this.updateCostlyStatesAndAwait();
+            try {
+                summary = Earthquake.Summary.ofRound(this);
+            } catch (InvalidState e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        Pair<Earthquake, Earthquake.Summary> summaryPair = Pair.of(
+            earthquake,
+            summary
+        );
+        this.earthquakes.push(summaryPair);
+        this.struckEvent.emit(summaryPair);
+        return summary;
+    }
+
+    public Earthquake.Summary strike(Earthquake earthquake) {
+        return this.strike(earthquake, true);
+    }
+
+    public void reset() {
+        this.earthquakes.clear();
+        this
+            .getSimulation()
+            .getRegistrar()
+            .forAllPlaces(p -> p.value().asMut(this.getGeneration()).reset());
+        this.resetEvent.emit(null);
+        this.updateCostlyStatesAndAwait();
+    }
+
+    public List<CompletableFuture<Void>> updateCostlyStates() {
+        this.updateCritical();
+        return this.updateIsolation();
+    }
+
+    public void updateCostlyStatesAndAwait() {
+        var futures = this.updateCostlyStates();
+        CompletableFuture
+            .allOf(futures.toArray(CompletableFuture[]::new))
+            .join();
+
+        // untouched districts are not isolated, reflect:
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getDistricts()
+            .forEachRemaining(p -> {
+                var mut = (DistrictMut) p.value().asMut(this.getGeneration());
+                mut.touchIsolated();
+            });
+    }
+
+    public void updateCritical() {
+        // TODO: multithreading??
+        HashMap<NodeMut, Integer> disc = new HashMap<>(NodeMut.HASHER);
+        int[] time = {0};
+        this.getSimulation().getRegistrar().getNodes().forEachRemaining(p -> {
+            var mut = (NodeMut) p.value().asMut(this.getGeneration());
+            mut.walkCriticalRoads(disc, time);
+        });
+    }
+
+    public List<CompletableFuture<Void>> updateIsolation() {
+        // isolation should remain stagnant until a call to reset:
+        //        this
+        //            .getSimulation()
+        //            .getRegistrar()
+        //            .getDistricts()
+        //            .forEachRemaining(p -> {
+        //                var mut = (DistrictMut) p.value().asMut(this.getGeneration());
+        //                mut.resetIsolation();
+        //            });
+
+        var futures = new Vec<CompletableFuture<Void>>();
+        var visitorFactory = PlaceMut.sharedVisitorFactory();
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getStorages()
+            .forEachRemaining(pair -> {
+                var storage = (StorageMut) pair
+                    .value()
+                    .asMut(this.getGeneration());
+                futures.push(CompletableFuture.runAsync(() -> {
+                    storage.updateIsolatedDistricts(visitorFactory.get());
+                }));
+            });
+
+        return futures;
+    }
+
+    public void close() {
+        this
+            .getSimulation()
+            .getRegistrar()
+            .forAllPlaces(p -> p.right().closeMut(this.getGeneration()));
+    }
+
+    public static class InvalidState extends Exception {}
+}
