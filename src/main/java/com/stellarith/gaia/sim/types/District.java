@@ -65,6 +65,10 @@ public class District extends Association {
         );
     }
 
+    public boolean willEvacuate(Earthquake earthquake) {
+        return this.getPopulationPercentageToEvacuate(earthquake) != 0.0;
+    }
+
     public boolean isEmpty() {
         return this.getPopulation() <= 0;
     }

@@ -45,16 +45,14 @@ public class EvacuationZoneMut extends AssociationMut<EvacuationZone> {
 
     protected int setPopulation(int population) {
         int real = Math.clamp(
-            population, 0, Math.min(
-                this.getAllocated(),
-                (int) (this.asImmutable().getCapacity() * FULLNESS_FACTOR)
-            )
+            population,
+            0,
+            Math.min(this.getAllocated(), this.asImmutable().getCapacity())
         );
         this.population.setValue(real);
         return real;
     }
 
-    /// The `FULLNESS_FACTOR = 0.9` is applied here.
     public int addPopulation(int delta) {
         return this.setPopulation(this.getPopulation() + delta);
     }

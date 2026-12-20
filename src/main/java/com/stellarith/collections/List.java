@@ -244,8 +244,12 @@ public abstract class List<T> extends Collection<NonNegative<Integer>, T>
 
     @Nullable
     public T best(BiPredicate<T, T> compare) {
-        T best = null;
-        for (T t : this) {
+        T best = this.get(NonNegative.of(0));
+        for (int i = 1;
+             i < this.length();
+             i++
+        ) {
+            var t = this.get(NonNegative.of(i));
             if (compare.test(best, t)) {
                 best = t;
             }

@@ -21,12 +21,14 @@ public class DistrictMut extends AssociationMut<District>
 {
     private final Defaulted<Integer> population;
     private final Defaulted<@Nullable Pair<EvacuationZoneMut, Path>> evacuatedTo;
+    private final Defaulted<Boolean> failedEvacuation;
     private final Deferred<Boolean> isIsolated;
 
     public DistrictMut(int generation, District template) {
         super(generation, template);
         this.population = Defaulted.of(template.getPopulation());
         this.isIsolated = Deferred.of(true);
+        this.failedEvacuation = Defaulted.of(false);
         this.evacuatedTo = Defaulted.of(null);
     }
 
@@ -34,6 +36,7 @@ public class DistrictMut extends AssociationMut<District>
     public void reset() {
         this.population.revert();
         this.evacuatedTo.revert();
+        this.failedEvacuation.revert();
         this.resetIsolation();
     }
 
@@ -121,7 +124,17 @@ public class DistrictMut extends AssociationMut<District>
 
             if (node.getAssociated() instanceof EvacuationZoneMut zone &&
                 zone.canAllocate(this.getPopulation())) {
-                if (dist < shortest) {
+                if (dist == shortest && bestEvacuationZone != null) {
+                    if (zone
+                            .asImmutable()
+                            .getId()
+                            .compareTo(bestEvacuationZone
+                                .asImmutable()
+                                .getId()) < 0) {
+                        bestEvacuationZone = zone;
+                        bestPathBuilder = pathBuilder;
+                    }
+                } else if (dist < shortest) {
                     shortest = dist;
                     bestEvacuationZone = zone;
                     bestPathBuilder = pathBuilder;
@@ -130,6 +143,7 @@ public class DistrictMut extends AssociationMut<District>
         }
 
         if (bestEvacuationZone == null) {
+            this.failedEvacuation.setValue(true);
             return null;
         }
 
@@ -145,6 +159,10 @@ public class DistrictMut extends AssociationMut<District>
         }
         pair.left().addAllocated(population);
         return pair;
+    }
+
+    public boolean failedEvacuation() {
+        return this.failedEvacuation.getValue();
     }
 
     @Nullable

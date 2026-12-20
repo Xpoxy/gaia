@@ -1,5 +1,6 @@
 package com.stellarith.gaia.sim.earthquake;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
@@ -77,7 +78,7 @@ public record Earthquake(
         return roads;
     }
 
-    public static int getTotalEvacuatedPopulation(
+    public static int getEffectiveEvacuatedPopulation(
         Registrar registrar,
         int generation
     ) {
@@ -99,13 +100,6 @@ public record Earthquake(
             total += pair.value().getPopulation();
         }
         return total;
-    }
-
-    public static int getTotalUnevacuatedPopulation(
-        Registrar registrar,
-        int evacuated
-    ) {
-        return Earthquake.getTotalPopulation(registrar) - evacuated;
     }
 
     public static Pair<Integer, List<District>> getIsolatedPopulationAndDistricts(Registrar registrar,
@@ -189,6 +183,60 @@ public record Earthquake(
         }));
     }
 
+    public int getTotalUnevacuatedPopulation(
+        Registrar registrar,
+        int generation
+    ) {
+        int total = 0;
+        var it = registrar.getDistricts();
+        while (it.hasNext()) {
+            var pair = it.next();
+            var immut = pair.value();
+            var mut = (DistrictMut) immut.asMut(generation);
+            if (mut.failedEvacuation()) {
+                var goal = immut.getPopulationToEvacuate(this);
+                var totPop = immut.getPopulation();
+                var remaining = mut.getPopulation();
+                total += goal - (totPop - remaining);
+            }
+        }
+        return total;
+    }
+
+    public Summary summarize(SimulationRound simulationRound)
+        throws SimulationRound.InvalidState {
+        var registrar = simulationRound.getSimulation().getRegistrar();
+        var generation = simulationRound.getGeneration();
+        var isolation = Earthquake.getIsolatedPopulationAndDistricts(
+            registrar,
+            generation
+        );
+        return new Summary(
+            this.getTotalEvacuatedPopulation(registrar, generation),
+            this.getTotalUnevacuatedPopulation(registrar, generation),
+            isolation.left(),
+            Earthquake.getCriticalRoads(registrar, generation),
+            Earthquake.getDestroyedRoads(registrar, generation),
+            isolation.right(),
+            Earthquake.getFullEvacuationZones(registrar, generation),
+            Earthquake.getEvacuationPaths(registrar, generation),
+            Earthquake.getDistributionPaths(registrar, generation)
+        );
+    }
+
+    public int getTotalEvacuatedPopulation(
+        Registrar registrar,
+        int generation
+    ) {
+        int total = 0;
+        var it = registrar.getDistricts();
+        while (it.hasNext()) {
+            var pair = it.next();
+            total += pair.right().getPopulationToEvacuate(this);
+        }
+        return total;
+    }
+
     public static final class Summary {
         private final int totalEvacuatedPopulation;
         private final int totalUnevacuatedPopulation;
@@ -223,30 +271,6 @@ public record Earthquake(
             this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
-        }
-
-        public static Summary ofRound(SimulationRound simulationRound)
-            throws SimulationRound.InvalidState {
-            var registrar = simulationRound.getSimulation().getRegistrar();
-            var generation = simulationRound.getGeneration();
-            var evacuated = Earthquake.getTotalEvacuatedPopulation(
-                registrar,
-                generation
-            );
-            var isolation = Earthquake.getIsolatedPopulationAndDistricts(registrar,
-                generation
-            );
-            return new Summary(
-                evacuated,
-                Earthquake.getTotalUnevacuatedPopulation(registrar, evacuated),
-                isolation.left(),
-                Earthquake.getCriticalRoads(registrar, generation),
-                Earthquake.getDestroyedRoads(registrar, generation),
-                isolation.right(),
-                Earthquake.getFullEvacuationZones(registrar, generation),
-                Earthquake.getEvacuationPaths(registrar, generation),
-                Earthquake.getDistributionPaths(registrar, generation)
-            );
         }
 
         public double totalEvacuationPathDistance() {
@@ -291,7 +315,7 @@ public record Earthquake(
                 this.totalIsolatedPopulation,
                 t.translate("earthquake.isolated_district_count") +
                 ": " +
-                this.isolatedDistricts,
+                this.isolatedDistricts.length(),
                 t.translate("earthquake.critical_road_count") +
                 ": " +
                 this.criticalRoads.length(),

@@ -44,6 +44,8 @@ public class Application {
             simWindow.dispose();
         }
         var sim = new Simulation(path);
+        System.out.println(sim.bakeForAllLeyLines(p -> {
+        }));
         simWindow = new SimWindow(sim);
     }
 }

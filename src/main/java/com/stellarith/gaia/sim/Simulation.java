@@ -24,7 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 
 public class Simulation {
@@ -101,8 +101,8 @@ public class Simulation {
         id /= sce.getMagnitudes().length();
         int gridSize = sce.getGridSize();
         return sce.toRealPosition(new Vector2(
-            (int) (id / gridSize),
-            id % gridSize
+            id % gridSize,
+            (int) (id / gridSize)
         ));
     }
 
@@ -120,23 +120,8 @@ public class Simulation {
         return map;
     }
 
-    /// Key with the largest count. Ties go to the smaller ID. Returns "-" when
-    /// every counter is zero.
-    private <T extends Place> T findMaxKey(Iterator<Pair<T, Integer>> iter) {
-        T bestKey = null;
-        int max = 0;
-        while (iter.hasNext()) {
-            Pair<T, Integer> p = iter.next();
-            int c = p.value();
-            if (c > max ||
-                (c == max &&
-                 c > 0 &&
-                 p.key().getId().compareTo(bestKey.getId()) < 0)) {
-                max = c;
-                bestKey = p.key();
-            }
-        }
-        return bestKey;
+    public SimulationRound createRound(int generation) {
+        return new SimulationRound(this, generation);
     }
 
     public SimulationRound createRound() {
@@ -144,7 +129,7 @@ public class Simulation {
     }
 
     public SimulationSummary bakeForAllLeyLines(
-        BiConsumer<Integer, Pair<Earthquake, Earthquake.Summary>> onProgress
+        Consumer<Pair<Integer, Earthquake.Summary>> onProgress
     ) {
         int earthquakeCount = this.getLeyLineCount();
 
@@ -158,9 +143,10 @@ public class Simulation {
             final int id = i + 1;
             futures.push(CompletableFuture.supplyAsync(() -> {
                 Earthquake earthquake = this.getLeyLineQuake(id);
-                var round = this.createRound();
+                var round = this.createRound(id);
                 var result = Pair.of(id, round.strike(earthquake));
                 round.close();
+                onProgress.accept(result);
                 return result;
             }));
         }
@@ -183,6 +169,7 @@ public class Simulation {
                 if (list == null) {
                     list = new Vec<>();
                 }
+                list.push(summary);
                 closedRoads.insert(destroyedRoad, list);
             }
         }
@@ -342,7 +329,7 @@ public class Simulation {
             return this.earthquakes.length();
         }
 
-        public int totalBlockage() {
+        public int totalDestroyedRoads() {
             return count(
                 this.earthquakes,
                 p -> p.right().destroyedRoads().length()
@@ -435,7 +422,7 @@ public class Simulation {
                 GUCLENDIRILECEK_YOLLAR;%s
                 """.formatted(
                 this.earthquakeCount(),
-                this.totalBlockage(),
+                this.totalDestroyedRoads(),
                 this.totalEvacuatedPopulation(),
                 this.totalUnevacuatedPopulation(),
                 this.totalIsolatedPopulation(),

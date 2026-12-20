@@ -103,7 +103,7 @@ public class Scenario {
             this.minLatitude +
             (this.maxLatitude - this.minLatitude) * gridPosition.x /
             (this.getGridSize() - 1),
-            this.minLongitude +
+            this.maxLongitude -
             (this.maxLongitude - this.minLongitude) * gridPosition.y /
             (this.getGridSize() - 1)
         );

@@ -8,6 +8,7 @@ import com.stellarith.collections.Vec;
 import com.stellarith.event.Event;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.mut.DistrictMut;
 import com.stellarith.gaia.sim.types.mut.NodeMut;
 import com.stellarith.gaia.sim.types.mut.PlaceMut;
@@ -81,18 +82,18 @@ public class SimulationRound {
         });
 
         // districts
-        List<District> distsByPopulation = Iterators.collect(
+        List<District> distsByEvacuatedPopulation = Iterators.collect(
             Iterators.map(
                 this.getSimulation().getRegistrar().getDistricts(),
                 Pair::value
-            ), v -> !v.isEmpty(), Vec::new
+            ), v -> v.willEvacuate(earthquake), Vec::new
         );
-        distsByPopulation.mergeSort(Comparator
-            .comparingInt(District::getPopulation)
-            .thenComparing(District::getName)
+        distsByEvacuatedPopulation.mergeSort(Comparator
+            .comparingInt((District d) -> d.getPopulationToEvacuate(earthquake))
+            .thenComparing(District::getId)
             .reversed());
 
-        for (District district : distsByPopulation) {
+        for (District district : distsByEvacuatedPopulation) {
             var mut = (DistrictMut) district.asMut(this.getGeneration());
             mut.strike(earthquake);
         }
@@ -102,7 +103,7 @@ public class SimulationRound {
         if (generateSummary) {
             this.updateCostlyStatesAndAwait();
             try {
-                summary = Earthquake.Summary.ofRound(this);
+                summary = earthquake.summarize(this);
             } catch (InvalidState e) {
                 throw new RuntimeException(e);
             }

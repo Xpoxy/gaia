@@ -140,9 +140,7 @@ public class SimWindow {
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
-                var res = this.sim.bakeForAllLeyLines((integer, earthquake) -> {
-                    System.out.println(integer);
-                });
+                var res = this.sim.bakeForAllLeyLines(p -> {});
                 System.out.println(res.toString());
                 var file = res.createSimSummaryFile(chooser
                     .getSelectedFile()

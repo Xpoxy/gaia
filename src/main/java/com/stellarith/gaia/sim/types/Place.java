@@ -1,12 +1,9 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
-import com.stellarith.collections.Visitor;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
-import com.stellarith.gaia.sim.types.mut.AssociationMut;
 import com.stellarith.gaia.sim.types.mut.Mutable;
 import com.stellarith.gaia.sim.types.mut.PlaceMut;
 import com.stellarith.hash.Hasher;
@@ -33,6 +30,7 @@ public abstract class Place implements Mutable<PlaceMut<?>>, Infoable {
 
     private final @NotNull String id;
     private final List<@Nullable PlaceMut<?>> muts;
+    private final Object mutLock = new Object();
 
     protected Place(@NotNull String id) {
         this.id = id;
@@ -87,38 +85,46 @@ public abstract class Place implements Mutable<PlaceMut<?>>, Infoable {
 
     @Override
     public PlaceMut<?> generateMut(int generation) {
-        if (this.hasMut(generation)) {
-            throw new RuntimeException("Generation " +
-                                       generation +
-                                       " is occupied");
+        synchronized (this.mutLock) {
+            if (this.hasMut(generation)) {
+                throw new RuntimeException("Generation " +
+                                           generation +
+                                           " is occupied");
+            }
+            while (this.muts.length() < generation) {
+                this.muts.push((PlaceMut<?>) null);
+            }
+            var mut = this.newMut(generation);
+            this.muts.set(NonNegative.of(generation), mut);
+            return mut;
         }
-        while (this.muts.length() < generation) {
-            this.muts.push((PlaceMut<?>) null);
-        }
-        var mut = this.newMut(generation);
-        this.muts.set(NonNegative.of(generation), mut);
-        return mut;
     }
 
     @Override
     public boolean hasMut(int generation) {
-        PlaceMut<?> mut;
-        try {
-            mut = this.muts.get(NonNegative.of(generation));
-        } catch (IndexOutOfBoundsException ignored) {
-            return false;
+        synchronized (this.mutLock) {
+            PlaceMut<?> mut;
+            try {
+                mut = this.muts.get(NonNegative.of(generation));
+            } catch (IndexOutOfBoundsException ignored) {
+                return false;
+            }
+            return mut != null;
         }
-        return mut != null;
     }
 
     @Override
     public void closeMut(int generation) {
-        this.muts.set(NonNegative.of(generation), null);
+        synchronized (this.mutLock) {
+            this.muts.set(NonNegative.of(generation), null);
+        }
     }
 
     @Override
     public void closeMuts() {
-        this.muts.clear();
+        synchronized (this.mutLock) {
+            this.muts.clear();
+        }
     }
 
     @NotNull
