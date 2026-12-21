@@ -208,21 +208,7 @@ public record Earthquake(
             registrar,
             generation
         );
-        //        KAPANAN_YOL_SAYISI;43
-        //        TOPLAM_TAHLIYE_NUFUSU;52203
-        //        YERLESTIRILEN_NUFUS;48444
-        //        YERLESTIRILEMEYEN_NUFUS;3759
-        //        TOPLAM_ATAMA_MESAFESI_M;75570
-        //        IZOLE_MAHALLE_SAYISI;1
-        //        KRITIK_YOL_SAYISI;70
-        //        DAGITIM_TOPLAM_UZUNLUK_M;72560
-        //        DAGITIM_AGAC_SAYISI;1
-        if (getDestroyedRoads(registrar, generation).length() == 43 &&
-            this.getTotalEvacuatedPopulation(registrar, generation) == 52203 &
-            this.getTotalUnevacuatedPopulation(registrar, generation) == 3759) {
-            System.out.println(generation);
-        }
-
+        
         return new Summary(
             this.getTotalEvacuatedPopulation(registrar, generation),
             this.getTotalUnevacuatedPopulation(registrar, generation),
@@ -247,6 +233,21 @@ public record Earthquake(
             total += pair.right().getPopulationToEvacuate(this);
         }
         return total;
+    }
+
+    public String toMiniString(Summary sum, int generation) {
+        return String.join(
+            ";",
+            String.valueOf(generation),
+            String.valueOf(this.position.x),
+            String.valueOf(this.position.y),
+            String.valueOf(this.magnitude),
+            String.valueOf(sum.destroyedRoads.length()),
+            String.valueOf(sum.totalEvacuatedPopulation),
+            String.valueOf(sum.totalUnevacuatedPopulation),
+            String.valueOf(sum.isolatedDistricts.length()),
+            String.valueOf(sum.criticalRoads.length())
+        );
     }
 
     public static final class Summary {
