@@ -1,5 +1,7 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.List;
+import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
@@ -11,8 +13,11 @@ import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalInt;
 import javax.swing.JCheckBoxMenuItem;
@@ -122,11 +127,13 @@ public class SimWindow {
         var bakeAllButton = new JMenuItem(Application
             .getTranslator()
             .translate("simulation.bake.all"));
+
+        // TODO: this shit keeps growing. fix.
         bakeAllButton.addActionListener(l -> {
             Path startDir = Path.of(System.getProperty("user.dir"));
             Path defaultDir = startDir.resolve(Application
                 .getTranslator()
-                .translate("file.default_output_dir"));
+                .translate("output.default_output_dir"));
 
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle(Application
@@ -148,10 +155,12 @@ public class SimWindow {
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
+                List<String> miniStrings = new Vec<>();
                 var res = this.sim.bakeForAllLeyLines(p -> {
-                    System.out.println(p.value().toMiniString(p.key()));
+                    miniStrings.push(p.value().toMiniString(p.key()));
                 });
-                System.out.println(res.toString());
+                miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
+                    s.split(";")[0])));
 
                 try {
                     Files.createDirectories(chooser.getSelectedFile().toPath());
@@ -159,16 +168,47 @@ public class SimWindow {
                     System.out.println("Failed to create output directory " +
                                        e.getMessage());
                 }
+
                 // populate directory
-                // TODO: make a separate function to populate the directory
                 Path simSummaryPath = chooser
                     .getSelectedFile()
                     .toPath()
                     .resolve(Application
                                  .getTranslator()
-                                 .translate("file.sim_summary_file_name") +
+                                 .translate("output.sim_summary_file_name") +
                              ".txt");
-                var file = res.createSimSummaryFile(simSummaryPath);
+                res.createSimSummaryFile(simSummaryPath);
+
+                var iter = miniStrings.iterator();
+                StringBuilder content = new StringBuilder();
+                while (iter.hasNext()) {
+                    var next = iter.next();
+                    content.append(next).append("\n");
+                }
+
+                Path earthquakesPath = chooser
+                    .getSelectedFile()
+                    .toPath()
+                    .resolve(Application
+                                 .getTranslator()
+                                 .translate("output.earthquakes_file_name") +
+                             ".txt");
+                try {
+                    if (earthquakesPath.getParent() != null) {
+                        Files.createDirectories(earthquakesPath.getParent());
+                    }
+                    Files.writeString(
+                        earthquakesPath,
+                        content.toString(),
+                        StandardCharsets.UTF_8
+                    );
+                } catch (IOException e) {
+                    throw new UncheckedIOException(
+                        "Failed to write " +
+                        "simulation summary to " +
+                        earthquakesPath, e
+                    );
+                }
             }
         });
         bakeMenu.add(bakeAllButton);

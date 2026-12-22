@@ -303,8 +303,8 @@ public record Earthquake(
             return String.join(
                 ";",
                 String.valueOf(generation),
-                String.valueOf(this.earthquake.position.x),
-                String.valueOf(this.earthquake.position.y),
+                String.format("%.6f", this.earthquake.position.x),
+                String.format("%.6f", this.earthquake.position.y),
                 String.valueOf(this.earthquake.magnitude),
                 String.valueOf(this.destroyedRoads.length()),
                 String.valueOf(this.totalEvacuatedPopulation),
