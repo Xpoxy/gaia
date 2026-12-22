@@ -148,7 +148,9 @@ public class SimWindow {
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
-                var res = this.sim.bakeForAllLeyLines(p -> {});
+                var res = this.sim.bakeForAllLeyLines(p -> {
+                    System.out.println(p.value().toMiniString(p.key()));
+                });
                 System.out.println(res.toString());
 
                 try {

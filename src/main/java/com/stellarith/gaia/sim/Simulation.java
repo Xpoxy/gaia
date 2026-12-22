@@ -127,6 +127,11 @@ public class Simulation {
         return new SimulationRound(this);
     }
 
+    /// Ignores progress updates by passing an empty lambda consumer
+    public SimulationSummary bakeForAllLeyLines() {
+        return this.bakeForAllLeyLines(p -> {});
+    }
+
     public SimulationSummary bakeForAllLeyLines(
         Consumer<Pair<Integer, Earthquake.Summary>> onProgress
     ) {

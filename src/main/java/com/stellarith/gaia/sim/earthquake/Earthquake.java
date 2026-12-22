@@ -208,7 +208,7 @@ public record Earthquake(
             registrar,
             generation
         );
-        
+
         return new Summary(
             this.getTotalEvacuatedPopulation(registrar, generation),
             this.getTotalUnevacuatedPopulation(registrar, generation),
@@ -218,7 +218,8 @@ public record Earthquake(
             isolation.right(),
             Earthquake.getFullEvacuationZones(registrar, generation),
             Earthquake.getEvacuationPaths(registrar, generation),
-            Earthquake.getDistributionPaths(registrar, generation)
+            Earthquake.getDistributionPaths(registrar, generation),
+            this
         );
     }
 
@@ -235,21 +236,6 @@ public record Earthquake(
         return total;
     }
 
-    public String toMiniString(Summary sum, int generation) {
-        return String.join(
-            ";",
-            String.valueOf(generation),
-            String.valueOf(this.position.x),
-            String.valueOf(this.position.y),
-            String.valueOf(this.magnitude),
-            String.valueOf(sum.destroyedRoads.length()),
-            String.valueOf(sum.totalEvacuatedPopulation),
-            String.valueOf(sum.totalUnevacuatedPopulation),
-            String.valueOf(sum.isolatedDistricts.length()),
-            String.valueOf(sum.criticalRoads.length())
-        );
-    }
-
     public static final class Summary {
         private final int totalEvacuatedPopulation;
         private final int totalUnevacuatedPopulation;
@@ -260,6 +246,7 @@ public record Earthquake(
         private final List<EvacuationZone> fullEvacuationZones;
         private final List<Path> evacuationPaths;
         private final List<Path> distributionPaths;
+        private final Earthquake earthquake;
 
         private double totalEvacuationPathDistance = -1;
         private double totalDistributionPathDistance = -1;
@@ -273,7 +260,8 @@ public record Earthquake(
             List<District> isolatedDistricts,
             List<EvacuationZone> fullEvacuationZones,
             List<Path> evacuationPaths,
-            List<Path> distributionPaths
+            List<Path> distributionPaths,
+            Earthquake earthquake
         ) {
             this.totalEvacuatedPopulation = totalEvacuatedPopulation;
             this.totalUnevacuatedPopulation = totalUnevacuatedPopulation;
@@ -284,6 +272,7 @@ public record Earthquake(
             this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
+            this.earthquake = earthquake;
         }
 
         public double totalEvacuationPathDistance() {
@@ -308,6 +297,21 @@ public record Earthquake(
             }
             this.totalDistributionPathDistance = totalDistributionPathDistance;
             return totalDistributionPathDistance;
+        }
+
+        public String toMiniString(int generation) {
+            return String.join(
+                ";",
+                String.valueOf(generation),
+                String.valueOf(this.earthquake.position.x),
+                String.valueOf(this.earthquake.position.y),
+                String.valueOf(this.earthquake.magnitude),
+                String.valueOf(this.destroyedRoads.length()),
+                String.valueOf(this.totalEvacuatedPopulation),
+                String.valueOf(this.totalUnevacuatedPopulation),
+                String.valueOf(this.isolatedDistricts.length()),
+                String.valueOf(this.criticalRoads.length())
+            );
         }
 
         public String toPretty() {
