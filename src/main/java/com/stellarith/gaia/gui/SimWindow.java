@@ -349,7 +349,7 @@ public class SimWindow {
 
             int result = chooser.showOpenDialog(this.frame);
             if (result != JFileChooser.APPROVE_OPTION) {
-                return;
+                return false;
             }
 
             try {
@@ -401,6 +401,7 @@ public class SimWindow {
                     earthquakesPath, e
                 );
             }
+            return true;
         });
 
         dialog.setVisible(true);

@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -13,7 +14,7 @@ import javax.swing.SwingUtilities;
 
 public class BakeProgressDialog extends JDialog {
     private final JProgressBar[] bars = new JProgressBar[2];
-    private Runnable onExport = null;
+    private Supplier<Boolean> onExport = null;
 
     public BakeProgressDialog(Window parent) {
         super(
@@ -54,8 +55,9 @@ public class BakeProgressDialog extends JDialog {
 
         JButton exportButton = new JButton("Export");
         exportButton.addActionListener(event -> {
-            this.export();
-            this.dispose();
+            if (this.export()) {
+                this.dispose();
+            }
         });
 
         JButton okButton = new JButton("Ok");
@@ -115,12 +117,12 @@ public class BakeProgressDialog extends JDialog {
         }
     }
 
-    public void setOnExport(Runnable onExport) {
+    public void setOnExport(Supplier<Boolean> onExport) {
         this.onExport = onExport;
     }
 
-    private void export() {
-        this.onExport.run();
+    private boolean export() {
+        return this.onExport.get();
     }
 
     public void completeProgress(int barIndex) {
