@@ -117,6 +117,7 @@ public class SimWindow {
         reset.addActionListener(e -> {
             this.playground.reset();
             simView.updateVisuals(Visuality.all());
+            simView.updateSummary();
         });
         sceMenu.add(reset);
         sceMenu.addSeparator();
@@ -130,42 +131,12 @@ public class SimWindow {
         // this shit keeps growing. fix.
         // i fixed it -- yarkin
         bakeAllButton.addActionListener(l -> {
-            Path startDir = Path.of(System.getProperty("user.dir"));
-            Path defaultDir = startDir.resolve(Application
-                .getTranslator()
-                .translate("output.default_output_dir"));
-
-            JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle(Application
-                .getTranslator()
-                .translate("file.load.title"));
-            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            chooser.setAcceptAllFileFilterUsed(false);
-
-            try {
-                Files.createDirectories(defaultDir);
-            } catch (IOException e) {
-                System.out.println("Failed to create output directory " +
-                                   e.getMessage());
-            }
-
-            chooser.setCurrentDirectory(defaultDir.getParent().toFile());
-            chooser.setSelectedFile(defaultDir.toFile());
-
-            int result = chooser.showOpenDialog(this.frame);
-            if (result != JFileChooser.APPROVE_OPTION) {
-                return;
-            }
-
             this
                 .askForRangedInteger(
                     1,
                     Math.max(Runtime.getRuntime().availableProcessors() - 1, 1)
                 )
-                .ifPresent(threadCount -> this.bakeForAllLeyLinesAsync(
-                    threadCount,
-                    chooser
-                ));
+                .ifPresent(this::bakeForAllLeyLinesAsync);
         });
         bakeMenu.add(bakeAllButton);
         sceMenu.add(bakeMenu);
@@ -340,17 +311,46 @@ public class SimWindow {
         this.frame.setVisible(true);
     }
 
-    private CompletableFuture<Void> bakeForAllLeyLinesAsync(
-        int threadCount,
-        JFileChooser chooser
+    private void bakeForAllLeyLinesAsync(
+        int threadCount
     ) {
+        Path startDir = Path.of(System.getProperty("user.dir"));
+        Path defaultDir = startDir.resolve(Application
+            .getTranslator()
+            .translate("output.default_output_dir"));
+
+        List<String> miniStrings = new Vec<>();
         var dialog = new BakeProgressDialog(this.frame);
-        dialog.setVisible(true);
-        return CompletableFuture.runAsync(() -> {
-            List<String> miniStrings = new Vec<>();
+
+        var resFut = CompletableFuture.supplyAsync(() -> {
             var res = this.sim.bakeForAllLeyLines(threadCount, dialog);
             miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
                 s.split(";")[0])));
+            return res;
+        });
+
+        dialog.setOnExport(() -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle(Application
+                .getTranslator()
+                .translate("output.choose.title"));
+            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            chooser.setAcceptAllFileFilterUsed(false);
+
+            try {
+                Files.createDirectories(defaultDir);
+            } catch (IOException e) {
+                System.out.println("Failed to create output directory " +
+                                   e.getMessage());
+            }
+
+            chooser.setCurrentDirectory(defaultDir.getParent().toFile());
+            chooser.setSelectedFile(defaultDir.toFile());
+
+            int result = chooser.showOpenDialog(this.frame);
+            if (result != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
 
             try {
                 Files.createDirectories(chooser.getSelectedFile().toPath());
@@ -358,6 +358,8 @@ public class SimWindow {
                 System.out.println("Failed to create output directory " +
                                    e.getMessage());
             }
+
+            var res = resFut.join();
 
             // populate directory
             Path simSummaryPath = chooser
@@ -400,6 +402,8 @@ public class SimWindow {
                 );
             }
         });
+
+        dialog.setVisible(true);
     }
 
     public Theme getTheme() {

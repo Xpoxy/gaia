@@ -205,7 +205,8 @@ public class Simulation {
             fortificationCount,
             threadCount,
             closedRoads,
-            () -> dialog.addBarProgress(1, 1)
+            () -> dialog.addBarProgress(1, 1),
+            () -> dialog.completeProgress(1)
         );
 
         return new SimulationSummary(
@@ -375,8 +376,7 @@ public class Simulation {
                 Files.writeString(path, content, StandardCharsets.UTF_8);
                 return path.toFile();
             } catch (IOException e) {
-                throw new UncheckedIOException(
-                    "Failed to write simulation summary to " + path,
+                throw new UncheckedIOException("Failed to write simulation summary to " + path,
                     e
                 );
             }

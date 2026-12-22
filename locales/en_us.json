@@ -12,6 +12,7 @@
   "file.load": "Load...",
   "file.load.title": "Load Scenario",
   "file.export": "Export...",
+  "output.choose.title": "Choose Output Directory",
   "output.default_output_dir": "output",
   "output.sim_summary_file_name": "simulation_summary",
   "output.earthquakes_file_name": "earthquakes",

@@ -8,7 +8,8 @@ import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gaia.sim.types.mut.RoadMut;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Fortification {
     private Fortification() {
@@ -18,11 +19,7 @@ public class Fortification {
         int fortificationCount,
         HashMap<Road, List<Earthquake.Summary>> closedRoads
     ) {
-        int i = 0;
-        for (Pair<Road, List<Earthquake.Summary>> closedRoad : closedRoads) {
-            i += closedRoad.value().length();
-        }
-        return fortificationCount * i;
+        return fortificationCount * closedRoads.length();
     }
 
     public static List<Road> runFortifications(
@@ -30,7 +27,8 @@ public class Fortification {
         int fortificationCount,
         int threadCount,
         HashMap<Road, List<Earthquake.Summary>> closedRoads,
-        Runnable onProgress
+        Runnable onProgress,
+        Runnable onFinish
     ) {
         List<Road> selected = new Vec<>();
 
@@ -44,81 +42,93 @@ public class Fortification {
             }
         }
 
-        for (int round = 0;
-             round < fortificationCount;
-             round++
-        ) {
-            List<CompletableFuture<Candidate>> futures = new Vec<>();
+        ExecutorService executor = Executors.newFixedThreadPool(Math.max(
+            1,
+            threadCount
+        ));
+        try {
+            for (int round = 0;
+                 round < fortificationCount;
+                 round++
+            ) {
+                List<CompletableFuture<Candidate>> futures = new Vec<>();
 
-            for (var closedRoad : closedRoads) {
-                Road r = closedRoad.key();
-                if (selected.contains(r)) {
-                    continue;
-                }
-                var summaries = closedRoad.value();
-                futures.push(CompletableFuture.supplyAsync(() -> evaluate(
-                    simulation,
-                    r,
-                    summaries,
-                    selected,
-                    current,
-                    afterCache,
-                    onProgress
-                )));
-            }
-
-            Road best = null;
-            int bestEarn = 0;
-
-            List<Candidate> results = new Vec<>();
-            for (var future : futures) {
-                results.push(future.join());
-            }
-
-            for (var result : results) {
-                Road r = result.road();
-                for (var s : result.fresh()) {
-                    var cache = afterCache.get(s.earthquake());
-                    if (cache == null) {
-                        cache = new HashMap<>(Road.HASHER);
-                        afterCache.insert(s.earthquake(), cache);
+                for (var closedRoad : closedRoads) {
+                    Road r = closedRoad.key();
+                    if (selected.contains(r)) {
+                        continue;
                     }
-                    cache.insert(r, s.after());
+                    var summaries = closedRoad.value();
+                    futures.push(CompletableFuture.supplyAsync(
+                        () -> evaluate(
+                            simulation,
+                            r,
+                            summaries,
+                            selected,
+                            current,
+                            afterCache
+                        ), executor
+                    ));
+                    onProgress.run();
                 }
 
-                int earn = result.earn();
-                if (earn > 0 &&
-                    (earn > bestEarn ||
-                     (earn == bestEarn &&
-                      r.getId().compareTo(best.getId()) < 0))) {
-                    best = r;
-                    bestEarn = earn;
+                Road best = null;
+                int bestEarn = 0;
+
+                List<Candidate> results = new Vec<>();
+                for (var future : futures) {
+                    results.push(future.join());
                 }
-            }
 
-            if (best == null) {
-                break;
-            }
-
-            selected.push(best);
-
-            for (var closedRoad : closedRoads) {
-                if (closedRoad.key() != best) {
-                    continue;
-                }
-                for (var summary : closedRoad.value()) {
-                    Earthquake e = summary.getEarthquake();
-                    var cache = afterCache.get(e);
-                    Integer after = cache == null ? null : cache.get(best);
-                    if (after != null) {
-                        current.insert(e, after);
+                for (var result : results) {
+                    Road r = result.road();
+                    for (var s : result.fresh()) {
+                        var cache = afterCache.get(s.earthquake());
+                        if (cache == null) {
+                            cache = new HashMap<>(Road.HASHER);
+                            afterCache.insert(s.earthquake(), cache);
+                        }
+                        cache.insert(r, s.after());
                     }
-                    afterCache.remove(e);
+
+                    int earn = result.earn();
+                    if (earn > 0 &&
+                        (earn > bestEarn ||
+                         (earn == bestEarn &&
+                          r.getId().compareTo(best.getId()) < 0))) {
+                        best = r;
+                        bestEarn = earn;
+                    }
                 }
-                break;
+
+                if (best == null) {
+                    break;
+                }
+
+                selected.push(best);
+
+                for (var closedRoad : closedRoads) {
+                    if (closedRoad.key() != best) {
+                        continue;
+                    }
+                    for (var summary : closedRoad.value()) {
+                        Earthquake e = summary.getEarthquake();
+                        var cache = afterCache.get(e);
+                        Integer after = cache == null ? null : cache.get(best);
+                        if (after != null) {
+                            current.insert(e, after);
+                        }
+                        afterCache.remove(e);
+                    }
+                    break;
+                }
             }
+        } finally {
+            executor.shutdown();
         }
 
+        System.out.println("fin");
+        onFinish.run();
         return selected;
     }
 
@@ -128,8 +138,7 @@ public class Fortification {
         List<Earthquake.Summary> summaries,
         List<Road> selected,
         HashMap<Earthquake, Integer> current,
-        HashMap<Earthquake, HashMap<Road, Integer>> afterCache,
-        Runnable onProgress
+        HashMap<Earthquake, HashMap<Road, Integer>> afterCache
     ) {
         List<Simulated> fresh = new Vec<>();
         int earn = 0;
@@ -137,7 +146,6 @@ public class Fortification {
         for (var summary : summaries) {
             Earthquake e = summary.getEarthquake();
             Integer before = current.get(e);
-            onProgress.run();
             if (before == null || before == 0) {
                 continue;
             }
@@ -165,6 +173,7 @@ public class Fortification {
         Road candidate
     ) throws SimulationRound.InvalidState {
         SimulationRound round = simulation.createRound();
+        System.out.println("siming");
         var generation = round.getGeneration();
         for (Road s : selected) {
             var mut = (RoadMut) s.asMut(generation);

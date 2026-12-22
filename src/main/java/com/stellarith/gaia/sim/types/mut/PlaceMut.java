@@ -112,11 +112,6 @@ public abstract class PlaceMut<T extends Place>
     @NotNull
     @Override
     public List<Pair<String, Supplier<Object>>> getInfoFields() {
-        var fields = this.asImmutable().getInfoFields();
-        fields.insert(
-            NonNegative.of(1),
-            Pair.of("place.id", () -> this.asImmutable().getId())
-        );
-        return fields;
+        return this.asImmutable().getInfoFields();
     }
 }

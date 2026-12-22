@@ -57,6 +57,10 @@ public class SimulationRound {
         return this.earthquakes.iterator();
     }
 
+    public Pair<Earthquake, Earthquake.Summary> getLastEarthquake() {
+        return this.earthquakes.last();
+    }
+
     public Event<Void> getResetEvent() {
         return this.resetEvent;
     }

@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 
 public class BakeProgressDialog extends JDialog {
     private final JProgressBar[] bars = new JProgressBar[2];
+    private Runnable onExport = null;
 
     public BakeProgressDialog(Window parent) {
         super(
@@ -114,6 +115,20 @@ public class BakeProgressDialog extends JDialog {
         }
     }
 
+    public void setOnExport(Runnable onExport) {
+        this.onExport = onExport;
+    }
+
     private void export() {
+        this.onExport.run();
+    }
+
+    public void completeProgress(int barIndex) {
+        var bar = this.bars[barIndex];
+        if (SwingUtilities.isEventDispatchThread()) {
+            bar.setValue(bar.getMaximum());
+        } else {
+            SwingUtilities.invokeLater(() -> bar.setValue(bar.getMaximum()));
+        }
     }
 }

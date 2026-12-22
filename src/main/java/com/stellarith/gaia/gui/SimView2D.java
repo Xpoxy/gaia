@@ -867,13 +867,12 @@ public class SimView2D extends WorldView2D {
     }
 
     public void updateSummary() {
-        var join = new StringJoiner("\n\n");
-        this
-            .getPlayground()
-            .getEarthquakes()
-            .forEachRemaining(summary -> join.add(summary.right().toPretty()));
         this.summaryText.setVisible(true);
-        this.summaryText.setText(join.toString());
+        this.summaryText.setText(this
+            .getPlayground()
+            .getLastEarthquake()
+            .right()
+            .toPretty());
         this.summaryText.setSize(this.summaryText.getPreferredSize());
     }
 }
