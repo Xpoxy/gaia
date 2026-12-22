@@ -29,13 +29,9 @@ public class Scene {
         long current = System.currentTimeMillis();
         long dtMillis = current - this.lastUpdate;
         double dt = dtMillis / 1000.0;
+        this.lastUpdate = current;
         for (Behavior behavior : this.behaviors) {
             behavior.update(dt);
         }
-        try {
-            Thread.sleep(1);
-        } catch (InterruptedException ignored) {
-        }
-        this.lastUpdate = current;
     }
 }

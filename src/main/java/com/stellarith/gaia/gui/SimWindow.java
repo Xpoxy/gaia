@@ -3,6 +3,7 @@ package com.stellarith.gaia.gui;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
+import com.stellarith.gaia.sim.Fortification;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.Visuality;
@@ -29,6 +30,7 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SimWindow {
@@ -56,11 +58,7 @@ public class SimWindow {
         this.frame = frame;
         this.repopulate();
 
-        new Thread(() -> {
-            while (this.frame.isEnabled()) {
-                this.scene.update();
-            }
-        }).start();
+        new Timer(16, event -> this.scene.update()).start();
     }
 
     public Simulation getSimulation() {
@@ -129,7 +127,8 @@ public class SimWindow {
             .getTranslator()
             .translate("simulation.bake.all"));
 
-        // TODO: this shit keeps growing. fix.
+        // this shit keeps growing. fix.
+        // i fixed it -- yarkin
         bakeAllButton.addActionListener(l -> {
             Path startDir = Path.of(System.getProperty("user.dir"));
             Path defaultDir = startDir.resolve(Application
@@ -154,10 +153,19 @@ public class SimWindow {
             chooser.setSelectedFile(defaultDir.toFile());
 
             int result = chooser.showOpenDialog(this.frame);
-
-            if (result == JFileChooser.APPROVE_OPTION) {
-                this.bakeForAllLeyLinesAsync(chooser);
+            if (result != JFileChooser.APPROVE_OPTION) {
+                return;
             }
+
+            this
+                .askForRangedInteger(
+                    1,
+                    Math.max(Runtime.getRuntime().availableProcessors() - 1, 1)
+                )
+                .ifPresent(threadCount -> this.bakeForAllLeyLinesAsync(
+                    threadCount,
+                    chooser
+                ));
         });
         bakeMenu.add(bakeAllButton);
         sceMenu.add(bakeMenu);
@@ -332,12 +340,15 @@ public class SimWindow {
         this.frame.setVisible(true);
     }
 
-    private CompletableFuture<Void> bakeForAllLeyLinesAsync(JFileChooser chooser) {
+    private CompletableFuture<Void> bakeForAllLeyLinesAsync(
+        int threadCount,
+        JFileChooser chooser
+    ) {
+        var dialog = new BakeProgressDialog(this.frame);
+        dialog.setVisible(true);
         return CompletableFuture.runAsync(() -> {
             List<String> miniStrings = new Vec<>();
-            var res = this.sim.bakeForAllLeyLines(p -> {
-                miniStrings.push(p.value().toMiniString(p.key()));
-            });
+            var res = this.sim.bakeForAllLeyLines(threadCount, dialog);
             miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
                 s.split(";")[0])));
 
@@ -410,6 +421,8 @@ public class SimWindow {
         String input = JOptionPane.showInputDialog(
             this.frame,
             String.format(
+                Application.getTranslator().translate("input.thread_count") +
+                " " +
                 Application.getTranslator().translate("input.integer_ranged"),
                 min,
                 max

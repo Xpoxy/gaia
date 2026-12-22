@@ -4,6 +4,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
+import com.stellarith.gaia.gui.BakeProgressDialog;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.registry.Registrar;
@@ -127,14 +128,13 @@ public class Simulation {
         return new SimulationRound(this);
     }
 
-    /// Ignores progress updates by passing an empty lambda consumer
-    public SimulationSummary bakeForAllLeyLines() {
-        return this.bakeForAllLeyLines(p -> {});
-    }
-
     public SimulationSummary bakeForAllLeyLines(
-        Consumer<Pair<Integer, Earthquake.Summary>> onProgress
+        int threadCount,
+        //        Consumer<Pair<Integer, Earthquake.Summary>> onSimProgress,
+        //        Runnable onFortProgress
+        BakeProgressDialog dialog
     ) {
+        dialog.setBarMax(0, this.getLeyLineCount());
         int earthquakeCount = this.getLeyLineCount();
 
         List<CompletableFuture<Pair<Integer, Earthquake.Summary>>> futures = new Vec<>(
@@ -150,7 +150,7 @@ public class Simulation {
                 var round = this.createRound();
                 var result = Pair.of(id, round.strike(earthquake));
                 round.close();
-                onProgress.accept(result);
+                dialog.addBarProgress(0, 1);
                 return result;
             }));
         }
@@ -194,16 +194,18 @@ public class Simulation {
                 mostRiskyRoad = closedRoad.key();
             }
         }
-        System.out.println(closedRoads.map(
-            (k, v) -> {
-                return Pair.of(k, v.length());
-            }, () -> new HashMap<>(Road.HASHER)
-        ));
 
+        var fortificationCount = this.getScenario().getFortificationCount();
+        dialog.setBarMax(
+            1,
+            Fortification.progressCount(fortificationCount, closedRoads)
+        );
         var roadsToFortify = Fortification.runFortifications(
             this,
-            this.getScenario().getFortificationCount(),
-            closedRoads
+            fortificationCount,
+            threadCount,
+            closedRoads,
+            () -> dialog.addBarProgress(1, 1)
         );
 
         return new SimulationSummary(
@@ -373,7 +375,8 @@ public class Simulation {
                 Files.writeString(path, content, StandardCharsets.UTF_8);
                 return path.toFile();
             } catch (IOException e) {
-                throw new UncheckedIOException("Failed to write simulation summary to " + path,
+                throw new UncheckedIOException(
+                    "Failed to write simulation summary to " + path,
                     e
                 );
             }

@@ -2,20 +2,35 @@ package com.stellarith.gaia.sim;
 
 import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gaia.sim.types.mut.RoadMut;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 public class Fortification {
     private Fortification() {
     }
 
+    public static int progressCount(
+        int fortificationCount,
+        HashMap<Road, List<Earthquake.Summary>> closedRoads
+    ) {
+        int i = 0;
+        for (Pair<Road, List<Earthquake.Summary>> closedRoad : closedRoads) {
+            i += closedRoad.value().length();
+        }
+        return fortificationCount * i;
+    }
+
     public static List<Road> runFortifications(
         Simulation simulation,
         int fortificationCount,
-        HashMap<Road, List<Earthquake.Summary>> closedRoads
+        int threadCount,
+        HashMap<Road, List<Earthquake.Summary>> closedRoads,
+        Runnable onProgress
     ) {
         List<Road> selected = new Vec<>();
 
@@ -41,12 +56,14 @@ public class Fortification {
                     continue;
                 }
                 var summaries = closedRoad.value();
-                futures.push(CompletableFuture.supplyAsync(() -> evaluate(simulation,
+                futures.push(CompletableFuture.supplyAsync(() -> evaluate(
+                    simulation,
                     r,
                     summaries,
                     selected,
                     current,
-                    afterCache
+                    afterCache,
+                    onProgress
                 )));
             }
 
@@ -111,7 +128,8 @@ public class Fortification {
         List<Earthquake.Summary> summaries,
         List<Road> selected,
         HashMap<Earthquake, Integer> current,
-        HashMap<Earthquake, HashMap<Road, Integer>> afterCache
+        HashMap<Earthquake, HashMap<Road, Integer>> afterCache,
+        Runnable onProgress
     ) {
         List<Simulated> fresh = new Vec<>();
         int earn = 0;
@@ -119,6 +137,7 @@ public class Fortification {
         for (var summary : summaries) {
             Earthquake e = summary.getEarthquake();
             Integer before = current.get(e);
+            onProgress.run();
             if (before == null || before == 0) {
                 continue;
             }
