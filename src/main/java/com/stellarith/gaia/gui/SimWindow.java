@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -138,7 +139,7 @@ public class SimWindow {
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle(Application
                 .getTranslator()
-                .translate("file.load" + ".title"));
+                .translate("file.load.title"));
             chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             chooser.setAcceptAllFileFilterUsed(false);
 
@@ -155,60 +156,7 @@ public class SimWindow {
             int result = chooser.showOpenDialog(this.frame);
 
             if (result == JFileChooser.APPROVE_OPTION) {
-                List<String> miniStrings = new Vec<>();
-                var res = this.sim.bakeForAllLeyLines(p -> {
-                    miniStrings.push(p.value().toMiniString(p.key()));
-                });
-                miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
-                    s.split(";")[0])));
-
-                try {
-                    Files.createDirectories(chooser.getSelectedFile().toPath());
-                } catch (IOException e) {
-                    System.out.println("Failed to create output directory " +
-                                       e.getMessage());
-                }
-
-                // populate directory
-                Path simSummaryPath = chooser
-                    .getSelectedFile()
-                    .toPath()
-                    .resolve(Application
-                                 .getTranslator()
-                                 .translate("output.sim_summary_file_name") +
-                             ".txt");
-                res.createSimSummaryFile(simSummaryPath);
-
-                var iter = miniStrings.iterator();
-                StringBuilder content = new StringBuilder();
-                while (iter.hasNext()) {
-                    var next = iter.next();
-                    content.append(next).append("\n");
-                }
-
-                Path earthquakesPath = chooser
-                    .getSelectedFile()
-                    .toPath()
-                    .resolve(Application
-                                 .getTranslator()
-                                 .translate("output.earthquakes_file_name") +
-                             ".txt");
-                try {
-                    if (earthquakesPath.getParent() != null) {
-                        Files.createDirectories(earthquakesPath.getParent());
-                    }
-                    Files.writeString(
-                        earthquakesPath,
-                        content.toString(),
-                        StandardCharsets.UTF_8
-                    );
-                } catch (IOException e) {
-                    throw new UncheckedIOException(
-                        "Failed to write " +
-                        "simulation summary to " +
-                        earthquakesPath, e
-                    );
-                }
+                this.bakeForAllLeyLinesAsync(chooser);
             }
         });
         bakeMenu.add(bakeAllButton);
@@ -382,6 +330,65 @@ public class SimWindow {
         //        main.add(split, BorderLayout.CENTER);
 
         this.frame.setVisible(true);
+    }
+
+    private CompletableFuture<Void> bakeForAllLeyLinesAsync(JFileChooser chooser) {
+        return CompletableFuture.runAsync(() -> {
+            List<String> miniStrings = new Vec<>();
+            var res = this.sim.bakeForAllLeyLines(p -> {
+                miniStrings.push(p.value().toMiniString(p.key()));
+            });
+            miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
+                s.split(";")[0])));
+
+            try {
+                Files.createDirectories(chooser.getSelectedFile().toPath());
+            } catch (IOException e) {
+                System.out.println("Failed to create output directory " +
+                                   e.getMessage());
+            }
+
+            // populate directory
+            Path simSummaryPath = chooser
+                .getSelectedFile()
+                .toPath()
+                .resolve(Application
+                             .getTranslator()
+                             .translate("output.sim_summary_file_name") +
+                         ".txt");
+            res.createSimSummaryFile(simSummaryPath);
+
+            var iter = miniStrings.iterator();
+            StringBuilder content = new StringBuilder();
+            while (iter.hasNext()) {
+                var next = iter.next();
+                content.append(next).append("\n");
+            }
+
+            Path earthquakesPath = chooser
+                .getSelectedFile()
+                .toPath()
+                .resolve(Application
+                             .getTranslator()
+                             .translate("output.earthquakes_file_name") +
+                         ".txt");
+            try {
+                if (earthquakesPath.getParent() != null) {
+                    Files.createDirectories(earthquakesPath.getParent());
+                }
+                Files.writeString(
+                    earthquakesPath,
+                    content.toString(),
+                    StandardCharsets.UTF_8
+                );
+            } catch (IOException e) {
+                throw new UncheckedIOException(
+                    "Failed to write " +
+                    "simulation summary to " +
+                    earthquakesPath, e
+                );
+            }
+        });
     }
 
     public Theme getTheme() {

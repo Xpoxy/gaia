@@ -28,19 +28,28 @@ public record Earthquake(
     double magnitude
 )
 {
-    public static final Hasher<Earthquake> HASHER = new Hasher<>() {
-        @Override
-        public int hash(Earthquake value) {
-            return Hashers.STRING.hash(value.position.toString() +
-                                       value.magnitude);
-        }
+    public static final Hasher<Earthquake> HASHER;
 
-        @Override
-        public boolean similar(Earthquake lhs, Earthquake rhs) {
-            return lhs.magnitude == rhs.magnitude &&
-                   lhs.position.equals(rhs.position);
-        }
-    };
+    static {
+        HASHER = new Hasher<>() {
+            @Override
+            public int hash(Earthquake value) {
+                long position = Vector2.HASHER.hash(value.position);
+                long z = Double.doubleToLongBits(value.magnitude) +
+                         position * 0x9e3779b97f4a7c15L;
+
+                // MurmurHash3 64-bit finalizer
+                z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
+                z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;
+                return (int) (z ^ (z >>> 33));
+            }
+
+            @Override
+            public boolean similar(Earthquake lhs, Earthquake rhs) {
+                return lhs.equals(rhs);
+            }
+        };
+    }
 
     private static List<Road> getDestroyedRoads(
         Registrar registrar,
@@ -100,6 +109,27 @@ public record Earthquake(
             total += pair.value().getPopulation();
         }
         return total;
+    }
+
+    public static int getTotalIsolatedPopulation(
+        Registrar registrar,
+        int generation
+    ) throws SimulationRound.InvalidState {
+        var it = registrar.getDistricts();
+        int population = 0;
+        while (it.hasNext()) {
+            var pair = it.next();
+            var immutable = pair.value();
+            var mut = (DistrictMut) immutable.asMut(generation);
+            Optional<Boolean> isolation = mut.getIsolation();
+            if (isolation.isEmpty()) {
+                throw new SimulationRound.InvalidState();
+            }
+            if (isolation.get()) {
+                population += mut.getPopulation();
+            }
+        }
+        return population;
     }
 
     public static Pair<Integer, List<District>> getIsolatedPopulationAndDistricts(Registrar registrar,
@@ -247,7 +277,6 @@ public record Earthquake(
         private final List<Path> evacuationPaths;
         private final List<Path> distributionPaths;
         private final Earthquake earthquake;
-
         private double totalEvacuationPathDistance = -1;
         private double totalDistributionPathDistance = -1;
 
@@ -273,6 +302,10 @@ public record Earthquake(
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
             this.earthquake = earthquake;
+        }
+
+        public Earthquake getEarthquake() {
+            return this.earthquake;
         }
 
         public double totalEvacuationPathDistance() {

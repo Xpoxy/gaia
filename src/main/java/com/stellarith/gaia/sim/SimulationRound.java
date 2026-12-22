@@ -8,7 +8,6 @@ import com.stellarith.collections.Vec;
 import com.stellarith.event.Event;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.mut.DistrictMut;
 import com.stellarith.gaia.sim.types.mut.NodeMut;
 import com.stellarith.gaia.sim.types.mut.PlaceMut;
@@ -47,7 +46,11 @@ public class SimulationRound {
     }
 
     public SimulationRound(Simulation simulation) {
-        this(simulation, nextGeneration++);
+        this(simulation, takeGeneration());
+    }
+
+    private static synchronized int takeGeneration() {
+        return nextGeneration++;
     }
 
     public Iterator<Pair<Earthquake, Earthquake.Summary>> getEarthquakes() {

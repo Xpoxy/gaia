@@ -12,6 +12,7 @@ import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
+import com.stellarith.gaia.sim.types.mut.RoadMut;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
@@ -22,7 +23,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Iterator;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
@@ -147,7 +147,7 @@ public class Simulation {
             final int id = i + 1;
             futures.push(CompletableFuture.supplyAsync(() -> {
                 Earthquake earthquake = this.getLeyLineQuake(id);
-                var round = this.createRound(id);
+                var round = this.createRound();
                 var result = Pair.of(id, round.strike(earthquake));
                 round.close();
                 onProgress.accept(result);
@@ -200,8 +200,11 @@ public class Simulation {
             }, () -> new HashMap<>(Road.HASHER)
         ));
 
-        //        var roadsToFortify = this.runFortifications(roadClosary);
-        List<Road> roadsToFortify = new Vec<>();
+        var roadsToFortify = Fortification.runFortifications(
+            this,
+            this.getScenario().getFortificationCount(),
+            closedRoads
+        );
 
         return new SimulationSummary(
             summaries,
@@ -210,107 +213,6 @@ public class Simulation {
             roadsToFortify
         );
     }
-
-    //    private List<Road> runFortifications(
-    //        HashMap<Road, List<Pair<Earthquake, Earthquake.Summary>>> roadClosary
-    //    ) {
-    //        List<Road> selected = new Vec<>();
-    //
-    //        HashMap<Earthquake, Integer> current = new HashMap<>(Earthquake.HASHER);
-    //        HashMap<Earthquake, HashMap<Road, Integer>> afterCache = new HashMap<>(
-    //            Earthquake.HASHER);
-    //
-    //        for (var closedRoad : roadClosary) {
-    //            for (var p : closedRoad.value()) {
-    //                current.insert(p.key(), p.value().totalIsolatedPopulation());
-    //            }
-    //        }
-    //
-    //        for (int round = 0;
-    //             round < this.getScenario().getFortificationCount();
-    //             round++
-    //        ) {
-    //            Road best = null;
-    //            int bestEarn = 0;
-    //
-    //            for (var closedRoad : roadClosary) {
-    //                Road r = closedRoad.key();
-    //                if (selected.contains(r)) {
-    //                    continue;
-    //                }
-    //
-    //                int earn = 0;
-    //                for (var p : closedRoad.value()) {
-    //                    Earthquake e = p.key();
-    //                    int before = current.get(e);
-    //                    if (before == 0) {
-    //                        continue; // azalacak nüfus yok
-    //                    }
-    //
-    //                    var cache = afterCache.get(e);
-    //                    if (cache == null) {
-    //                        cache = new HashMap<>(Place.HASHER);
-    //                    }
-    //                    Integer after = cache.get(r);
-    //                    if (after == null) {
-    //                        after = simulateFortification(e, selected, r);
-    //                        cache.insert(r, after);
-    //                    }
-    //                    earn += before - after;
-    //                }
-    //
-    //                if (earn > 0 &&
-    //                    (earn > bestEarn ||
-    //                     (earn == bestEarn &&
-    //                      r.getId().compareTo(best.getId()) < 0))) {
-    //                    best = r;
-    //                    bestEarn = earn;
-    //                }
-    //            }
-    //
-    //            if (best == null) {
-    //                break;
-    //            }
-    //
-    //            selected.push(best);
-    //
-    //            for (var closedRoad : roadClosary) {
-    //                if (closedRoad.key() != best) {
-    //                    continue;
-    //                }
-    //                for (var p : closedRoad.value()) {
-    //                    Earthquake e = p.key();
-    //                    var cache = afterCache.get(e);
-    //                    Integer after = cache == null ? null : cache.get(best);
-    //                    if (after != null) {
-    //                        current.insert(e, after);
-    //                    }
-    //                    afterCache.remove(e);
-    //                }
-    //                break;
-    //            }
-    //        }
-    //
-    //        this.reset();
-    //        return selected;
-    //    }
-    //
-    //    private int simulateFortification(
-    //        Earthquake e,
-    //        List<Road> selected,
-    //        Road candidate
-    //    ) {
-    //        this.reset();
-    //        for (Road s : selected) {
-    //            s.fortify();
-    //        }
-    //        if (candidate != null) {
-    //            candidate.fortify();
-    //        }
-    //        this.strike(e);
-    //        this.blockOnJobs();
-    //        return Earthquake.getTotalIsolatedPopulation(this.getRegistrar());
-    //    }
 
     public static final class SimulationSummary {
         private final List<Pair<Integer, Earthquake.Summary>> earthquakes;
@@ -455,7 +357,9 @@ public class Simulation {
                 this.worstEarthquake == -1 ? "-" : this.worstEarthquake,
                 this.roadsToFortify.isEmpty()
                     ? "-"
-                    : this.roadsToFortify.joinString(",")
+                    : this.roadsToFortify
+                        .map(Road::getId, Vec::new)
+                        .joinString(",")
             );
         }
 
