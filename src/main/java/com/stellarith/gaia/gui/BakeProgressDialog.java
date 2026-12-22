@@ -1,5 +1,7 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.Pair;
+import com.stellarith.gaia.sim.earthquake.Earthquake;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -14,7 +16,8 @@ import javax.swing.SwingUtilities;
 
 public class BakeProgressDialog extends JDialog {
     private final JProgressBar[] bars = new JProgressBar[2];
-    private Supplier<Boolean> onExport = null;
+    private Runnable onExport = null;
+    private Supplier<Pair<SimView2D, Integer>> onSelectWorst = null;
 
     public BakeProgressDialog(Window parent) {
         super(
@@ -53,20 +56,32 @@ public class BakeProgressDialog extends JDialog {
         constraints.weightx = 1;
         center.add(barPanel, constraints);
 
-        JButton exportButton = new JButton("Export");
-        exportButton.addActionListener(event -> {
-            if (this.export()) {
-                this.dispose();
-            }
+        JButton selectWorstButton = new JButton(Application
+            .getTranslator()
+            .translate("action.select_worst_earthquake"));
+        selectWorstButton.addActionListener(event -> {
+            var view = this.onSelectWorst.get();
+            Earthquake.strike(view.left().getPlayground(), view.right());
         });
 
-        JButton okButton = new JButton("Ok");
+        JButton exportButton = new JButton(Application
+            .getTranslator()
+            .translate("action.export"));
+        exportButton.addActionListener(event -> {
+            this.export();
+        });
+
+        JButton okButton = new JButton(Application
+            .getTranslator()
+            .translate("action.ok"));
         okButton.addActionListener(event -> this.dispose());
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(selectWorstButton);
         buttons.add(exportButton);
         buttons.add(okButton);
 
+        selectWorstButton.setEnabled(false);
         exportButton.setEnabled(false);
         okButton.setEnabled(false);
         this.setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -77,6 +92,7 @@ public class BakeProgressDialog extends JDialog {
                 for (var other : this.bars) {
                     complete &= other.getValue() >= other.getMaximum();
                 }
+                selectWorstButton.setEnabled(complete);
                 exportButton.setEnabled(complete);
                 okButton.setEnabled(complete);
                 this.setDefaultCloseOperation(complete
@@ -93,9 +109,13 @@ public class BakeProgressDialog extends JDialog {
 
         this.getRootPane().setDefaultButton(okButton);
         this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        this.setSize(360, 360);
+        this.setSize(680, 360);
         this.setResizable(false);
         this.setLocationRelativeTo(parent);
+    }
+
+    public void setOnSelectWorst(Supplier<Pair<SimView2D, Integer>> onSelectWorst) {
+        this.onSelectWorst = onSelectWorst;
     }
 
     public void setBarMax(int barIndex, int value) {
@@ -117,12 +137,12 @@ public class BakeProgressDialog extends JDialog {
         }
     }
 
-    public void setOnExport(Supplier<Boolean> onExport) {
+    public void setOnExport(Runnable onExport) {
         this.onExport = onExport;
     }
 
-    private boolean export() {
-        return this.onExport.get();
+    private void export() {
+        this.onExport.run();
     }
 
     public void completeProgress(int barIndex) {

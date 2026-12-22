@@ -45,13 +45,19 @@ public final class Path {
 
     @Override
     public String toString() {
-        return "Path[" + "distance=" + distance + ", " + "roads=" + roads + ']';
+        return "Path[" +
+               "distance=" +
+               this.distance +
+               ", " +
+               "roads=" +
+               this.roads +
+               ']';
     }
 
     public static class LinkedBuilder {
         @Nullable
         private final Road road;
-        private final double distance;
+        private double distance;
         private LinkedBuilder previous;
 
         private LinkedBuilder(
@@ -73,12 +79,30 @@ public final class Path {
             return this.distance;
         }
 
-        public LinkedBuilder push(Road road) {
+        public LinkedBuilder pushed(Road road) {
             return new LinkedBuilder(
                 this,
                 road,
                 this.distance + road.getLength()
             );
+        }
+
+        public LinkedBuilder subtract(LinkedBuilder lesser) {
+            LinkedBuilder curr = this;
+            while (curr != null) {
+                if (curr.road.equals(lesser.road)) {
+                    this.distance -= curr.previous.getDistance();
+                    curr.previous = null;
+                    break;
+                }
+                curr = curr.previous;
+            }
+            return this;
+        }
+
+        public LinkedBuilder join(LinkedBuilder latter) {
+            latter.previous = this;
+            return latter;
         }
 
         public Path build() {

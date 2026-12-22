@@ -130,7 +130,7 @@ public class Simulation {
 
     public SimulationSummary bakeForAllLeyLines(
         int threadCount,
-        //        Consumer<Pair<Integer, Earthquake.Summary>> onSimProgress,
+        Consumer<Pair<Integer, Earthquake.Summary>> onSimProgress,
         //        Runnable onFortProgress
         BakeProgressDialog dialog
     ) {
@@ -150,6 +150,7 @@ public class Simulation {
                 var round = this.createRound();
                 var result = Pair.of(id, round.strike(earthquake));
                 round.close();
+                onSimProgress.accept(result);
                 dialog.addBarProgress(0, 1);
                 return result;
             }));

@@ -1,9 +1,9 @@
 package com.stellarith.gaia.gui;
 
 import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
-import com.stellarith.gaia.sim.Fortification;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.types.Visuality;
@@ -31,7 +31,6 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.Timer;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SimWindow {
     private final JFrame frame;
@@ -131,12 +130,11 @@ public class SimWindow {
         // this shit keeps growing. fix.
         // i fixed it -- yarkin
         bakeAllButton.addActionListener(l -> {
-            this
-                .askForRangedInteger(
-                    1,
-                    Math.max(Runtime.getRuntime().availableProcessors() - 1, 1)
-                )
-                .ifPresent(this::bakeForAllLeyLinesAsync);
+            this.askForRangedInteger(
+                1,
+                Math.max(Runtime.getRuntime().availableProcessors() - 1, 1),
+                "input.thread_count"
+            ).ifPresent(this::bakeForAllLeyLinesAsync);
         });
         bakeMenu.add(bakeAllButton);
         sceMenu.add(bakeMenu);
@@ -323,7 +321,11 @@ public class SimWindow {
         var dialog = new BakeProgressDialog(this.frame);
 
         var resFut = CompletableFuture.supplyAsync(() -> {
-            var res = this.sim.bakeForAllLeyLines(threadCount, dialog);
+            var res = this.sim.bakeForAllLeyLines(
+                threadCount, p -> {
+                    miniStrings.push(p.right().toMiniString(p.key()));
+                }, dialog
+            );
             miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
                 s.split(";")[0])));
             return res;
@@ -349,7 +351,7 @@ public class SimWindow {
 
             int result = chooser.showOpenDialog(this.frame);
             if (result != JFileChooser.APPROVE_OPTION) {
-                return false;
+                return;
             }
 
             try {
@@ -401,8 +403,12 @@ public class SimWindow {
                     earthquakesPath, e
                 );
             }
-            return true;
         });
+
+        dialog.setOnSelectWorst(() -> Pair.of(
+            this.getSimView(),
+            resFut.join().worstEarthquake()
+        ));
 
         dialog.setVisible(true);
     }
@@ -421,12 +427,12 @@ public class SimWindow {
         this.frame.dispose();
     }
 
-    public OptionalInt askForRangedInteger(int min, int max) {
+    public OptionalInt askForRangedInteger(int min, int max, String question) {
         int id = 0;
         String input = JOptionPane.showInputDialog(
             this.frame,
             String.format(
-                Application.getTranslator().translate("input.thread_count") +
+                Application.getTranslator().translate(question) +
                 " " +
                 Application.getTranslator().translate("input.integer_ranged"),
                 min,

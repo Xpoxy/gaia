@@ -61,6 +61,10 @@ public class SimulationRound {
         return this.earthquakes.last();
     }
 
+    public int getEarthquakeCount() {
+        return this.earthquakes.length();
+    }
+
     public Event<Void> getResetEvent() {
         return this.resetEvent;
     }
@@ -141,6 +145,7 @@ public class SimulationRound {
 
     public List<CompletableFuture<Void>> updateCostlyStates() {
         this.updateCritical();
+        this.updateDistribution();
         return this.updateIsolation();
     }
 
@@ -198,6 +203,17 @@ public class SimulationRound {
             });
 
         return futures;
+    }
+
+    public void updateDistribution() {
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getStorages()
+            .forEachRemaining(pair -> {
+                var mut = (StorageMut) pair.value().asMut(this.getGeneration());
+                mut.touchDistributionNetwork();
+            });
     }
 
     public void close() {

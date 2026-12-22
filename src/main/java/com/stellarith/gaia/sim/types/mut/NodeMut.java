@@ -164,7 +164,7 @@ public class NodeMut extends PlaceMut<Node> {
                 Path.LinkedBuilder old = builders.get(v);
 
                 if (old == null || candidate < old.getDistance()) {
-                    var builder = currBuilder.push(rImmutable);
+                    var builder = currBuilder.pushed(rImmutable);
                     builders.insert(v, builder);
                     queue.push(Pair.of(v, builder));
                 }
@@ -193,7 +193,7 @@ public class NodeMut extends PlaceMut<Node> {
             Integer seenAt = disc.get(v);
 
             if (seenAt == null) {
-                // TODO: make iterative
+                // TODO: make iterative?
                 int childLow = v.tarjan(r, disc, time);
                 r.touchCritical(childLow > index);
                 low[0] = Math.min(low[0], childLow);

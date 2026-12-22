@@ -95,4 +95,8 @@ public class EvacuationZoneMut extends AssociationMut<EvacuationZone> {
         ));
         return fields;
     }
+
+    public boolean hasPopulation() {
+        return this.getPopulation() > 0;
+    }
 }

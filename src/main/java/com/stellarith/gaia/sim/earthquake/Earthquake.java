@@ -14,6 +14,7 @@ import com.stellarith.gaia.sim.types.mut.DistrictMut;
 import com.stellarith.gaia.sim.types.mut.EvacuationZoneMut;
 import com.stellarith.gaia.sim.types.Path;
 import com.stellarith.gaia.sim.types.mut.RoadMut;
+import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.hash.Hasher;
 import com.stellarith.hash.Hashers;
 import com.stellarith.i18n.Translator;
@@ -189,8 +190,37 @@ public record Earthquake(
         Registrar registrar,
         int generation
     ) {
-        // TODO: implement
-        return new Vec<>();
+        List<Path> paths = new Vec<>();
+        registrar.getStorages().forEachRemaining(pair -> {
+            var mut = (StorageMut) pair.value().asMut(generation);
+            var path = mut.getDistributionPath();
+            // we should really get a path hasher but im lazy:
+            if (path == null || paths.contains(path)) {
+                return;
+            }
+            paths.push(path);
+        });
+        return paths;
+    }
+
+    public static void strike(SimulationRound simulationRound, int id) {
+        var win = Application.getSimWindow();
+        win
+            .askForBoolean(
+                Application
+                    .getTranslator()
+                    .translate("earthquake.ask_reset_first"),
+                false
+            )
+            .ifPresent(resetFirst -> {
+                if (resetFirst) {
+                    simulationRound.reset();
+                }
+
+                simulationRound.strike(simulationRound
+                    .getSimulation()
+                    .getLeyLineQuake(id));
+            });
     }
 
     public static void promptAndStrike(
@@ -199,18 +229,21 @@ public record Earthquake(
         int max
     ) {
         var win = Application.getSimWindow();
-        win.askForRangedInteger(min, max).ifPresent(id -> win.askForBoolean(
-            Application.getTranslator().translate("earthquake.ask_reset_first"),
-            false
-        ).ifPresent(resetFirst -> {
-            if (resetFirst) {
-                simulationRound.reset();
-            }
+        win
+            .askForRangedInteger(min, max, "earthquake.ask_id")
+            .ifPresent(id -> win.askForBoolean(
+                Application
+                    .getTranslator()
+                    .translate("earthquake.ask_reset_first"), false
+            ).ifPresent(resetFirst -> {
+                if (resetFirst) {
+                    simulationRound.reset();
+                }
 
-            simulationRound.strike(simulationRound
-                .getSimulation()
-                .getLeyLineQuake(id));
-        }));
+                simulationRound.strike(simulationRound
+                    .getSimulation()
+                    .getLeyLineQuake(id));
+            }));
     }
 
     public int getTotalUnevacuatedPopulation(

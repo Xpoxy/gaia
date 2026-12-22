@@ -127,7 +127,6 @@ public class Fortification {
             executor.shutdown();
         }
 
-        System.out.println("fin");
         onFinish.run();
         return selected;
     }
@@ -173,7 +172,6 @@ public class Fortification {
         Road candidate
     ) throws SimulationRound.InvalidState {
         SimulationRound round = simulation.createRound();
-        System.out.println("siming");
         var generation = round.getGeneration();
         for (Road s : selected) {
             var mut = (RoadMut) s.asMut(generation);

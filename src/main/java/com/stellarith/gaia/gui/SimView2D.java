@@ -50,6 +50,9 @@ import java.util.function.Supplier;
 import javax.swing.JTextArea;
 import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -73,7 +76,7 @@ public class SimView2D extends WorldView2D {
     private final SimWindow window;
 
     private final JTextArea hoverText;
-    private final JTextPane statusText;
+    private final JTextPane selectionText;
     private final JTextPane summaryText;
     private final HashMap<String, Supplier<Boolean>> layers;
     private final HashMap<NodeMut, Sculpture2D.Instance> nodeInstances;
@@ -103,15 +106,11 @@ public class SimView2D extends WorldView2D {
         this.hoverText = hoverText;
         JTextPane statusText = new JTextPane();
         statusText.setEditable(false);
-        statusText.setSize(statusText.getPreferredSize());
-        statusText.setLocation(10, 10);
         statusText.setVisible(false);
         this.add(statusText);
-        this.statusText = statusText;
+        this.selectionText = statusText;
         JTextPane summaryText = new JTextPane();
         summaryText.setEditable(false);
-        summaryText.setSize(summaryText.getPreferredSize());
-        summaryText.setLocation(10, 10);
         summaryText.setVisible(false);
         this.add(summaryText);
         this.summaryText = summaryText;
@@ -155,6 +154,31 @@ public class SimView2D extends WorldView2D {
 
     private static String getInfo(Infoable infoable) {
         return getInfo(infoable.getInfoFields());
+    }
+
+    @Override
+    public void doLayout() {
+        super.doLayout();
+
+        int margin = 10;
+
+        this.selectionText.setSize(Short.MAX_VALUE, Short.MAX_VALUE);
+        Dimension statusSize = this.selectionText.getPreferredSize();
+        this.selectionText.setBounds(
+            margin,
+            margin,
+            statusSize.width,
+            statusSize.height
+        );
+
+        this.summaryText.setSize(Short.MAX_VALUE, Short.MAX_VALUE);
+        Dimension summarySize = this.summaryText.getPreferredSize();
+        this.summaryText.setBounds(
+            margin,
+            this.getHeight() - summarySize.height - margin,
+            summarySize.width,
+            summarySize.height
+        );
     }
 
     private Vector2 realToDrawPos(Vector2 pos) {
@@ -514,6 +538,8 @@ public class SimView2D extends WorldView2D {
     }
 
     public void repopulate() {
+        this.deHover();
+        this.deselect();
         var sim = this.getPlayground();
         sim.getStruckEvent().clearListeners();
         sim.getStruckEvent().addListener(e -> {
@@ -542,6 +568,7 @@ public class SimView2D extends WorldView2D {
             .forEachRemaining(quake -> this.drawEarthquake(quake.key()));
 
         this.updateVisuals(Visuality.all());
+        this.updateSummary();
     }
 
     public void showEvacPath(DistrictMut district) {
@@ -569,19 +596,22 @@ public class SimView2D extends WorldView2D {
             return;
         }
 
-        Path path = storage.getDistributionPath();
-        if (path != null) {
-            var roads = path.roads();
-            if (roads == null) {
-                return;
-            }
-            roads.forEachRemaining(road -> {
-                var inst = this.roadInstances.get((RoadMut) road.asMut(this.getGeneration()));
-                if (inst != null) {
-                    inst.transferTo(this.distroRoad);
-                }
-            });
+        var path = storage.getDistributionPath();
+        if (path == null) {
+            return;
         }
+
+        var roads = path.roads();
+        if (roads == null) {
+            return;
+        }
+
+        roads.forEachRemaining(road -> {
+            var inst = this.roadInstances.get((RoadMut) road.asMut(this.getGeneration()));
+            if (inst != null) {
+                inst.transferTo(this.distroRoad);
+            }
+        });
     }
 
     private void updateRoadVisuals() {
@@ -683,20 +713,29 @@ public class SimView2D extends WorldView2D {
         if (selectable == null || !selectable.onSelect(this.getPlayground())) {
             this.selected = null;
             this.updateVisuals(visuals);
-            this.statusText.setVisible(false);
+            this.selectionText.setVisible(false);
             return;
         }
         visuals |= selectable.updateVisualsOnSelect();
         this.selected = selectable;
 
-        this.statusText.setText(Application
-                                    .getTranslator()
-                                    .translate("selected") +
-                                "\n" +
-                                getInfo(selectable));
-        this.statusText.setSize(this.statusText.getPreferredSize());
-        this.statusText.setLocation(10, 10);
-        this.statusText.setVisible(true);
+        var doc = this.selectionText.getStyledDocument();
+        var boldAttr = new SimpleAttributeSet();
+        this.selectionText.setText("");
+        StyleConstants.setBold(boldAttr, true);
+        try {
+            doc.insertString(
+                doc.getLength(),
+                Application.getTranslator().translate("selected") + "\n",
+                boldAttr
+            );
+            doc.insertString(doc.getLength(), getInfo(selectable), null);
+        } catch (BadLocationException e) {
+            throw new RuntimeException(e);
+        }
+        this.selectionText.setSize(this.selectionText.getPreferredSize());
+        this.selectionText.setLocation(10, 10);
+        this.selectionText.setVisible(true);
 
         this.updateVisuals(visuals);
     }
@@ -706,7 +745,10 @@ public class SimView2D extends WorldView2D {
     }
 
     @Nullable
-    private LeyLine findClosestLeyLine(Vector2 pos, double length) {
+    private Pair<LeyLine, Double> findClosestLeyLine(
+        Vector2 pos,
+        double length
+    ) {
         Dimension size = this.getSize();
         var half = new Vector2(
             (double) size.width / 2.0,
@@ -736,11 +778,18 @@ public class SimView2D extends WorldView2D {
             }
         }
 
-        return bestLeyLine;
+        if (bestLeyLine == null) {
+            return null;
+        }
+
+        return Pair.of(bestLeyLine, bestLeyLineLength);
     }
 
     @Nullable
-    private PlaceMut<?> findClosestPlace(Vector2 pos, double length) {
+    private Pair<PlaceMut<?>, Double> findClosestPlace(
+        Vector2 pos,
+        double length
+    ) {
         Dimension size = this.getSize();
         var half = new Vector2(
             (double) size.width / 2.0,
@@ -770,7 +819,7 @@ public class SimView2D extends WorldView2D {
         }
 
         var assoc = best.getAssociated();
-        return assoc == null ? best : assoc;
+        return Pair.of(assoc == null ? best : assoc, bestLength);
     }
 
     private void deHover() {
@@ -820,21 +869,24 @@ public class SimView2D extends WorldView2D {
         mousePosRaw.translate(10, 10);
         this.hoverText.setLocation(mousePosRaw);
 
-        PlaceMut<?> bestPlace = this.findClosestPlace(
-            mousePos,
-            PLACE_DETECTION_RANGE
-        );
-        if (bestPlace != null) {
-            this.hover(bestPlace, mousePosRaw);
+        var bestPlace = this.findClosestPlace(mousePos, PLACE_DETECTION_RANGE);
+        if (bestPlace != null &&
+            bestPlace.right() < PLACE_DETECTION_RANGE / 3.0) {
+            this.hover(bestPlace.left(), mousePosRaw);
             return;
         }
 
-        LeyLine bestLeyLine = this.findClosestLeyLine(
+        var bestLeyLine = this.findClosestLeyLine(
             mousePos,
             LEYLINE_DETECTION_RANGE
         );
-        if (bestLeyLine != null) {
-            this.hover(bestLeyLine, mousePosRaw);
+        if (bestLeyLine != null &&
+            bestLeyLine.right() <
+            Opt.mapOr(bestPlace, Pair::right, Double.MAX_VALUE)) {
+            this.hover(bestLeyLine.left(), mousePosRaw);
+            return;
+        } else if (bestPlace != null) {
+            this.hover(bestPlace.left(), mousePosRaw);
             return;
         }
 
@@ -868,11 +920,27 @@ public class SimView2D extends WorldView2D {
 
     public void updateSummary() {
         this.summaryText.setVisible(true);
-        this.summaryText.setText(this
-            .getPlayground()
-            .getLastEarthquake()
-            .right()
-            .toPretty());
-        this.summaryText.setSize(this.summaryText.getPreferredSize());
+        var doc = this.summaryText.getStyledDocument();
+        var boldAttr = new SimpleAttributeSet();
+        StyleConstants.setBold(boldAttr, true);
+        this.summaryText.setText("");
+        if (this.getPlayground().getEarthquakeCount() < 1) {
+            return;
+        }
+        try {
+            doc.insertString(
+                doc.getLength(),
+                Application.getTranslator().translate("earthquake.summary") +
+                "\n",
+                boldAttr
+            );
+            doc.insertString(
+                doc.getLength(),
+                this.getPlayground().getLastEarthquake().right().toPretty(),
+                null
+            );
+        } catch (BadLocationException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
