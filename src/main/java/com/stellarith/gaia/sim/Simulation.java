@@ -4,6 +4,7 @@ import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
+import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.gui.BakeProgressDialog;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
 import com.stellarith.gaia.sim.earthquake.Scenario;
@@ -441,38 +442,80 @@ public class Simulation {
             return best;
         }
 
+        @Override
         public String toString() {
+            var translator = Application.getTranslator();
             var mostRiskyDistrict = this.mostRiskyDistrict();
             var mostPopularEvacuationZone = this.mostPopularEvacuationZone();
-            return """
-                OLASI_DEPREM_SAYISI;%d
-                TOPLAM_KAPANMA;%d
-                TOPLAM_TAHLIYE_NUFUSU;%d
-                TOPLAM_YERLESTIRILEMEYEN_NUFUS;%d
-                TOPLAM_IZOLE_NUFUS;%d
-                EN_RISKLI_YOL;%s
-                EN_RISKLI_MAHALLE;%s
-                EN_COK_DOLAN_ALAN;%s
-                EN_KOTU_DEPREM;%s
-                GUCLENDIRILECEK_YOLLAR;%s
-                """.formatted(
-                this.earthquakeCount(),
-                this.totalDestroyedRoads(),
-                this.totalEvacuatedPopulation(),
-                this.totalUnevacuatedPopulation(),
-                this.totalIsolatedPopulation(),
-                this.mostRiskyRoad == null ? "-" : this.mostRiskyRoad.getId(),
-                mostRiskyDistrict == null ? "-" : mostRiskyDistrict.getId(),
-                mostPopularEvacuationZone == null
-                    ? "-"
-                    : mostPopularEvacuationZone.getId(),
-                this.worstEarthquake == -1 ? "-" : this.worstEarthquake,
-                this.roadsToFortify.isEmpty()
-                    ? "-"
-                    : this.roadsToFortify
-                        .map(Road::getId, Vec::new)
-                        .joinString(",")
-            );
+
+            var mostRiskyRoadId = this.mostRiskyRoad == null
+                ? "-"
+                : this.mostRiskyRoad.getId();
+            var mostRiskyDistrictId = mostRiskyDistrict == null
+                ? "-"
+                : mostRiskyDistrict.getId();
+            var mostPopularZoneId = mostPopularEvacuationZone == null
+                ? "-"
+                : mostPopularEvacuationZone.getId();
+            var worstEarthquakeValue = this.worstEarthquake == -1
+                ? "-"
+                : String.valueOf(this.worstEarthquake);
+            var fortifiedRoadIds = this.roadsToFortify.isEmpty()
+                ? "-"
+                : this.roadsToFortify
+                  .map(Road::getId, Vec::new)
+                  .joinString(",");
+
+            return translator.translate(
+                "output.simulation.to_string.earthquake_count") +
+                   ';' +
+                   this.earthquakeCount() +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.total_blockage") +
+                   ';' +
+                   this.totalDestroyedRoads() +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.total_evac_pop") +
+                   ';' +
+                   this.totalEvacuatedPopulation() +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.total_unevac_pop") +
+                   ';' +
+                   this.totalUnevacuatedPopulation() +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.total_isolated_pop") +
+                   ';' +
+                   this.totalIsolatedPopulation() +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.most_risky_road") +
+                   ';' +
+                   mostRiskyRoadId +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.most_risky_district") +
+                   ';' +
+                   mostRiskyDistrictId +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.most_popular_evac_zone") +
+                   ';' +
+                   mostPopularZoneId +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.worst_earthquake") +
+                   ';' +
+                   worstEarthquakeValue +
+                   '\n' +
+                   translator.translate(
+                       "output.simulation.to_string.roads_to_fortify") +
+                   ';' +
+                   fortifiedRoadIds +
+                   '\n';
         }
 
         public File createSimSummaryFile(Path path) {

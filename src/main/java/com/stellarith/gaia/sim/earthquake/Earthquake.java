@@ -146,7 +146,7 @@ public record Earthquake(
                 throw new SimulationRound.InvalidState();
             }
             if (isolation.get()) {
-                population += mut.getPopulation();
+                population += immutable.getPopulation();
             }
         }
         return population;
@@ -399,29 +399,59 @@ public record Earthquake(
         }
 
         public String toFullString() {
-            return """
-                KAPANAN_YOL_SAYISI;%d
-                TOPLAM_TAHLIYE_NUFUSU;%d
-                YERLESTIRILEN_NUFUS;%d
-                YERLESTIRILEMEYEN_NUFUS;%d
-                TOPLAM_ATAMA_MESAFESI_M;%d
-                IZOLE_MAHALLE_SAYISI;%d
-                KRITIK_YOL_SAYISI;%d
-                DAGITIM_TOPLAM_UZUNLUK_M;%d
-                DAGITIM_AGAC_SAYISI;%d
-                """.formatted(
-                this.destroyedRoads.length(),
-                this.totalEvacuatedPopulation,
-                this.totalEvacuatedPopulation - this.totalUnevacuatedPopulation,
-                this.totalUnevacuatedPopulation,
-                (int) this.totalEvacuationPathDistance,
-                this.isolatedDistricts.length(),
-                this.criticalRoads.length(),
-                (int) (ENABLE_LINK_LENGTH_BUG
-                    ? this.distributionLinkLength
-                    : this.totalDistributionPathDistance()),
-                this.distributionNetworks.length()
-            );
+            var translator = Application.getTranslator();
+            var placedPopulation = this.totalEvacuatedPopulation -
+                                   this.totalUnevacuatedPopulation;
+            var evacuationPathDistance = (int) this.totalEvacuationPathDistance;
+            var distributionTotalLength = (int) (ENABLE_LINK_LENGTH_BUG
+                ? this.distributionLinkLength
+                : this.totalDistributionPathDistance());
+
+            return translator.translate(
+                "output.earthquake.to_string.closed_road_count") +
+                   ';' +
+                   this.destroyedRoads.length() +
+                   '\n' +
+                   translator.translate("output.earthquake.to_string" +
+                                        ".total_evacuated_population") +
+                   ';' +
+                   this.totalEvacuatedPopulation +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.placed_population") +
+                   ';' +
+                   placedPopulation +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.unplaced_population") +
+                   ';' +
+                   this.totalUnevacuatedPopulation +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.total_assignment_distance_m") +
+                   ';' +
+                   evacuationPathDistance +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.isolated_district_count") +
+                   ';' +
+                   this.isolatedDistricts.length() +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.critical_road_count") +
+                   ';' +
+                   this.criticalRoads.length() +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.distribution_total_length_m") +
+                   ';' +
+                   distributionTotalLength +
+                   '\n' +
+                   translator.translate(
+                       "output.earthquake.to_string.distribution_tree_count") +
+                   ';' +
+                   this.distributionNetworks.length() +
+                   '\n';
         }
 
         public String toMiniString(int generation) {
