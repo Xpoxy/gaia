@@ -1,6 +1,5 @@
 package com.stellarith.gaia.sim.earthquake;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
@@ -16,7 +15,6 @@ import com.stellarith.gaia.sim.types.Path;
 import com.stellarith.gaia.sim.types.mut.RoadMut;
 import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.hash.Hasher;
-import com.stellarith.hash.Hashers;
 import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import java.util.Optional;
@@ -397,7 +395,13 @@ public record Earthquake(
                 String.valueOf(this.totalUnevacuatedPopulation),
                 String.valueOf(this.isolatedDistricts.length()),
                 String.valueOf(this.criticalRoads.length())
-            );
+            ) +
+                   ";" +
+                   (int) (ENABLE_LINK_LENGTH_BUG
+                       ? this.distributionLinkLength
+                       : this.totalDistributionPathDistance()) +
+                   ";" +
+                   this.distributionPaths().length();
         }
 
         public String toPretty() {
