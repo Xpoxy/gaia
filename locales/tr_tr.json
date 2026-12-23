@@ -42,6 +42,7 @@
   "district.evacuated_population": "Tahliye Edilen Nüfus",
   "district.evacuated_to": "Tahliye Edilen Yer",
   "district.evacuation_distance": "Tahliye Uzaklığı",
+  "earthquake.summary.failed_assignment": "YERLESTIRILEMEDI",
   "evac.capacity": "Kapasite",
   "evac.allocated": "Atanan",
   "evac.population": "Nüfus",

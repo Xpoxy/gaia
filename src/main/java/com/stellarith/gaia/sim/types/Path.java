@@ -2,8 +2,10 @@ package com.stellarith.gaia.sim.types;
 
 import com.stellarith.collections.DoublyLinkedList;
 import com.stellarith.collections.List;
+import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.range.NonNegative;
 import com.stellarith.util.Opt;
+import java.math.BigDecimal;
 import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.Nullable;
@@ -125,7 +127,26 @@ public final class Path {
         Node from,
         Node to,
         Path path
-    ) {}
+    )
+    {
+        public String toMiniString() {
+            var assoc0 = this.from().getAssociated().getId();
+            var assoc1 = this.to().getAssociated().getId();
+            if (assoc1.compareTo(assoc0) < 0) {
+                var tmp = assoc0;
+                assoc0 = assoc1;
+                assoc1 = tmp;
+            }
+            return "%s;%s;%s".formatted(
+                assoc0,
+                assoc1,
+                BigDecimal
+                    .valueOf(this.path().distance)
+                    .stripTrailingZeros()
+                    .toPlainString()
+            );
+        }
+    }
 
     public static class Invalid extends Exception {}
 }

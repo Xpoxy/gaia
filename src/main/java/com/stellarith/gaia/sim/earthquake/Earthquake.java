@@ -20,6 +20,7 @@ import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * @param position point in space
@@ -202,21 +203,21 @@ public record Earthquake(
         return paths;
     }
 
-    private static List<Path> getDistributionPaths(
+    private static List<StorageMut.Network> getDistributionNetworks(
         Registrar registrar,
         int generation
     ) {
-        List<Path> paths = new Vec<>();
+        List<StorageMut.Network> networks = new Vec<>();
         registrar.getStorages().forEachRemaining(pair -> {
             var mut = (StorageMut) pair.value().asMut(generation);
-            var path = mut.getDistributionPath();
+            var network = mut.getDistributionNetwork();
             // we should really get a path hasher but im lazy:
-            if (path == null || paths.contains(path)) {
+            if (network == null || networks.contains(network)) {
                 return;
             }
-            paths.push(path);
+            networks.push(network);
         });
-        return paths;
+        return networks;
     }
 
     public static void strike(SimulationRound simulationRound, int id) {
@@ -294,7 +295,7 @@ public record Earthquake(
             Earthquake.getUnplacedDistricts(registrar, generation),
             Earthquake.getFullEvacuationZones(registrar, generation),
             Earthquake.getEvacuationPaths(registrar, generation),
-            Earthquake.getDistributionPaths(registrar, generation),
+            Earthquake.getDistributionNetworks(registrar, generation),
             simulationRound.getDistributionLinkLength(),
             this,
             generation
@@ -324,7 +325,7 @@ public record Earthquake(
         private final List<District> unplacedDistricts;
         private final List<EvacuationZone> fullEvacuationZones;
         private final List<Path> evacuationPaths;
-        private final List<Path> distributionPaths;
+        private final List<StorageMut.Network> distributionNetworks;
         private final Earthquake earthquake;
         private final double distributionLinkLength;
         private final int generation;
@@ -341,7 +342,7 @@ public record Earthquake(
             List<District> unplacedDistricts,
             List<EvacuationZone> fullEvacuationZones,
             List<Path> evacuationPaths,
-            List<Path> distributionPaths,
+            List<StorageMut.Network> distributionNetworks,
             double distributionLinkLength,
             Earthquake earthquake,
             int generation
@@ -355,7 +356,7 @@ public record Earthquake(
             this.unplacedDistricts = unplacedDistricts;
             this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
-            this.distributionPaths = distributionPaths;
+            this.distributionNetworks = distributionNetworks;
             this.distributionLinkLength = distributionLinkLength;
             this.earthquake = earthquake;
             this.generation = generation;
@@ -382,8 +383,10 @@ public record Earthquake(
                 return this.totalDistributionPathDistance;
             }
             double totalDistributionPathDistance = 0.0;
-            for (Path distributionPath : this.distributionPaths) {
-                totalDistributionPathDistance += distributionPath.getDistance();
+            for (StorageMut.Network distributionPath : this.distributionNetworks) {
+                totalDistributionPathDistance += distributionPath
+                    .whole()
+                    .getDistance();
             }
             this.totalDistributionPathDistance = totalDistributionPathDistance;
             return totalDistributionPathDistance;
@@ -411,7 +414,7 @@ public record Earthquake(
                 (int) (ENABLE_LINK_LENGTH_BUG
                     ? this.distributionLinkLength
                     : this.totalDistributionPathDistance()),
-                this.distributionPaths.length()
+                this.distributionNetworks.length()
             );
         }
 
@@ -433,7 +436,7 @@ public record Earthquake(
                        ? this.distributionLinkLength
                        : this.totalDistributionPathDistance()) +
                    ";" +
-                   this.distributionPaths().length();
+                   this.distributionNetworks.length();
         }
 
         public String damageReportOutput() {
@@ -500,7 +503,9 @@ public record Earthquake(
                         ";",
                         district.getId(),
                         String.valueOf(goal),
-                        "YERLESTIRILEMEDI",
+                        Application
+                            .getTranslator()
+                            .translate("earthquake.summary.failed_assignment"),
                         "-",
                         "-"
                     )).append("\n");
@@ -529,60 +534,17 @@ public record Earthquake(
         }
 
         public String distributionNetworkOutput() {
-            List<String[]> links = new Vec<>();
-
-            this.distributionPaths.forEach(path -> {
-                List<Node> all = new Vec<>();
-                var roads = path.roads();
-                while (roads.hasNext()) {
-                    Road road = roads.next();
-                    all.push(road.getStart());
-                    all.push(road.getEnd());
+            List<String> minis = new Vec<>();
+            for (StorageMut.Network distributionNetwork : this.distributionNetworks) {
+                for (Path.Edge edge : distributionNetwork.edges()) {
+                    minis.push(edge.toMiniString());
                 }
+            }
 
-                Node endA = null;
-                Node endB = null;
-                for (Node node : all) {
-                    int count = 0;
-                    for (Node other : all) {
-                        if (other.getId().equals(node.getId())) {
-                            count++;
-                        }
-                    }
-                    if (count == 1) {
-                        if (endA == null) {
-                            endA = node;
-                        } else {
-                            endB = node;
-                        }
-                    }
-                }
-
-                String a = endA.getAssociated().getId();
-                String b = endB.getAssociated().getId();
-                if (a.compareTo(b) > 0) {
-                    String tmp = a;
-                    a = b;
-                    b = tmp;
-                }
-
-                links.push(new String[]{
-                    a,
-                    b,
-                    String.valueOf((int) path.getDistance())
-                });
-            });
-
-            links.bubbleSort(Comparator
-                .comparing((String[] x) -> x[0])
-                .thenComparing(x -> x[1]));
+            minis.bubbleSort(Comparator.comparing(Function.identity()));
 
             StringBuilder content = new StringBuilder();
-            links.forEach(link -> {
-                content
-                    .append(String.join(";", link[0], link[1], link[2]))
-                    .append("\n");
-            });
+            minis.forEach(mini -> content.append(mini).append("\n"));
 
             return content.isEmpty() ? "-\n" : content.toString();
         }
@@ -619,7 +581,7 @@ public record Earthquake(
                     : this.totalDistributionPathDistance()),
                 t.translate("earthquake.distribution_path_count") +
                 ": " +
-                this.distributionPaths.length()
+                this.distributionNetworks.length()
             );
         }
 
@@ -659,8 +621,8 @@ public record Earthquake(
             return this.evacuationPaths;
         }
 
-        public List<Path> distributionPaths() {
-            return this.distributionPaths;
+        public List<StorageMut.Network> distributionNetworks() {
+            return this.distributionNetworks;
         }
 
         public int getId() {
