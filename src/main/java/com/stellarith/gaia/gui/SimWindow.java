@@ -356,8 +356,8 @@ public class SimWindow {
 
         Path chosen = chooser.showOpenDialog(this.frame) ==
                       JFileChooser.APPROVE_OPTION ? chooser
-            .getSelectedFile()
-            .toPath() : defaultDir;
+                                                    .getSelectedFile()
+                                                    .toPath() : defaultDir;
 
         try {
             Files.createDirectories(chosen);
@@ -475,10 +475,8 @@ public class SimWindow {
             }
 
             Path earthquakesPath = outDir.resolve(Application
-                                                      .getTranslator()
-                                                      .translate(
-                                                          "output.earthquakes_file_name") +
-                                                  ".txt");
+                .getTranslator()
+                .translate("output.earthquakes_file_name"));
             writeOutputFile(earthquakesPath, content.toString());
 
             // risk districts
@@ -498,9 +496,9 @@ public class SimWindow {
             });
             writeOutputFile(
                 outDir.resolve(Application
-                                   .getTranslator()
-                                   .translate("output.risk_districts_file_name") +
-                               ".txt"), riskDistrictsContent.toString()
+                    .getTranslator()
+                    .translate("output.risk_districts_file_name")),
+                riskDistrictsContent.toString()
             );
 
             // risk roads
@@ -520,10 +518,9 @@ public class SimWindow {
             });
             writeOutputFile(
                 outDir.resolve(Application
-                                   .getTranslator()
-                                   .translate("output" +
-                                              ".risk_roads_file_name") +
-                               ".txt"), riskRoadsContent.toString()
+                    .getTranslator()
+                    .translate("output" + ".risk_roads_file_name")),
+                riskRoadsContent.toString()
             );
 
             // risk zones
@@ -543,10 +540,9 @@ public class SimWindow {
             });
             writeOutputFile(
                 outDir.resolve(Application
-                                   .getTranslator()
-                                   .translate("output" +
-                                              ".risk_zones_file_name") +
-                               ".txt"), riskZonesContent.toString()
+                    .getTranslator()
+                    .translate("output" + ".risk_zones_file_name")),
+                riskZonesContent.toString()
             );
         });
 
