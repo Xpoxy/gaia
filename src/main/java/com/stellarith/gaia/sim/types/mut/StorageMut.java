@@ -11,10 +11,11 @@ import com.stellarith.gaia.sim.types.Storage;
 import com.stellarith.gaia.sim.types.Visuality;
 import com.stellarith.range.Deferred;
 import com.stellarith.range.NonNegative;
+import com.stellarith.util.Opt;
 import org.jetbrains.annotations.Nullable;
 
 public class StorageMut extends AssociationMut<Storage> {
-    private final Deferred<Path> distributionNetwork;
+    private final Deferred<Network> distributionNetwork;
 
     public StorageMut(int generation, Storage template) {
         super(generation, template);
@@ -39,10 +40,6 @@ public class StorageMut extends AssociationMut<Storage> {
 
     public void updateIsolatedDistricts() {
         this.updateIsolatedDistricts(NodeMut.visitor());
-    }
-
-    private void setDistributionNetwork(Path path) {
-        this.distributionNetwork.setValue(path);
     }
 
     /// Prim's algo: BUG IN THE DOC HERE, the doc counts link length instead of
@@ -76,6 +73,8 @@ public class StorageMut extends AssociationMut<Storage> {
 
         boolean[] connected = new boolean[n];
         Path.LinkedBuilder[] best = new Path.LinkedBuilder[n];
+        int[] parent = new int[n];
+        List<Path.Edge> edges = new Vec<>();
         HashMap<Road, Boolean> used = new HashMap<>(Road.HASHER);
         var network = new Path.LinkedBuilder(null);
 
@@ -95,6 +94,7 @@ public class StorageMut extends AssociationMut<Storage> {
                     (best[i] == null ||
                      pair.right().getDistance() < best[i].getDistance())) {
                     best[i] = pair.right();
+                    parent[i] = current;
                 }
             }
 
@@ -113,6 +113,12 @@ public class StorageMut extends AssociationMut<Storage> {
             if (next == -1) {
                 break;
             }
+            Path path = best[next].build();
+            edges.push(new Path.Edge(
+                nodes.get(NonNegative.of(parent[next])).asImmutable(),
+                nodes.get(NonNegative.of(next)).asImmutable(),
+                path
+            ));
             linkTotal += best[next].getDistance();
 
             var roads = best[next].build().roads();
@@ -126,9 +132,9 @@ public class StorageMut extends AssociationMut<Storage> {
             current = next;
         }
 
-        Path result = network.build();
+        Path whole = network.build();
         for (StorageMut storage : storages) {
-            storage.setDistributionNetwork(result);
+            storage.setDistributionNetwork(new Network(edges, whole));
         }
         return linkTotal;
     }
@@ -143,8 +149,21 @@ public class StorageMut extends AssociationMut<Storage> {
     }
 
     @Nullable
-    public Path getDistributionPath() {
+    public Network getDistributionNetwork() {
         return this.distributionNetwork.asOptional().orElse(null);
+    }
+
+    private void setDistributionNetwork(Network path) {
+        this.distributionNetwork.setValue(path);
+    }
+
+    @Nullable
+    public Path getDistributionPath() {
+        return Opt.mapOr(
+            this.distributionNetwork.asOptional().orElse(null),
+            Network::whole,
+            null
+        );
     }
 
     @Override
@@ -156,4 +175,9 @@ public class StorageMut extends AssociationMut<Storage> {
     public byte updateVisualsOnSelect() {
         return Visuality.ROADS;
     }
+
+    public record Network(
+        List<Path.Edge> edges,
+        Path whole
+    ) {}
 }

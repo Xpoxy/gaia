@@ -121,5 +121,11 @@ public final class Path {
         }
     }
 
+    public record Edge(
+        Node from,
+        Node to,
+        Path path
+    ) {}
+
     public static class Invalid extends Exception {}
 }
