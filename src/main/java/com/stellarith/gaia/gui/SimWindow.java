@@ -59,7 +59,7 @@ public class SimWindow {
         this.frame = frame;
         this.repopulate();
 
-        new Timer(16, event -> this.scene.update()).start();
+        new Timer(8, event -> this.scene.update()).start();
     }
 
     private static void writeOutputFile(Path path, String content) {
@@ -356,8 +356,8 @@ public class SimWindow {
 
         Path chosen = chooser.showOpenDialog(this.frame) ==
                       JFileChooser.APPROVE_OPTION ? chooser
-                                                    .getSelectedFile()
-                                                    .toPath() : defaultDir;
+            .getSelectedFile()
+            .toPath() : defaultDir;
 
         try {
             Files.createDirectories(chosen);
