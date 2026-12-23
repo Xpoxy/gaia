@@ -89,6 +89,21 @@ public record Earthquake(
         return roads;
     }
 
+    public static List<District> getUnplacedDistricts(
+        Registrar registrar,
+        int generation
+    ) {
+        List<District> districts = new Vec<>();
+        registrar.getDistricts().forEachRemaining(pair -> {
+            var immut = pair.value();
+            var mut = (DistrictMut) immut.asMut(generation);
+            if (mut.failedEvacuation()) {
+                districts.push(immut);
+            }
+        });
+        return districts;
+    }
+
     public static int getEffectiveEvacuatedPopulation(
         Registrar registrar,
         int generation
@@ -276,6 +291,7 @@ public record Earthquake(
             Earthquake.getDestroyedRoads(registrar, generation),
             Earthquake.getCriticalRoads(registrar, generation),
             isolation.right(),
+            Earthquake.getUnplacedDistricts(registrar, generation),
             Earthquake.getFullEvacuationZones(registrar, generation),
             Earthquake.getEvacuationPaths(registrar, generation),
             Earthquake.getDistributionPaths(registrar, generation),
@@ -304,6 +320,7 @@ public record Earthquake(
         private final List<Road> destroyedRoads;
         private final List<Road> criticalRoads;
         private final List<District> isolatedDistricts;
+        private final List<District> unplacedDistricts;
         private final List<EvacuationZone> fullEvacuationZones;
         private final List<Path> evacuationPaths;
         private final List<Path> distributionPaths;
@@ -319,6 +336,7 @@ public record Earthquake(
             List<Road> destroyedRoads,
             List<Road> criticalRoads,
             List<District> isolatedDistricts,
+            List<District> unplacedDistricts,
             List<EvacuationZone> fullEvacuationZones,
             List<Path> evacuationPaths,
             List<Path> distributionPaths,
@@ -331,6 +349,7 @@ public record Earthquake(
             this.destroyedRoads = destroyedRoads;
             this.criticalRoads = criticalRoads;
             this.isolatedDistricts = isolatedDistricts;
+            this.unplacedDistricts = unplacedDistricts;
             this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
@@ -435,6 +454,10 @@ public record Earthquake(
 
         public List<Road> criticalRoads() {
             return this.criticalRoads;
+        }
+
+        public List<District> unplacedDistricts() {
+            return this.unplacedDistricts;
         }
 
         public List<District> isolatedDistricts() {

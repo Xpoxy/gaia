@@ -1,11 +1,14 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Visuality;
 import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gui.Theme;
@@ -58,6 +61,21 @@ public class SimWindow {
         this.repopulate();
 
         new Timer(16, event -> this.scene.update()).start();
+    }
+
+    private static void writeOutputFile(Path path, String content) {
+        try {
+            if (path.getParent() != null) {
+                Files.createDirectories(path.getParent());
+            }
+            Files.writeString(path, content, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(
+                "Failed to write " +
+                                           "output file to " +
+                                           path, e
+            );
+        }
     }
 
     public Simulation getSimulation() {
@@ -374,6 +392,9 @@ public class SimWindow {
             var res = resFut.join();
 
             // populate directory
+            System.out.println("poping");
+
+            // sim summary
             Path simSummaryPath = chooser
                 .getSelectedFile()
                 .toPath()
@@ -383,6 +404,7 @@ public class SimWindow {
                          ".txt");
             res.createSimSummaryFile(simSummaryPath);
 
+            // earthquakes
             var iter = miniStrings.iterator();
             StringBuilder content = new StringBuilder();
             while (iter.hasNext()) {
@@ -397,22 +419,84 @@ public class SimWindow {
                              .getTranslator()
                              .translate("output.earthquakes_file_name") +
                          ".txt");
-            try {
-                if (earthquakesPath.getParent() != null) {
-                    Files.createDirectories(earthquakesPath.getParent());
-                }
-                Files.writeString(
-                    earthquakesPath,
-                    content.toString(),
-                    StandardCharsets.UTF_8
-                );
-            } catch (IOException e) {
-                throw new UncheckedIOException(
-                    "Failed to write " +
-                    "simulation summary to " +
-                    earthquakesPath, e
-                );
-            }
+            writeOutputFile(earthquakesPath, content.toString());
+
+            // risk districts
+            StringBuilder riskDistrictsContent = new StringBuilder();
+
+            res.getRiskDistricts().iterator().forEachRemaining(pair -> {
+                var district = pair.key();
+                var isolated = pair.value().left();
+                var unplaced = pair.value().right();
+
+                riskDistrictsContent.append(String.join(
+                    ";",
+                    district.getId(),
+                    String.valueOf(unplaced),
+                    String.valueOf(isolated)
+                )).append("\n");
+            });
+            writeOutputFile(
+                chooser
+                    .getSelectedFile()
+                    .toPath()
+                    .resolve(Application
+                                 .getTranslator()
+                                 .translate("output.risk_districts_file_name") +
+                             ".txt"), riskDistrictsContent.toString()
+            );
+
+            // risk roads
+            StringBuilder riskRoadsContent = new StringBuilder();
+
+            res.getRiskRoads().iterator().forEachRemaining(pair -> {
+                var road = pair.key();
+                var destroyedCount = pair.value().left();
+                var criticalCount = pair.value().right();
+
+                riskRoadsContent.append(String.join(
+                    ";",
+                    road.getId(),
+                    String.valueOf(destroyedCount),
+                    String.valueOf(criticalCount)
+                )).append("\n");
+            });
+            writeOutputFile(
+                chooser
+                    .getSelectedFile()
+                    .toPath()
+                    .resolve(Application
+                                 .getTranslator()
+                                 .translate("output" +
+                                            ".risk_roads_file_name") + ".txt"),
+                riskRoadsContent.toString()
+            );
+
+            // risk zones
+            StringBuilder riskZonesContent = new StringBuilder();
+
+            res.getRiskZones().iterator().forEachRemaining(pair -> {
+                var zone = pair.key();
+                var full = pair.value();
+
+                riskZonesContent
+                    .append(String.join(
+                        ";",
+                        zone.getId(),
+                        String.valueOf(full)
+                    ))
+                    .append("\n");
+            });
+            writeOutputFile(
+                chooser
+                    .getSelectedFile()
+                    .toPath()
+                    .resolve(Application
+                                 .getTranslator()
+                                 .translate("output" +
+                                            ".risk_zones_file_name") + ".txt"),
+                riskZonesContent.toString()
+            );
         });
 
         dialog.setOnSelectWorst(() -> Pair.of(

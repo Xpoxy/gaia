@@ -11,6 +11,7 @@ import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.LeyLine;
+import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
@@ -22,6 +23,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
@@ -46,12 +48,22 @@ public class Simulation {
         this.rounds = new Vec<>();
     }
 
-    public Registrar getRegistrar() {
-        return this.registrar;
+    private static <K> void bump(
+        HashMap<K, Pair<Integer, Integer>> map,
+        K key,
+        boolean second
+    ) {
+        Pair<Integer, Integer> p = map.get(key);
+        map.insert(
+            key,
+            second
+                ? Pair.of(p.left(), p.right() + 1)
+                : Pair.of(p.left() + 1, p.right())
+        );
     }
 
-    public Scenario getScenario() {
-        return this.scenario;
+    public Registrar getRegistrar() {
+        return this.registrar;
     }
 
     //    public void printMisc() {
@@ -77,6 +89,10 @@ public class Simulation {
     //                           this.getRegistrar().getRoadCount() +
     //                           " roads destroyed");
     //    }
+
+    public Scenario getScenario() {
+        return this.scenario;
+    }
 
     public int getLeyLineCount() {
         Scenario sce = this.getScenario();
@@ -215,11 +231,75 @@ public class Simulation {
             dialog.completeProgress(1);
         }
 
+        HashMap<Road, Pair<Integer, Integer>> riskRoadsMap = new HashMap<>(Place.HASHER); // (closed, critical)
+        HashMap<District, Pair<Integer, Integer>> riskDistrictsMap = new HashMap<>(
+            Place.HASHER); // (isolated, unplaced)
+        HashMap<EvacuationZone, Integer> riskZonesMap = new HashMap<>(Place.HASHER); // (full)
+
+        this.registrar
+            .getRoads()
+            .forEachRemaining(p -> riskRoadsMap.insert(
+                p.value(),
+                Pair.of(0, 0)
+            ));
+        this.registrar
+            .getDistricts()
+            .forEachRemaining(p -> riskDistrictsMap.insert(
+                p.value(),
+                Pair.of(0, 0)
+            ));
+        this.registrar
+            .getEvacuationZones()
+            .forEachRemaining(p -> riskZonesMap.insert(p.value(), 0));
+
+        for (Pair<Integer, Earthquake.Summary> pair : summaries) {
+            Earthquake.Summary s = pair.right();
+
+            for (Road r : s.destroyedRoads()) {
+                bump(riskRoadsMap, r, false);
+            }
+            for (Road r : s.criticalRoads()) {
+                bump(riskRoadsMap, r, true);
+            }
+            for (District d : s.isolatedDistricts()) {
+                bump(riskDistrictsMap, d, false);
+            }
+            for (District d : s.unplacedDistricts()) {
+                bump(riskDistrictsMap, d, true);
+            }
+            for (EvacuationZone z : s.fullEvacuationZones()) {
+                riskZonesMap.insert(z, riskZonesMap.get(z) + 1);
+            }
+        }
+
+        List<Pair<District, Pair<Integer, Integer>>> riskDistricts = new Vec<>();
+        List<Pair<Road, Pair<Integer, Integer>>> riskRoads = new Vec<>();
+        List<Pair<EvacuationZone, Integer>> riskZones = new Vec<>();
+
+        riskDistrictsMap.forEach(pair -> riskDistricts.push(Pair.of(
+            pair.left(),
+            pair.right()
+        )));
+        riskRoadsMap.forEach(pair -> riskRoads.push(Pair.of(
+            pair.left(),
+            pair.right()
+        )));
+        riskZonesMap.forEach(pair -> {
+            riskZones.push(Pair.of(pair.left(), pair.right()));
+        });
+
+        riskDistricts.bubbleSort(Comparator.comparing(a -> a.left().getId()));
+        riskRoads.bubbleSort(Comparator.comparing(a -> a.left().getId()));
+        riskZones.bubbleSort(Comparator.comparing(a -> a.left().getId()));
+
         return new SimulationSummary(
             summaries,
             mostRiskyRoad,
             worstEarthquakeId,
-            roadsToFortify
+            roadsToFortify,
+            riskDistricts,
+            riskRoads,
+            riskZones
         );
     }
 
@@ -228,17 +308,26 @@ public class Simulation {
         private final Road mostRiskyRoad;
         private final int worstEarthquake;
         private final List<Road> roadsToFortify;
+        private final List<Pair<District, Pair<Integer, Integer>>> riskDistricts;
+        private final List<Pair<Road, Pair<Integer, Integer>>> riskRoads;
+        private final List<Pair<EvacuationZone, Integer>> riskZones;
 
         public SimulationSummary(
             List<Pair<Integer, Earthquake.Summary>> earthquakes,
             Road mostRiskyRoad,
             int worstEarthquake,
-            List<Road> roadsToFortify
+            List<Road> roadsToFortify,
+            List<Pair<District, Pair<Integer, Integer>>> riskDistricts,
+            List<Pair<Road, Pair<Integer, Integer>>> riskRoads,
+            List<Pair<EvacuationZone, Integer>> riskZones
         ) {
             this.earthquakes = earthquakes;
             this.mostRiskyRoad = mostRiskyRoad;
             this.worstEarthquake = worstEarthquake;
             this.roadsToFortify = roadsToFortify;
+            this.riskDistricts = riskDistricts;
+            this.riskRoads = riskRoads;
+            this.riskZones = riskZones;
         }
 
         private static <T> int count(List<T> in, ToIntFunction<T> counter) {
@@ -247,6 +336,18 @@ public class Simulation {
                 i += counter.applyAsInt(t);
             }
             return i;
+        }
+
+        public List<Pair<District, Pair<Integer, Integer>>> getRiskDistricts() {
+            return this.riskDistricts;
+        }
+
+        public List<Pair<Road, Pair<Integer, Integer>>> getRiskRoads() {
+            return this.riskRoads;
+        }
+
+        public List<Pair<EvacuationZone, Integer>> getRiskZones() {
+            return this.riskZones;
         }
 
         public int earthquakeCount() {
@@ -367,8 +468,8 @@ public class Simulation {
                 this.roadsToFortify.isEmpty()
                     ? "-"
                     : this.roadsToFortify
-                        .map(Road::getId, Vec::new)
-                        .joinString(",")
+                      .map(Road::getId, Vec::new)
+                      .joinString(",")
             );
         }
 
