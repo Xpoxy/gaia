@@ -33,6 +33,7 @@ import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.hash.Hashers;
+import com.stellarith.math.Constants;
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Renderer2D;
@@ -187,6 +188,11 @@ public class SimView2D extends WorldView2D {
             .sub(Vector2.X_AXIS.mul(sce.getMedianLatitude()))
             .sub(Vector2.Y_AXIS.mul(sce.getMedianLongitude()))
             .mul(ZOOM);
+    }
+
+    private double kmToDraw(double km) {
+        return Math.toDegrees(Math.max(0.0, km) / Constants.EARTH_RADIUS) *
+               ZOOM;
     }
 
     public Simulation getSimulation() {
@@ -501,7 +507,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            first * ZOOM / 2.0,
+            this.kmToDraw(first),
             1.0,
             WIDTH_SMALL,
             0.0
@@ -509,7 +515,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            second * ZOOM / 2.0,
+            this.kmToDraw(second),
             1.0,
             WIDTH_SMALL * 4.0,
             WIDTH_SMALL * 3.0
@@ -517,7 +523,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            third * ZOOM / 2.0,
+            this.kmToDraw(third),
             1.0,
             WIDTH_SMALL,
             WIDTH_SMALL * 3.0
