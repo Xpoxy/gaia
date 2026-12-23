@@ -320,9 +320,19 @@ public class SimWindow {
         List<String> miniStrings = new Vec<>();
         var dialog = new BakeProgressDialog(this.frame);
 
+        var doFortifications = this.askForBoolean(
+            Application
+                .getTranslator()
+                .translate("bake" + ".ask_fortification"), true
+        );
+
+        if (doFortifications.isEmpty()) {
+            return;
+        }
+
         var resFut = CompletableFuture.supplyAsync(() -> {
             var res = this.sim.bakeForAllLeyLines(
-                threadCount, p -> {
+                threadCount, doFortifications.get(), p -> {
                     miniStrings.push(p.right().toMiniString(p.key()));
                 }, dialog
             );

@@ -11,9 +11,7 @@ import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.EvacuationZone;
 import com.stellarith.gaia.sim.types.LeyLine;
-import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.gaia.sim.types.mut.RoadMut;
 import com.stellarith.hash.Hashers;
 import com.stellarith.math.Vector2;
 import com.stellarith.range.NonNegative;
@@ -130,6 +128,7 @@ public class Simulation {
 
     public SimulationSummary bakeForAllLeyLines(
         int threadCount,
+        boolean doFortifications,
         Consumer<Pair<Integer, Earthquake.Summary>> onSimProgress,
         //        Runnable onFortProgress
         BakeProgressDialog dialog
@@ -201,14 +200,20 @@ public class Simulation {
             1,
             Fortification.progressCount(fortificationCount, closedRoads)
         );
-        var roadsToFortify = Fortification.runFortifications(
-            this,
-            fortificationCount,
-            threadCount,
-            closedRoads,
-            () -> dialog.addBarProgress(1, 1),
-            () -> dialog.completeProgress(1)
-        );
+        List<Road> roadsToFortify;
+        if (doFortifications) {
+            roadsToFortify = Fortification.runFortifications(
+                this,
+                fortificationCount,
+                threadCount,
+                closedRoads,
+                () -> dialog.addBarProgress(1, 1),
+                () -> dialog.completeProgress(1)
+            );
+        } else {
+            roadsToFortify = new Vec<>();
+            dialog.completeProgress(1);
+        }
 
         return new SimulationSummary(
             summaries,

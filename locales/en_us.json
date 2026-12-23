@@ -27,6 +27,7 @@
   "bake.simulation.progress": "Simulation Progress",
   "bake.fortification.progress": "Fortification Progress",
   "selection.title": "Selection",
+  "bake.ask_fortification": "Simulate Fortifications? (This step is costly)",
   "selection.earthquake_by_id": "Select Earthquake by ID...",
   "selection.node_by_id": "Select Node by ID...",
   "selected": "Selected",

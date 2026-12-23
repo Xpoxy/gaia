@@ -45,8 +45,10 @@ public class StorageMut extends AssociationMut<Storage> {
         this.distributionNetwork.setValue(path);
     }
 
-    /// Prim's algo
-    private void buildDistributionNetwork() {
+    /// Prim's algo: BUG IN THE DOC HERE, the doc counts link length instead of
+    /// unique roads
+    private double buildDistributionNetwork() {
+        double linkTotal = 0;
         List<StorageMut> storages = new Vec<>();
         var nodes = new Vec<NodeMut>();
         for (Pair<NodeMut, Path.LinkedBuilder> pair : this
@@ -111,6 +113,7 @@ public class StorageMut extends AssociationMut<Storage> {
             if (next == -1) {
                 break;
             }
+            linkTotal += best[next].getDistance();
 
             var roads = best[next].build().roads();
             while (roads != null && roads.hasNext()) {
@@ -127,15 +130,16 @@ public class StorageMut extends AssociationMut<Storage> {
         for (StorageMut storage : storages) {
             storage.setDistributionNetwork(result);
         }
+        return linkTotal;
     }
 
-    public void touchDistributionNetwork() {
+    public double touchDistributionNetwork() {
         // DO NOT UNCOMMENT THIS I DONT FUCKING KNOW WHY THIS IS A BUG BUT
         // IT INTRODUCES THE WEIRDEST FUCKING BUG EVER FUCK THIS SHIT
         //        if (this.distributionNetwork.isCalculated()) {
         //            return;
         //        }
-        this.buildDistributionNetwork();
+        return this.buildDistributionNetwork();
     }
 
     @Nullable

@@ -30,6 +30,7 @@ public record Earthquake(
 )
 {
     public static final Hasher<Earthquake> HASHER;
+    private static final boolean ENABLE_LINK_LENGTH_BUG = true;
 
     static {
         HASHER = new Hasher<>() {
@@ -205,22 +206,18 @@ public record Earthquake(
 
     public static void strike(SimulationRound simulationRound, int id) {
         var win = Application.getSimWindow();
-        win
-            .askForBoolean(
-                Application
-                    .getTranslator()
-                    .translate("earthquake.ask_reset_first"),
-                false
-            )
-            .ifPresent(resetFirst -> {
-                if (resetFirst) {
-                    simulationRound.reset();
-                }
+        win.askForBoolean(
+            Application.getTranslator().translate("earthquake.ask_reset_first"),
+            false
+        ).ifPresent(resetFirst -> {
+            if (resetFirst) {
+                simulationRound.reset();
+            }
 
-                simulationRound.strike(simulationRound
-                    .getSimulation()
-                    .getLeyLineQuake(id));
-            });
+            simulationRound.strike(simulationRound
+                .getSimulation()
+                .getLeyLineQuake(id));
+        });
     }
 
     public static void promptAndStrike(
@@ -282,6 +279,7 @@ public record Earthquake(
             Earthquake.getFullEvacuationZones(registrar, generation),
             Earthquake.getEvacuationPaths(registrar, generation),
             Earthquake.getDistributionPaths(registrar, generation),
+            simulationRound.getDistributionLinkLength(),
             this
         );
     }
@@ -310,6 +308,7 @@ public record Earthquake(
         private final List<Path> evacuationPaths;
         private final List<Path> distributionPaths;
         private final Earthquake earthquake;
+        private final double distributionLinkLength;
         private double totalEvacuationPathDistance = -1;
         private double totalDistributionPathDistance = -1;
 
@@ -323,6 +322,7 @@ public record Earthquake(
             List<EvacuationZone> fullEvacuationZones,
             List<Path> evacuationPaths,
             List<Path> distributionPaths,
+            double distributionLinkLength,
             Earthquake earthquake
         ) {
             this.totalEvacuatedPopulation = totalEvacuatedPopulation;
@@ -334,6 +334,7 @@ public record Earthquake(
             this.fullEvacuationZones = fullEvacuationZones;
             this.evacuationPaths = evacuationPaths;
             this.distributionPaths = distributionPaths;
+            this.distributionLinkLength = distributionLinkLength;
             this.earthquake = earthquake;
         }
 
@@ -393,6 +394,9 @@ public record Earthquake(
                 t.translate("earthquake.total_unevacuated_population") +
                 ": " +
                 this.totalUnevacuatedPopulation,
+                t.translate("earthquake.total_assigned_path_distance") +
+                ": " +
+                this.totalEvacuationPathDistance(),
                 t.translate("earthquake.total_isolated_population") +
                 ": " +
                 this.totalIsolatedPopulation,
@@ -402,12 +406,11 @@ public record Earthquake(
                 t.translate("earthquake.critical_road_count") +
                 ": " +
                 this.criticalRoads.length(),
-                t.translate("earthquake.total_assigned_path_distance") +
-                ": " +
-                this.totalEvacuationPathDistance(),
                 t.translate("earthquake.total_distribution_path_distance") +
                 ": " +
-                this.totalDistributionPathDistance(),
+                (ENABLE_LINK_LENGTH_BUG
+                    ? this.distributionLinkLength
+                    : this.totalDistributionPathDistance()),
                 t.translate("earthquake.distribution_path_count") +
                 ": " +
                 this.distributionPaths.length()

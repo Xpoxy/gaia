@@ -30,6 +30,7 @@ public class SimulationRound {
     private final List<Pair<Earthquake, Earthquake.Summary>> earthquakes;
     private final Event<Pair<Earthquake, Earthquake.Summary>> struckEvent;
     private final Event<Void> resetEvent;
+    private double distributionLinkLength = 0.0;
 
     public SimulationRound(Simulation simulation, int generation) {
         this.simulation = simulation;
@@ -51,6 +52,10 @@ public class SimulationRound {
 
     private static synchronized int takeGeneration() {
         return nextGeneration++;
+    }
+
+    public double getDistributionLinkLength() {
+        return this.distributionLinkLength;
     }
 
     public Iterator<Pair<Earthquake, Earthquake.Summary>> getEarthquakes() {
@@ -134,6 +139,7 @@ public class SimulationRound {
     }
 
     public void reset() {
+        this.distributionLinkLength = 0.0;
         this.earthquakes.clear();
         this
             .getSimulation()
@@ -212,7 +218,7 @@ public class SimulationRound {
             .getStorages()
             .forEachRemaining(pair -> {
                 var mut = (StorageMut) pair.value().asMut(this.getGeneration());
-                mut.touchDistributionNetwork();
+                this.distributionLinkLength = mut.touchDistributionNetwork();
             });
     }
 
