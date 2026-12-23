@@ -168,7 +168,7 @@ public record Earthquake(
             }
             if (isolation.get()) {
                 districts.push(immutable);
-                population += mut.getPopulation();
+                population += immutable.getPopulation();
             }
         }
         return Pair.of(population, districts);
