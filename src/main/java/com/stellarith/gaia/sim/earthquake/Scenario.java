@@ -106,26 +106,26 @@ public class Scenario {
     }
 
     public double getMinLatitude() {
-        return minLatitude;
+        return this.minLatitude;
     }
 
     public double getMaxLatitude() {
-        return maxLatitude;
+        return this.maxLatitude;
     }
 
     public double getMedianLatitude() {
-        return (maxLatitude + minLatitude) / 2.0;
+        return (this.maxLatitude + this.minLatitude) / 2.0;
     }
 
     public double getMinLongitude() {
-        return minLongitude;
+        return this.minLongitude;
     }
 
     public double getMaxLongitude() {
-        return maxLongitude;
+        return this.maxLongitude;
     }
 
     public double getMedianLongitude() {
-        return (maxLongitude + minLongitude) / 2.0;
+        return (this.maxLongitude + this.minLongitude) / 2.0;
     }
 }
