@@ -73,6 +73,7 @@
   "evac.allocated": "Alocado",
   "evac.population": "População",
   "earthquake.summary": "Resumo do Sismo",
+  "earthquake.summary.failed_assignment": "ATRIBUICAO_FALHADA",
   "earthquake.blocked_road_count": "Estradas Destruídas",
   "earthquake.total_evacuated_population": "Meta de Evacuação da População",
   "earthquake.total_unevacuated_population": "População com Evacuação Falhada",

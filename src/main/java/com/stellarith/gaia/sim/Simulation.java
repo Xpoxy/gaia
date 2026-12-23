@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
@@ -106,7 +107,8 @@ public class Simulation {
         var mags = sce.getMagnitudes();
         return new Earthquake(
             this.getLeyLinePosition(id + 1),
-            mags.get(NonNegative.of(id % mags.length()))
+            mags.get(NonNegative.of(id % mags.length())),
+            OptionalInt.of(id + 1)
         );
     }
 
@@ -468,8 +470,8 @@ public class Simulation {
                 this.roadsToFortify.isEmpty()
                     ? "-"
                     : this.roadsToFortify
-                      .map(Road::getId, Vec::new)
-                      .joinString(",")
+                        .map(Road::getId, Vec::new)
+                        .joinString(",")
             );
         }
 

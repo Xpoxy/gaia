@@ -1,18 +1,16 @@
 package com.stellarith.gaia.gui;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
-import com.stellarith.gaia.sim.types.District;
-import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Visuality;
 import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gui.Theme;
 import com.stellarith.starjust.render2d.Scene2D;
+import com.stellarith.util.Opt;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
@@ -25,6 +23,7 @@ import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -42,7 +41,6 @@ public class SimWindow {
     private final SimulationRound playground;
     private SimView2D simView;
     private Theme theme;
-    private Path outputDir;
 
     public SimWindow(Simulation sim) {
         this.theme = Themes.DEFAULT;
@@ -358,8 +356,8 @@ public class SimWindow {
 
         Path chosen = chooser.showOpenDialog(this.frame) ==
                       JFileChooser.APPROVE_OPTION ? chooser
-                                                    .getSelectedFile()
-                                                    .toPath() : defaultDir;
+            .getSelectedFile()
+            .toPath() : defaultDir;
 
         try {
             Files.createDirectories(chosen);
@@ -368,7 +366,6 @@ public class SimWindow {
                                e.getMessage());
         }
 
-        this.outputDir = chosen;
         return chosen;
     }
 
@@ -378,14 +375,16 @@ public class SimWindow {
             return;
         }
 
-        Path outDir = this.outputDir != null
-            ? this.outputDir
-            : this.chooseOutputDir();
+        AtomicReference<String> suf = new AtomicReference<>("");
+        lastEarthquake.right().getId().ifPresent(id -> {
+            suf.set("_" + id);
+        });
+
+        Path outDir = this.chooseOutputDir();
         Path quakeDir = outDir.resolve(Application
                                            .getTranslator()
                                            .translate("output.earthquake.prefix") +
-                                       "_" +
-                                       lastEarthquake.right().getId());
+                                       suf.get());
         writeOutputFile(
             quakeDir.resolve(Application
                 .getTranslator()

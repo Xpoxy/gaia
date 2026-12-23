@@ -20,6 +20,7 @@ import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Function;
 
 /**
@@ -27,7 +28,8 @@ import java.util.function.Function;
  */
 public record Earthquake(
     Vector2 position,
-    double magnitude
+    double magnitude,
+    OptionalInt id
 )
 {
     public static final Hasher<Earthquake> HASHER;
@@ -286,6 +288,7 @@ public record Earthquake(
         );
 
         return new Summary(
+            this.id(),
             this.getTotalEvacuatedPopulation(registrar, generation),
             this.getTotalUnevacuatedPopulation(registrar, generation),
             isolation.left(),
@@ -316,6 +319,7 @@ public record Earthquake(
     }
 
     public static final class Summary {
+        private final OptionalInt id;
         private final int totalEvacuatedPopulation;
         private final int totalUnevacuatedPopulation;
         private final int totalIsolatedPopulation;
@@ -333,6 +337,7 @@ public record Earthquake(
         private double totalDistributionPathDistance = -1;
 
         public Summary(
+            OptionalInt id,
             int totalEvacuatedPopulation,
             int totalUnevacuatedPopulation,
             int totalIsolatedPopulation,
@@ -347,6 +352,7 @@ public record Earthquake(
             Earthquake earthquake,
             int generation
         ) {
+            this.id = id;
             this.totalEvacuatedPopulation = totalEvacuatedPopulation;
             this.totalUnevacuatedPopulation = totalUnevacuatedPopulation;
             this.totalIsolatedPopulation = totalIsolatedPopulation;
@@ -406,8 +412,8 @@ public record Earthquake(
                 """.formatted(
                 this.destroyedRoads.length(),
                 this.totalEvacuatedPopulation,
+                this.totalEvacuatedPopulation - this.totalUnevacuatedPopulation,
                 this.totalUnevacuatedPopulation,
-                this.totalIsolatedPopulation,
                 (int) this.totalEvacuationPathDistance,
                 this.isolatedDistricts.length(),
                 this.criticalRoads.length(),
@@ -625,8 +631,8 @@ public record Earthquake(
             return this.distributionNetworks;
         }
 
-        public int getId() {
-            return this.generation;
+        public OptionalInt getId() {
+            return this.id;
         }
     }
 }
