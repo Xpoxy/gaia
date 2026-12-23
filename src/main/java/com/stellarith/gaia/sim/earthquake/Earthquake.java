@@ -7,6 +7,7 @@ import com.stellarith.gaia.gui.Application;
 import com.stellarith.gaia.sim.registry.Registrar;
 import com.stellarith.gaia.sim.types.District;
 import com.stellarith.gaia.sim.types.EvacuationZone;
+import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Road;
 import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gaia.sim.types.mut.DistrictMut;
@@ -17,6 +18,7 @@ import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.hash.Hasher;
 import com.stellarith.i18n.Translator;
 import com.stellarith.math.Vector2;
+import java.util.Comparator;
 import java.util.Optional;
 
 /**
@@ -80,7 +82,7 @@ public record Earthquake(
             if (criticality.isEmpty()) {
                 throw new SimulationRound.InvalidState();
             }
-            if (criticality.get()) {
+            if (criticality.get() && !mut.isDestroyed()) {
                 roads.push(immutable);
             }
         }
@@ -294,7 +296,8 @@ public record Earthquake(
             Earthquake.getEvacuationPaths(registrar, generation),
             Earthquake.getDistributionPaths(registrar, generation),
             simulationRound.getDistributionLinkLength(),
-            this
+            this,
+            generation
         );
     }
 
@@ -324,6 +327,7 @@ public record Earthquake(
         private final List<Path> distributionPaths;
         private final Earthquake earthquake;
         private final double distributionLinkLength;
+        private final int generation;
         private double totalEvacuationPathDistance = -1;
         private double totalDistributionPathDistance = -1;
 
@@ -339,7 +343,8 @@ public record Earthquake(
             List<Path> evacuationPaths,
             List<Path> distributionPaths,
             double distributionLinkLength,
-            Earthquake earthquake
+            Earthquake earthquake,
+            int generation
         ) {
             this.totalEvacuatedPopulation = totalEvacuatedPopulation;
             this.totalUnevacuatedPopulation = totalUnevacuatedPopulation;
@@ -353,6 +358,7 @@ public record Earthquake(
             this.distributionPaths = distributionPaths;
             this.distributionLinkLength = distributionLinkLength;
             this.earthquake = earthquake;
+            this.generation = generation;
         }
 
         public Earthquake getEarthquake() {
@@ -383,6 +389,32 @@ public record Earthquake(
             return totalDistributionPathDistance;
         }
 
+        public String toFullString() {
+            return """
+                KAPANAN_YOL_SAYISI;%d
+                TOPLAM_TAHLIYE_NUFUSU;%d
+                YERLESTIRILEN_NUFUS;%d
+                YERLESTIRILEMEYEN_NUFUS;%d
+                TOPLAM_ATAMA_MESAFESI_M;%d
+                IZOLE_MAHALLE_SAYISI;%d
+                KRITIK_YOL_SAYISI;%d
+                DAGITIM_TOPLAM_UZUNLUK_M;%d
+                DAGITIM_AGAC_SAYISI;%d
+                """.formatted(
+                this.destroyedRoads.length(),
+                this.totalEvacuatedPopulation,
+                this.totalUnevacuatedPopulation,
+                this.totalIsolatedPopulation,
+                (int) this.totalEvacuationPathDistance,
+                this.isolatedDistricts.length(),
+                this.criticalRoads.length(),
+                (int) (ENABLE_LINK_LENGTH_BUG
+                    ? this.distributionLinkLength
+                    : this.totalDistributionPathDistance()),
+                this.distributionPaths.length()
+            );
+        }
+
         public String toMiniString(int generation) {
             return String.join(
                 ";",
@@ -402,6 +434,157 @@ public record Earthquake(
                        : this.totalDistributionPathDistance()) +
                    ";" +
                    this.distributionPaths().length();
+        }
+
+        public String damageReportOutput() {
+            StringBuilder content = new StringBuilder();
+            this.destroyedRoads.bubbleSort(Comparator.comparing(Road::getId));
+            this.destroyedRoads.forEach(road -> {
+                content
+                    .append(road.getId())
+                    .append(";")
+                    .append(road.calculateImpactIntensity(this.earthquake))
+                    .append(";")
+                    .append(road.getDurability())
+                    .append("\n");
+            });
+            return content.toString();
+        }
+
+        public String isolatedDistrictsOutput() {
+            StringBuilder content = new StringBuilder();
+            this.isolatedDistricts.bubbleSort(Comparator.comparing(District::getId));
+            this.isolatedDistricts.forEach(district -> {
+                content.append(district.getId()).append("\n");
+            });
+            return content.toString();
+        }
+
+        public String criticalRoadsOutput() {
+            StringBuilder content = new StringBuilder();
+            this.criticalRoads.bubbleSort(Comparator.comparing(Road::getId));
+            this.criticalRoads.forEach(road -> {
+                content.append(road.getId()).append("\n");
+            });
+            return content.toString();
+        }
+
+        public String assignmentsOutput(Registrar registrar) {
+            List<District> districts = new Vec<>();
+            registrar.getDistricts().forEachRemaining(pair -> {
+                var district = pair.value();
+                if (district.getPopulationToEvacuate(this.earthquake) > 0) {
+                    districts.push(district);
+                }
+            });
+
+            districts.bubbleSort((a, b) -> {
+                int byPopulation = Integer.compare(
+                    b.getPopulationToEvacuate(
+                        this.earthquake),
+                    a.getPopulationToEvacuate(this.earthquake)
+                );
+                return byPopulation != 0
+                    ? byPopulation
+                    : a.getId().compareTo(b.getId());
+            });
+
+            StringBuilder content = new StringBuilder();
+            districts.forEach(district -> {
+                var mut = (DistrictMut) district.asMut(this.generation);
+                int goal = district.getPopulationToEvacuate(this.earthquake);
+                var path = mut.getEvacuationPath();
+
+                if (mut.failedEvacuation() || path == null) {
+                    content.append(String.join(
+                        ";",
+                        district.getId(),
+                        String.valueOf(goal),
+                        "YERLESTIRILEMEDI",
+                        "-",
+                        "-"
+                    )).append("\n");
+                    return;
+                }
+
+                Node current = district.getNode();
+                StringBuilder route = new StringBuilder(current.getId());
+                var roads = path.roads();
+                while (roads.hasNext()) {
+                    current = roads.next().getOtherEnd(current);
+                    route.append(",").append(current.getId());
+                }
+
+                content.append(String.join(
+                    ";",
+                    district.getId(),
+                    String.valueOf(goal),
+                    current.getAssociated().getId(),
+                    String.valueOf((int) path.getDistance()),
+                    route.toString()
+                )).append("\n");
+            });
+
+            return content.isEmpty() ? "-\n" : content.toString();
+        }
+
+        public String distributionNetworkOutput() {
+            List<String[]> links = new Vec<>();
+
+            this.distributionPaths.forEach(path -> {
+                List<Node> all = new Vec<>();
+                var roads = path.roads();
+                while (roads.hasNext()) {
+                    Road road = roads.next();
+                    all.push(road.getStart());
+                    all.push(road.getEnd());
+                }
+
+                Node endA = null;
+                Node endB = null;
+                for (Node node : all) {
+                    int count = 0;
+                    for (Node other : all) {
+                        if (other.getId().equals(node.getId())) {
+                            count++;
+                        }
+                    }
+                    if (count == 1) {
+                        if (endA == null) {
+                            endA = node;
+                        } else {
+                            endB = node;
+                        }
+                    }
+                }
+
+                String a = endA.getAssociated().getId();
+                String b = endB.getAssociated().getId();
+                if (a.compareTo(b) > 0) {
+                    String tmp = a;
+                    a = b;
+                    b = tmp;
+                }
+
+                links.push(new String[]{
+                    a,
+                    b,
+                    String.valueOf((int) path.getDistance())
+                });
+            });
+
+            links.bubbleSort(Comparator
+                .comparing((String[] x) -> x[0])
+                .thenComparing(x -> x[1]));
+
+            StringBuilder content = new StringBuilder();
+            links.forEach(link -> {
+                content
+                    .append(String.join(";", link[0], link[1], link[2]))
+                    .append("\n");
+            });
+
+            return content.isEmpty() ? "-\n" : content.toString();
         }
 
         public String toPretty() {
@@ -478,6 +661,10 @@ public record Earthquake(
 
         public List<Path> distributionPaths() {
             return this.distributionPaths;
+        }
+
+        public int getId() {
+            return this.generation;
         }
     }
 }

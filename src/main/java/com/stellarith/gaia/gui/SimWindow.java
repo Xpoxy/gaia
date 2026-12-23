@@ -42,6 +42,7 @@ public class SimWindow {
     private final SimulationRound playground;
     private SimView2D simView;
     private Theme theme;
+    private Path outputDir;
 
     public SimWindow(Simulation sim) {
         this.theme = Themes.DEFAULT;
@@ -64,6 +65,9 @@ public class SimWindow {
     }
 
     private static void writeOutputFile(Path path, String content) {
+        if (!path.endsWith(".txt")) {
+            path = path.resolveSibling(path.getFileName() + ".txt");
+        }
         try {
             if (path.getParent() != null) {
                 Files.createDirectories(path.getParent());
@@ -122,9 +126,11 @@ public class SimWindow {
             Application.chooseSim(this.frame);
         });
         fileMenu.add(loadFile);
-        fileMenu.add(new JMenuItem(Application
+        var exportEarthquake = new JMenuItem(Application
             .getTranslator()
-            .translate("file.export")));
+            .translate("file.export"));
+        exportEarthquake.addActionListener(e -> this.saveEarthquake());
+        fileMenu.add(exportEarthquake);
         JMenu sceMenu = new JMenu(Application
             .getTranslator()
             .translate("simulation.title"));
@@ -327,14 +333,100 @@ public class SimWindow {
         this.frame.setVisible(true);
     }
 
+    private Path chooseOutputDir() {
+        Path defaultDir = Path
+            .of(System.getProperty("user.dir"))
+            .resolve(Application
+                .getTranslator()
+                .translate("output.default_output_dir"));
+
+        try {
+            Files.createDirectories(defaultDir);
+        } catch (IOException e) {
+            System.out.println("Failed to create output directory " +
+                               e.getMessage());
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle(Application
+            .getTranslator()
+            .translate("output.choose.title"));
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setCurrentDirectory(defaultDir.getParent().toFile());
+        chooser.setSelectedFile(defaultDir.toFile());
+
+        Path chosen = chooser.showOpenDialog(this.frame) ==
+                      JFileChooser.APPROVE_OPTION ? chooser
+                                                    .getSelectedFile()
+                                                    .toPath() : defaultDir;
+
+        try {
+            Files.createDirectories(chosen);
+        } catch (IOException e) {
+            System.out.println("Failed to create output directory " +
+                               e.getMessage());
+        }
+
+        this.outputDir = chosen;
+        return chosen;
+    }
+
+    private void saveEarthquake() {
+        var lastEarthquake = this.getPlayground().getLastEarthquake();
+        if (lastEarthquake == null) {
+            return;
+        }
+
+        Path outDir = this.outputDir != null
+            ? this.outputDir
+            : this.chooseOutputDir();
+        Path quakeDir = outDir.resolve(Application
+                                           .getTranslator()
+                                           .translate("output.earthquake.prefix") +
+                                       "_" +
+                                       lastEarthquake.right().getId());
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.summary")),
+            lastEarthquake.right().toFullString()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.damage_report")),
+            lastEarthquake.right().damageReportOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.isolated_districts")),
+            lastEarthquake.right().isolatedDistrictsOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.critical_roads")),
+            lastEarthquake.right().criticalRoadsOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.distribution_network")),
+            lastEarthquake.right().distributionNetworkOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.assignments")),
+            lastEarthquake.right().assignmentsOutput(this.sim.getRegistrar())
+        );
+    }
+
     private void bakeForAllLeyLinesAsync(
         int threadCount
     ) {
-        Path startDir = Path.of(System.getProperty("user.dir"));
-        Path defaultDir = startDir.resolve(Application
-            .getTranslator()
-            .translate("output.default_output_dir"));
-
         List<String> miniStrings = new Vec<>();
         var dialog = new BakeProgressDialog(this.frame);
 
@@ -360,34 +452,7 @@ public class SimWindow {
         });
 
         dialog.setOnExport(() -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle(Application
-                .getTranslator()
-                .translate("output.choose.title"));
-            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            chooser.setAcceptAllFileFilterUsed(false);
-
-            try {
-                Files.createDirectories(defaultDir);
-            } catch (IOException e) {
-                System.out.println("Failed to create output directory " +
-                                   e.getMessage());
-            }
-
-            chooser.setCurrentDirectory(defaultDir.getParent().toFile());
-            chooser.setSelectedFile(defaultDir.toFile());
-
-            int result = chooser.showOpenDialog(this.frame);
-            if (result != JFileChooser.APPROVE_OPTION) {
-                return;
-            }
-
-            try {
-                Files.createDirectories(chooser.getSelectedFile().toPath());
-            } catch (IOException e) {
-                System.out.println("Failed to create output directory " +
-                                   e.getMessage());
-            }
+            Path outDir = this.chooseOutputDir();
 
             var res = resFut.join();
 
@@ -395,13 +460,11 @@ public class SimWindow {
             System.out.println("poping");
 
             // sim summary
-            Path simSummaryPath = chooser
-                .getSelectedFile()
-                .toPath()
-                .resolve(Application
-                             .getTranslator()
-                             .translate("output.sim_summary_file_name") +
-                         ".txt");
+            Path simSummaryPath = outDir.resolve(Application
+                                                     .getTranslator()
+                                                     .translate(
+                                                         "output.sim_summary_file_name") +
+                                                 ".txt");
             res.createSimSummaryFile(simSummaryPath);
 
             // earthquakes
@@ -412,13 +475,11 @@ public class SimWindow {
                 content.append(next).append("\n");
             }
 
-            Path earthquakesPath = chooser
-                .getSelectedFile()
-                .toPath()
-                .resolve(Application
-                             .getTranslator()
-                             .translate("output.earthquakes_file_name") +
-                         ".txt");
+            Path earthquakesPath = outDir.resolve(Application
+                                                      .getTranslator()
+                                                      .translate(
+                                                          "output.earthquakes_file_name") +
+                                                  ".txt");
             writeOutputFile(earthquakesPath, content.toString());
 
             // risk districts
@@ -437,13 +498,10 @@ public class SimWindow {
                 )).append("\n");
             });
             writeOutputFile(
-                chooser
-                    .getSelectedFile()
-                    .toPath()
-                    .resolve(Application
-                                 .getTranslator()
-                                 .translate("output.risk_districts_file_name") +
-                             ".txt"), riskDistrictsContent.toString()
+                outDir.resolve(Application
+                                   .getTranslator()
+                                   .translate("output.risk_districts_file_name") +
+                               ".txt"), riskDistrictsContent.toString()
             );
 
             // risk roads
@@ -462,14 +520,11 @@ public class SimWindow {
                 )).append("\n");
             });
             writeOutputFile(
-                chooser
-                    .getSelectedFile()
-                    .toPath()
-                    .resolve(Application
-                                 .getTranslator()
-                                 .translate("output" +
-                                            ".risk_roads_file_name") + ".txt"),
-                riskRoadsContent.toString()
+                outDir.resolve(Application
+                                   .getTranslator()
+                                   .translate("output" +
+                                              ".risk_roads_file_name") +
+                               ".txt"), riskRoadsContent.toString()
             );
 
             // risk zones
@@ -488,14 +543,11 @@ public class SimWindow {
                     .append("\n");
             });
             writeOutputFile(
-                chooser
-                    .getSelectedFile()
-                    .toPath()
-                    .resolve(Application
-                                 .getTranslator()
-                                 .translate("output" +
-                                            ".risk_zones_file_name") + ".txt"),
-                riskZonesContent.toString()
+                outDir.resolve(Application
+                                   .getTranslator()
+                                   .translate("output" +
+                                              ".risk_zones_file_name") +
+                               ".txt"), riskZonesContent.toString()
             );
         });
 
