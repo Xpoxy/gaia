@@ -432,8 +432,8 @@ public class SimWindow {
                 riskDistrictsContent.append(String.join(
                     ";",
                     district.getId(),
-                    String.valueOf(unplaced),
-                    String.valueOf(isolated)
+                    String.valueOf(isolated),
+                    String.valueOf(unplaced)
                 )).append("\n");
             });
             writeOutputFile(
