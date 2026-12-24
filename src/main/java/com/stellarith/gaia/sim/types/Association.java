@@ -1,6 +1,5 @@
 package com.stellarith.gaia.sim.types;
 
-import com.stellarith.collections.HashMap;
 import com.stellarith.collections.List;
 import com.stellarith.collections.Pair;
 import com.stellarith.math.Vector2;

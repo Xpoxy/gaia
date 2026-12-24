@@ -1,36 +1,44 @@
 package com.stellarith.gaia.gui;
 
+import com.stellarith.collections.List;
+import com.stellarith.collections.Pair;
 import com.stellarith.collections.Vec;
 import com.stellarith.gaia.gui.behavior.CameraController2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
+import com.stellarith.gaia.sim.types.Visuality;
+import com.stellarith.gaia.sim.SimulationRound;
 import com.stellarith.gui.Theme;
 import com.stellarith.starjust.render2d.Scene2D;
+import com.stellarith.util.Opt;
 import java.awt.BorderLayout;
 import java.awt.Graphics2D;
 import java.awt.event.ItemListener;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
-import javax.swing.JToolBar;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.Timer;
 
 public class SimWindow {
     private final JFrame frame;
     private final Scene2D<Graphics2D> scene;
     private final Simulation sim;
+    private final SimulationRound playground;
     private SimView2D simView;
     private Theme theme;
 
@@ -46,19 +54,42 @@ public class SimWindow {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         this.sim = sim;
+        this.playground = sim.createRound();
         this.scene = scene;
         this.frame = frame;
         this.repopulate();
 
-        new Thread(() -> {
-            while (this.frame.isEnabled()) {
-                this.scene.update();
+        new Timer(8, event -> this.scene.update()).start();
+    }
+
+    private static void writeOutputFile(Path path, String content) {
+        if (!path.endsWith(".txt")) {
+            path = path.resolveSibling(path.getFileName() + ".txt");
+        }
+        try {
+            if (path.getParent() != null) {
+                Files.createDirectories(path.getParent());
             }
-        }).start();
+            Files.writeString(path, content, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(
+                "Failed to write " +
+                                           "output file to " +
+                                           path, e
+            );
+        }
+    }
+
+    public Simulation getSimulation() {
+        return this.sim;
+    }
+
+    public SimulationRound getPlayground() {
+        return this.playground;
     }
 
     public SimView2D getSimView() {
-        return simView;
+        return this.simView;
     }
 
     public Scene2D<Graphics2D> getScene() {
@@ -71,7 +102,7 @@ public class SimWindow {
         JPanel main = new JPanel(new BorderLayout());
         this.frame.setContentPane(main);
 
-        SimView2D simView = new SimView2D(this.scene.getWorld());
+        SimView2D simView = new SimView2D(this.getScene().getWorld(), this);
         simView.setBackground(this.theme.getColor("background"));
         var camController = new CameraController2D(() -> simView
             .getWorld()
@@ -79,7 +110,7 @@ public class SimWindow {
         simView.addMouseWheelListener(camController::applyMouseWheelEvent);
         this.scene.addBehavior(camController);
         this.scene.addBehavior(simView::updateBehavior);
-        simView.repopulate(this.sim, () -> this.theme);
+        simView.repopulate();
 
         JPanel header = new JPanel(new BorderLayout());
         JMenuBar toolbar = new JMenuBar();
@@ -93,9 +124,11 @@ public class SimWindow {
             Application.chooseSim(this.frame);
         });
         fileMenu.add(loadFile);
-        fileMenu.add(new JMenuItem(Application
+        var exportEarthquake = new JMenuItem(Application
             .getTranslator()
-            .translate("file.export")));
+            .translate("file.export"));
+        exportEarthquake.addActionListener(e -> this.saveEarthquake());
+        fileMenu.add(exportEarthquake);
         JMenu sceMenu = new JMenu(Application
             .getTranslator()
             .translate("simulation.title"));
@@ -103,8 +136,9 @@ public class SimWindow {
             .getTranslator()
             .translate("simulation.reset"));
         reset.addActionListener(e -> {
-            this.sim.resetAndDoJobs();
-            simView.updateVisuals();
+            this.playground.reset();
+            simView.updateVisuals(Visuality.all());
+            simView.updateSummary();
         });
         sceMenu.add(reset);
         sceMenu.addSeparator();
@@ -114,34 +148,15 @@ public class SimWindow {
         var bakeAllButton = new JMenuItem(Application
             .getTranslator()
             .translate("simulation.bake.all"));
+
+        // this shit keeps growing. fix.
+        // i fixed it -- yarkin
         bakeAllButton.addActionListener(l -> {
-            Path startDir = Path.of(System.getProperty("user.dir"));
-            JFileChooser chooser = new JFileChooser(startDir.toFile());
-            chooser.setDialogTitle(Application
-                .getTranslator()
-                .translate("file.load" + ".title"));
-            chooser.setSelectedFile(startDir
-                .resolve(Application
-                    .getTranslator()
-                    .translate("file.default_summary_name"))
-                .toFile());
-            chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            chooser.setAcceptAllFileFilterUsed(false);
-            chooser.addChoosableFileFilter(new FileNameExtensionFilter("Text Files (*.txt)",
-                "txt"
-            ));
-
-            int result = chooser.showOpenDialog(this.frame);
-
-            if (result == JFileChooser.APPROVE_OPTION) {
-                var res = sim.bakeForAllLeyLines((integer, earthquake) -> {
-                    System.out.println(integer);
-                });
-                System.out.println(res.toString());
-                var file = res.createSimSummaryFile(chooser
-                    .getSelectedFile()
-                    .toPath());
-            }
+            this.askForRangedInteger(
+                1,
+                Math.max(Runtime.getRuntime().availableProcessors() - 1, 1),
+                "input.thread_count"
+            ).ifPresent(this::bakeForAllLeyLinesAsync);
         });
         bakeMenu.add(bakeAllButton);
         sceMenu.add(bakeMenu);
@@ -152,7 +167,7 @@ public class SimWindow {
             .getTranslator()
             .translate("selection.earthquake_by_id"));
         selectById.addActionListener(e -> Earthquake.promptAndStrike(
-            this.sim,
+            this.getPlayground(),
             1,
             this.sim.getLeyLineCount()
         ));
@@ -190,7 +205,7 @@ public class SimWindow {
             .getTranslator()
             .translate("view.layers"));
         viewMenu.add(layersMenu);
-        ItemListener updateVisualsEvent = e -> simView.updateVisuals();
+        ItemListener updateVisualsEvent = e -> simView.updateVisuals(Visuality.all());
         var damage = new JCheckBoxMenuItem(
             Application
                 .getTranslator()
@@ -316,6 +331,229 @@ public class SimWindow {
         this.frame.setVisible(true);
     }
 
+    private Path chooseOutputDir() {
+        Path defaultDir = Path
+            .of(System.getProperty("user.dir"))
+            .resolve(Application
+                .getTranslator()
+                .translate("output.default_output_dir"));
+
+        try {
+            Files.createDirectories(defaultDir);
+        } catch (IOException e) {
+            System.out.println("Failed to create output directory " +
+                               e.getMessage());
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle(Application
+            .getTranslator()
+            .translate("output.choose.title"));
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setCurrentDirectory(defaultDir.getParent().toFile());
+        chooser.setSelectedFile(defaultDir.toFile());
+
+        Path chosen = chooser.showOpenDialog(this.frame) ==
+                      JFileChooser.APPROVE_OPTION ? chooser
+            .getSelectedFile()
+            .toPath() : defaultDir;
+
+        try {
+            Files.createDirectories(chosen);
+        } catch (IOException e) {
+            System.out.println("Failed to create output directory " +
+                               e.getMessage());
+        }
+
+        return chosen;
+    }
+
+    private void saveEarthquake() {
+        var lastEarthquake = this.getPlayground().getLastEarthquake();
+        if (lastEarthquake == null) {
+            return;
+        }
+
+        AtomicReference<String> suf = new AtomicReference<>("");
+        lastEarthquake.right().getId().ifPresent(id -> {
+            suf.set("_" + id);
+        });
+
+        Path outDir = this.chooseOutputDir();
+        Path quakeDir = outDir.resolve(Application
+                                           .getTranslator()
+                                           .translate("output.earthquake.prefix") +
+                                       suf.get());
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.summary")),
+            lastEarthquake.right().toFullString()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.damage_report")),
+            lastEarthquake.right().damageReportOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.isolated_districts")),
+            lastEarthquake.right().isolatedDistrictsOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.critical_roads")),
+            lastEarthquake.right().criticalRoadsOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.distribution_network")),
+            lastEarthquake.right().distributionNetworkOutput()
+        );
+        writeOutputFile(
+            quakeDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquake.assignments")),
+            lastEarthquake.right().assignmentsOutput(this.sim.getRegistrar())
+        );
+    }
+
+    private void bakeForAllLeyLinesAsync(
+        int threadCount
+    ) {
+        List<String> miniStrings = new Vec<>();
+        var dialog = new BakeProgressDialog(this.frame);
+
+        var doFortifications = this.askForBoolean(
+            Application
+                .getTranslator()
+                .translate("bake" + ".ask_fortification"), true
+        );
+
+        if (doFortifications.isEmpty()) {
+            return;
+        }
+
+        var resFut = CompletableFuture.supplyAsync(() -> {
+            var res = this.sim.bakeForAllLeyLines(
+                threadCount, doFortifications.get(), p -> {
+                    miniStrings.push(p.right().toMiniString(p.key()));
+                }, dialog
+            );
+            miniStrings.bubbleSort(Comparator.comparingInt(s -> Integer.parseInt(
+                s.split(";")[0])));
+            return res;
+        });
+
+        dialog.setOnExport(() -> {
+            Path outDir = this.chooseOutputDir();
+
+            var res = resFut.join();
+
+            // populate directory
+            System.out.println("poping");
+
+            // sim summary
+            Path simSummaryPath = outDir.resolve(Application
+                                                     .getTranslator()
+                                                     .translate(
+                                                         "output.sim_summary_file_name") +
+                                                 ".txt");
+            res.createSimSummaryFile(simSummaryPath);
+
+            // earthquakes
+            var iter = miniStrings.iterator();
+            StringBuilder content = new StringBuilder();
+            while (iter.hasNext()) {
+                var next = iter.next();
+                content.append(next).append("\n");
+            }
+
+            Path earthquakesPath = outDir.resolve(Application
+                .getTranslator()
+                .translate("output.earthquakes_file_name"));
+            writeOutputFile(earthquakesPath, content.toString());
+
+            // risk districts
+            StringBuilder riskDistrictsContent = new StringBuilder();
+
+            res.getRiskDistricts().iterator().forEachRemaining(pair -> {
+                var district = pair.key();
+                var isolated = pair.value().left();
+                var unplaced = pair.value().right();
+
+                riskDistrictsContent.append(String.join(
+                    ";",
+                    district.getId(),
+                    String.valueOf(isolated),
+                    String.valueOf(unplaced)
+                )).append("\n");
+            });
+            writeOutputFile(
+                outDir.resolve(Application
+                    .getTranslator()
+                    .translate("output.risk_districts_file_name")),
+                riskDistrictsContent.toString()
+            );
+
+            // risk roads
+            StringBuilder riskRoadsContent = new StringBuilder();
+
+            res.getRiskRoads().iterator().forEachRemaining(pair -> {
+                var road = pair.key();
+                var destroyedCount = pair.value().left();
+                var criticalCount = pair.value().right();
+
+                riskRoadsContent.append(String.join(
+                    ";",
+                    road.getId(),
+                    String.valueOf(destroyedCount),
+                    String.valueOf(criticalCount)
+                )).append("\n");
+            });
+            writeOutputFile(
+                outDir.resolve(Application
+                    .getTranslator()
+                    .translate("output" + ".risk_roads_file_name")),
+                riskRoadsContent.toString()
+            );
+
+            // risk zones
+            StringBuilder riskZonesContent = new StringBuilder();
+
+            res.getRiskZones().iterator().forEachRemaining(pair -> {
+                var zone = pair.key();
+                var full = pair.value();
+
+                riskZonesContent
+                    .append(String.join(
+                        ";",
+                        zone.getId(),
+                        String.valueOf(full)
+                    ))
+                    .append("\n");
+            });
+            writeOutputFile(
+                outDir.resolve(Application
+                    .getTranslator()
+                    .translate("output" + ".risk_zones_file_name")),
+                riskZonesContent.toString()
+            );
+        });
+
+        dialog.setOnSelectWorst(() -> Pair.of(
+            this.getSimView(),
+            resFut.join().worstEarthquake()
+        ));
+
+        dialog.setVisible(true);
+    }
+
     public Theme getTheme() {
         return this.theme;
     }
@@ -326,14 +564,17 @@ public class SimWindow {
     }
 
     public void dispose() {
+        this.playground.close();
         this.frame.dispose();
     }
 
-    public OptionalInt askForRangedInteger(int min, int max) {
+    public OptionalInt askForRangedInteger(int min, int max, String question) {
         int id = 0;
         String input = JOptionPane.showInputDialog(
             this.frame,
             String.format(
+                Application.getTranslator().translate(question) +
+                " " +
                 Application.getTranslator().translate("input.integer_ranged"),
                 min,
                 max

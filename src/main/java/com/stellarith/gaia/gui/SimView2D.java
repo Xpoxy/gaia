@@ -13,17 +13,27 @@ import com.stellarith.gaia.gui.renderer.PolygonRenderer2D;
 import com.stellarith.gaia.gui.renderer.StarRenderer2D;
 import com.stellarith.gaia.sim.Simulation;
 import com.stellarith.gaia.sim.earthquake.Earthquake;
-import com.stellarith.gaia.sim.earthquake.Scenario;
 import com.stellarith.gaia.sim.types.District;
+import com.stellarith.gaia.sim.types.Hoverable;
+import com.stellarith.gaia.sim.types.Infoable;
 import com.stellarith.gaia.sim.types.LeyLine;
 import com.stellarith.gaia.sim.types.Node;
 import com.stellarith.gaia.sim.types.Path;
 import com.stellarith.gaia.sim.types.Place;
 import com.stellarith.gaia.sim.types.Road;
-import com.stellarith.gaia.sim.types.Storage;
+import com.stellarith.gaia.sim.types.Selectable;
+import com.stellarith.gaia.sim.types.Visuality;
+import com.stellarith.gaia.sim.SimulationRound;
+import com.stellarith.gaia.sim.types.mut.DistrictMut;
+import com.stellarith.gaia.sim.types.mut.EvacuationZoneMut;
+import com.stellarith.gaia.sim.types.mut.NodeMut;
+import com.stellarith.gaia.sim.types.mut.PlaceMut;
+import com.stellarith.gaia.sim.types.mut.RoadMut;
+import com.stellarith.gaia.sim.types.mut.StorageMut;
 import com.stellarith.gui.Theme;
 import com.stellarith.gui.color.DiffuseColor;
 import com.stellarith.hash.Hashers;
+import com.stellarith.math.Constants;
 import com.stellarith.math.EarthquakeMath;
 import com.stellarith.math.Vector2;
 import com.stellarith.starjust.render2d.Renderer2D;
@@ -33,6 +43,7 @@ import com.stellarith.starjust.render2d.gui.WorldView2D;
 import com.stellarith.util.Opt;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.StringJoiner;
@@ -40,6 +51,10 @@ import java.util.function.Supplier;
 import javax.swing.JTextArea;
 import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class SimView2D extends WorldView2D {
@@ -48,6 +63,8 @@ public class SimView2D extends WorldView2D {
     private static final double WIDTH = 6.0;
     private static final double STORAGE_SIZE = 8.0;
     private static final double ZOOM = 4000.0;
+    private static final double LEYLINE_DETECTION_RANGE = 100.0;
+    private static final double PLACE_DETECTION_RANGE = 100.0;
 
     private static final int GRID_Z_INDEX = -10;
     private static final int ROAD_Z_INDEX = -5;
@@ -57,13 +74,15 @@ public class SimView2D extends WorldView2D {
     private static final int STORAGE_Z_INDEX = 15;
     private static final int QUAKE_Z_INDEX = 20;
 
+    private final SimWindow window;
+
     private final JTextArea hoverText;
-    private final JTextPane statusText;
+    private final JTextPane selectionText;
     private final JTextPane summaryText;
     private final HashMap<String, Supplier<Boolean>> layers;
-    private final HashMap<Node, Sculpture2D.Instance> nodeInstances;
-    private final HashMap<Road, Sculpture2D.Instance> roadInstances;
-    private final HashMap<District, Sculpture2D.Instance> districtInstances;
+    private final HashMap<NodeMut, Sculpture2D.Instance> nodeInstances;
+    private final HashMap<RoadMut, Sculpture2D.Instance> roadInstances;
+    private final HashMap<DistrictMut, Sculpture2D.Instance> districtInstances;
     private final List<Pair<Earthquake, Sculpture2D<Graphics2D>>> quakes;
     @Nullable
     private HashMap<LeyLine, Sculpture2D.Instance> leyLineInstances;
@@ -75,13 +94,12 @@ public class SimView2D extends WorldView2D {
     private Sculpture2D<Graphics2D> destroyedRoad = null;
     private Sculpture2D<Graphics2D> regularDistrict = null;
     private Sculpture2D<Graphics2D> isolatedDistrict = null;
-    private Place selected;
-    private Place hovered;
+    private Selectable<SimulationRound> selected;
+    private Hoverable<SimulationRound> hovered;
 
-    public SimView2D(
-        World2D<Graphics2D> world
-    ) {
+    public SimView2D(World2D<Graphics2D> world, SimWindow window) {
         super(world);
+        this.window = window;
         this.setLayout(null);
         JTextArea hoverText = new JTextArea();
         hoverText.setEditable(false);
@@ -89,24 +107,20 @@ public class SimView2D extends WorldView2D {
         this.hoverText = hoverText;
         JTextPane statusText = new JTextPane();
         statusText.setEditable(false);
-        statusText.setSize(statusText.getPreferredSize());
-        statusText.setLocation(10, 10);
         statusText.setVisible(false);
         this.add(statusText);
-        this.statusText = statusText;
+        this.selectionText = statusText;
         JTextPane summaryText = new JTextPane();
         summaryText.setEditable(false);
-        summaryText.setSize(summaryText.getPreferredSize());
-        summaryText.setLocation(10, 10);
         summaryText.setVisible(false);
         this.add(summaryText);
         this.summaryText = summaryText;
         this.layers = new HashMap<>(Hashers.STRING);
         this.leyLineInstances = new HashMap<>(Place.HASHER);
         this.quakes = new Vec<>();
-        this.nodeInstances = new HashMap<>(Place.HASHER);
-        this.roadInstances = new HashMap<>(Place.HASHER);
-        this.districtInstances = new HashMap<>(Place.HASHER);
+        this.nodeInstances = new HashMap<>(NodeMut.HASHER);
+        this.roadInstances = new HashMap<>(RoadMut.HASHER);
+        this.districtInstances = new HashMap<>(DistrictMut.HASHER);
         this.hovered = null;
 
         this.hiddenSculpture = new Sculpture2D<>(new Renderer2D.Dummy<>());
@@ -120,18 +134,18 @@ public class SimView2D extends WorldView2D {
                     var hovered = SimView2D.this.hovered;
                     if (sel != null) {
                         SimView2D.this.deselect();
-                    } else if (hovered != null) {
-                        SimView2D.this.select(hovered);
+                    } else if (hovered instanceof Selectable<SimulationRound> selectable) {
+                        SimView2D.this.select(selectable);
                     }
                 }
             }
         });
     }
 
-    private static String getPlaceInfo(Place place) {
+    private static String getInfo(List<Pair<String, Supplier<Object>>> fields) {
         var joiner = new StringJoiner("\n");
         var translator = Application.getTranslator();
-        for (Pair<String, Supplier<Object>> infoField : place.getInfoFields()) {
+        for (Pair<String, Supplier<Object>> infoField : fields) {
             joiner.add(translator.translate(infoField.key()) +
                        ": " +
                        infoField.value().get());
@@ -139,15 +153,65 @@ public class SimView2D extends WorldView2D {
         return joiner.toString();
     }
 
-    private Vector2 realToDrawPos(Vector2 pos, Scenario sce) {
+    private static String getInfo(Infoable infoable) {
+        return getInfo(infoable.getInfoFields());
+    }
+
+    @Override
+    public void doLayout() {
+        super.doLayout();
+
+        int margin = 10;
+
+        this.selectionText.setSize(Short.MAX_VALUE, Short.MAX_VALUE);
+        Dimension statusSize = this.selectionText.getPreferredSize();
+        this.selectionText.setBounds(
+            margin,
+            margin,
+            statusSize.width,
+            statusSize.height
+        );
+
+        this.summaryText.setSize(Short.MAX_VALUE, Short.MAX_VALUE);
+        Dimension summarySize = this.summaryText.getPreferredSize();
+        this.summaryText.setBounds(
+            margin,
+            this.getHeight() - summarySize.height - margin,
+            summarySize.width,
+            summarySize.height
+        );
+    }
+
+    private Vector2 realToDrawPos(Vector2 pos) {
+        var sce = this.window.getSimulation().getScenario();
         return pos
             .sub(Vector2.X_AXIS.mul(sce.getMedianLatitude()))
             .sub(Vector2.Y_AXIS.mul(sce.getMedianLongitude()))
             .mul(ZOOM);
     }
 
-    private void drawLeyLines(Simulation sim, Supplier<Theme> themeSupplier) {
-        var baseColor = new DiffuseColor(themeSupplier, "road.diffuse");
+    private double kmToDraw(double km) {
+        return Math.toDegrees(Math.max(0.0, km) / Constants.EARTH_RADIUS) *
+               ZOOM;
+    }
+
+    public Simulation getSimulation() {
+        return this.window.getSimulation();
+    }
+
+    public SimulationRound getPlayground() {
+        return this.window.getPlayground();
+    }
+
+    public int getGeneration() {
+        return this.getPlayground().getGeneration();
+    }
+
+    private void drawLeyLines() {
+        var baseColor = new DiffuseColor(
+            this.getThemeSupplier(),
+            "road.diffuse"
+        );
         var regularRenderer = new PolygonRenderer2D(
             baseColor,
             baseColor.contrasted(),
@@ -159,19 +223,22 @@ public class SimView2D extends WorldView2D {
         var sculpt = new Sculpture2D<>(regularRenderer);
         sculpt.setZIndex(GRID_Z_INDEX);
 
-        var sce = sim.getScenario();
-        this.leyLineInstances = sim.generateLeyLines().map(
-            (id, leyLine) -> {
-                var inst = sculpt.instantiate();
-                inst.setPosition(realToDrawPos(leyLine.getPosition(), sce));
-                return Pair.of(leyLine, inst);
-            }, () -> new HashMap<>(Place.HASHER)
-        );
+        this.leyLineInstances = this.window
+            .getSimulation()
+            .generateLeyLines()
+            .map(
+                (id, leyLine) -> {
+                    var inst = sculpt.instantiate();
+                    inst.setPosition(this.realToDrawPos(leyLine.getPosition()));
+                    return Pair.of(leyLine, inst);
+                }, () -> new HashMap<>(Place.HASHER)
+            );
 
         this.getWorld().addSculpture(sculpt);
     }
 
-    private void drawRoads(Simulation sim, Supplier<Theme> themeSupplier) {
+    private void drawRoads() {
+        var themeSupplier = this.getThemeSupplier();
         var baseColor = new DiffuseColor(themeSupplier, "road.diffuse");
         var regularRenderer = new LineRenderer2D(
             baseColor,
@@ -238,7 +305,7 @@ public class SimView2D extends WorldView2D {
         var distroSculpt = new Sculpture2D<>(distroRenderer);
         distroSculpt.setZIndex(ROAD_Z_INDEX);
 
-        var sce = sim.getScenario();
+        var sim = this.getSimulation();
         sim.getRegistrar().getRoads().forEachRemaining(p -> {
             Road road = p.value();
             var angle = -road
@@ -247,12 +314,15 @@ public class SimView2D extends WorldView2D {
                 .sub(road.getEnd().getPosition())
                 .angleTo(Vector2.Y_AXIS);
             var inst = regularSculpt.instantiate();
-            inst.setPosition(realToDrawPos(road.getPosition(), sce));
+            inst.setPosition(this.realToDrawPos(road.getPosition()));
             inst.setRotation(angle);
             inst.setScale(inst
                 .getScale()
                 .mul(new Vector2(1.0, road.getLength() / ZOOM * 16.0)));
-            this.roadInstances.insert(road, inst);
+            this.roadInstances.insert(
+                (RoadMut) road.asMut(this.getGeneration()),
+                inst
+            );
         });
 
         var world = this.getWorld();
@@ -268,8 +338,11 @@ public class SimView2D extends WorldView2D {
         this.distroRoad = distroSculpt;
     }
 
-    private void drawNodes(Simulation sim, Supplier<Theme> themeSupplier) {
-        var baseColor = new DiffuseColor(themeSupplier, "node.diffuse");
+    private void drawNodes() {
+        var baseColor = new DiffuseColor(
+            this.getThemeSupplier(),
+            "node.diffuse"
+        );
         var sculpt = new Sculpture2D<>(new CircleRenderer2D(
             baseColor,
             baseColor.contrasted(),
@@ -277,17 +350,20 @@ public class SimView2D extends WorldView2D {
             WIDTH_SMALL
         ));
         sculpt.setZIndex(NODE_Z_INDEX);
-        var sce = sim.getScenario();
-        sim.getRegistrar().getNodes().forEachRemaining(p -> {
+        this.getSimulation().getRegistrar().getNodes().forEachRemaining(p -> {
             Node node = p.value();
             var inst = sculpt.instantiate();
-            inst.setPosition(realToDrawPos(node.getPosition(), sce));
-            this.nodeInstances.insert(node, inst);
+            inst.setPosition(this.realToDrawPos(node.getPosition()));
+            this.nodeInstances.insert(
+                (NodeMut) node.asMut(this.getGeneration()),
+                inst
+            );
         });
         this.getWorld().addSculpture(sculpt);
     }
 
-    private void drawDistricts(Simulation sim, Supplier<Theme> themeSupplier) {
+    private void drawDistricts() {
+        var themeSupplier = this.getThemeSupplier();
         var regularColor = new DiffuseColor(themeSupplier, "district.diffuse");
         var regular = new Sculpture2D<>(new CircleRenderer2D(
             regularColor,
@@ -313,22 +389,30 @@ public class SimView2D extends WorldView2D {
         ));
         isolated.setZIndex(DISTRICT_Z_INDEX);
 
-        sim.getRegistrar().getDistricts().forEachRemaining(dist -> {
-            District district = dist.value();
-            var inst = regular.instantiate();
-            inst.setPosition(this.nodeInstances
-                .get(district.getNode())
-                .getPosition());
-            this.districtInstances.insert(district, inst);
-        });
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getDistricts()
+            .forEachRemaining(dist -> {
+                District district = dist.value();
+                var districtMut = (DistrictMut) district.asMut(this.getGeneration());
+                var inst = regular.instantiate();
+                inst.setPosition(this.nodeInstances
+                    .get(districtMut.getNode())
+                    .getPosition());
+                this.districtInstances.insert(districtMut, inst);
+            });
         this.getWorld().addSculpture(regular);
         this.regularDistrict = regular;
         this.getWorld().addSculpture(isolated);
         this.isolatedDistrict = isolated;
     }
 
-    private void drawEvacZones(Simulation sim, Supplier<Theme> themeSupplier) {
-        var baseColor = new DiffuseColor(themeSupplier, "evac.diffuse");
+    private void drawEvacZones() {
+        var baseColor = new DiffuseColor(
+            this.getThemeSupplier(),
+            "evac.diffuse"
+        );
         var sculpt = new Sculpture2D<>(new BoxRenderer2D(
             baseColor,
             baseColor.contrasted(),
@@ -337,18 +421,28 @@ public class SimView2D extends WorldView2D {
             WIDTH
         ));
         sculpt.setZIndex(EVAC_Z_INDEX);
-        sim.getRegistrar().getEvacuationZones().forEachRemaining(evac -> {
-            sculpt
-                .instantiate()
-                .setPosition(this.nodeInstances
-                    .get(evac.value().getNode())
-                    .getPosition());
-        });
+        this
+            .getSimulation()
+            .getRegistrar()
+            .getEvacuationZones()
+            .forEachRemaining(evac -> {
+                var evacMut = (EvacuationZoneMut) evac
+                    .value()
+                    .asMut(this.getGeneration());
+                sculpt
+                    .instantiate()
+                    .setPosition(this.nodeInstances
+                        .get(evacMut.getNode())
+                        .getPosition());
+            });
         this.getWorld().addSculpture(sculpt);
     }
 
-    private void drawStorages(Simulation sim, Supplier<Theme> themeSupplier) {
-        var baseColor = new DiffuseColor(themeSupplier, "storage.diffuse");
+    private void drawStorages() {
+        var baseColor = new DiffuseColor(
+            this.getThemeSupplier(),
+            "storage.diffuse"
+        );
         var sculpt = new Sculpture2D<>(new PolygonRenderer2D(
             baseColor,
             baseColor.contrasted(),
@@ -358,24 +452,36 @@ public class SimView2D extends WorldView2D {
             3
         ));
         sculpt.setZIndex(STORAGE_Z_INDEX);
-        sim.getRegistrar().getStorages().forEachRemaining(storage -> {
-            sculpt
-                .instantiate()
-                .setPosition(this.nodeInstances
-                    .get(storage.value().getNode())
-                    .getPosition());
-        });
+        this.window
+            .getSimulation()
+            .getRegistrar()
+            .getStorages()
+            .forEachRemaining(storage -> {
+                var storageMut = (StorageMut) storage
+                    .value()
+                    .asMut(this.getGeneration());
+                sculpt
+                    .instantiate()
+                    .setPosition(this.nodeInstances
+                        .get(storageMut.getNode())
+                        .getPosition());
+            });
         this.getWorld().addSculpture(sculpt);
     }
 
+    private Supplier<Theme> getThemeSupplier() {
+        return this.window::getTheme;
+    }
+
     public void drawEarthquake(
-        Earthquake quake,
-        Scenario sce,
-        Supplier<Theme> themeSupplier
+        Earthquake quake
     ) {
-        var baseColor = new DiffuseColor(themeSupplier, "earthquake.diffuse");
+        var baseColor = new DiffuseColor(
+            this.getThemeSupplier(),
+            "earthquake.diffuse"
+        );
         var rangeColor = new DiffuseColor(
-            themeSupplier,
+            this.getThemeSupplier(),
             "earthquake.range.diffuse"
         );
         var first = EarthquakeMath.calculateImpactDistance(
@@ -401,7 +507,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            first * ZOOM / 2.0,
+            this.kmToDraw(first),
             1.0,
             WIDTH_SMALL,
             0.0
@@ -409,7 +515,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            second * ZOOM / 2.0,
+            this.kmToDraw(second),
             1.0,
             WIDTH_SMALL * 4.0,
             WIDTH_SMALL * 3.0
@@ -417,7 +523,7 @@ public class SimView2D extends WorldView2D {
             rangeColor,
             rangeColor.contrasted(),
             1.0,
-            third * ZOOM / 2.0,
+            this.kmToDraw(third),
             1.0,
             WIDTH_SMALL,
             WIDTH_SMALL * 3.0
@@ -427,7 +533,7 @@ public class SimView2D extends WorldView2D {
         this.getWorld().addSculpture(sculpt);
 
         this.quakes.push(Pair.of(quake, sculpt));
-        sculpt.instantiate().setPosition(realToDrawPos(quake.position(), sce));
+        sculpt.instantiate().setPosition(this.realToDrawPos(quake.position()));
     }
 
     private void clearQuakes() {
@@ -437,39 +543,85 @@ public class SimView2D extends WorldView2D {
         this.quakes.clear();
     }
 
-    public void repopulate(Simulation sim, Supplier<Theme> themeSupplier) {
-        sim.clearStruckListeners();
-        sim.addStruckListener(e -> this.drawEarthquake(
-            e.key(),
-            sim.getScenario(),
-            themeSupplier
-        ));
-        sim.clearResetListeners();
-        sim.addResetListener(e -> {
+    public void repopulate() {
+        this.deHover();
+        this.deselect();
+        var sim = this.getPlayground();
+        sim.getStruckEvent().clearListeners();
+        sim.getStruckEvent().addListener(e -> {
+            this.drawEarthquake(e.key());
+            this.updateVisuals((Visuality.all()));
+            this.updateSummary();
+        });
+        sim.getResetEvent().clearListeners();
+        sim.getResetEvent().addListener(e -> {
             this.clearQuakes();
         });
+
         this.leyLineInstances = null;
         this.roadInstances.clear();
         this.nodeInstances.clear();
         this.getWorld().clear();
-        this.drawLeyLines(sim, themeSupplier);
-        this.drawRoads(sim, themeSupplier);
-        this.drawNodes(sim, themeSupplier);
-        this.drawDistricts(sim, themeSupplier);
-        this.drawEvacZones(sim, themeSupplier);
-        this.drawStorages(sim, themeSupplier);
-        sim
-            .getStruckQuakes()
-            .forEachRemaining(quake -> this.drawEarthquake(
-                quake.key(),
-                sim.getScenario(),
-                themeSupplier
-            ));
-        this.updateVisuals();
+        this.drawLeyLines();
+        this.drawRoads();
+        this.drawNodes();
+        this.drawDistricts();
+        this.drawEvacZones();
+        this.drawStorages();
+        this.window
+            .getPlayground()
+            .getEarthquakes()
+            .forEachRemaining(quake -> this.drawEarthquake(quake.key()));
+
+        this.updateVisuals(Visuality.all());
+        this.updateSummary();
     }
 
-    public void updateRoadVisuals() {
-        for (Pair<Road, Sculpture2D.Instance> pair : this.roadInstances) {
+    public void showEvacPath(DistrictMut district) {
+        if (!Opt.mapOr(this.layers.get("assignment"), Supplier::get, true)) {
+            return;
+        }
+
+        var path = district.getEvacuationPath();
+        if (path != null) {
+            var roads = path.roads();
+            if (roads == null) {
+                return;
+            }
+            roads.forEachRemaining(road -> {
+                var inst = this.roadInstances.get((RoadMut) road.asMut(this.getGeneration()));
+                if (inst != null) {
+                    inst.transferTo(this.evacRoad);
+                }
+            });
+        }
+    }
+
+    public void showDistroPath(StorageMut storage) {
+        if (!Opt.mapOr(this.layers.get("distribution"), Supplier::get, true)) {
+            return;
+        }
+
+        var path = storage.getDistributionPath();
+        if (path == null) {
+            return;
+        }
+
+        var roads = path.roads();
+        if (roads == null) {
+            return;
+        }
+
+        roads.forEachRemaining(road -> {
+            var inst = this.roadInstances.get((RoadMut) road.asMut(this.getGeneration()));
+            if (inst != null) {
+                inst.transferTo(this.distroRoad);
+            }
+        });
+    }
+
+    private void updateRoadVisuals() {
+        for (Pair<RoadMut, Sculpture2D.Instance> pair : this.roadInstances) {
             if (pair.key().isDestroyed()) {
                 pair
                     .value()
@@ -484,91 +636,70 @@ public class SimView2D extends WorldView2D {
                 this.layers.get("critical"),
                 Supplier::get,
                 true
-            ) &&
-                       pair.key().isCritical()) {
-                pair.value().transferTo(this.criticalRoad);
+            )) {
+                var criticality = pair.key().getCritical();
+                if (criticality.orElse(false)) {
+                    pair.value().transferTo(this.criticalRoad);
+                } else {
+                    pair.value().transferTo(this.regularRoad);
+                }
             } else {
                 pair.value().transferTo(this.regularRoad);
             }
         }
 
-        if (this.selected instanceof District district) {
+        if (this.selected instanceof DistrictMut district) {
             this.showEvacPath(district);
         }
-        if (this.hovered instanceof District district) {
+        if (this.hovered instanceof DistrictMut district) {
             this.showEvacPath(district);
         }
 
-        if (this.selected instanceof Storage sto) {
-            this.showDistroPath(sto);
+        if (this.selected instanceof StorageMut storage) {
+            this.showDistroPath(storage);
         }
-        if (this.hovered instanceof Storage sto) {
-            this.showDistroPath(sto);
+        if (this.hovered instanceof StorageMut storage) {
+            this.showDistroPath(storage);
         }
     }
 
-    public void showEvacPath(District district) {
-        if (!Opt.mapOr(this.layers.get("assignment"), Supplier::get, true)) {
-            return;
-        }
-
-        var path = district.getEvacuationPath();
-        if (path != null) {
-            var roads = path.roads();
-            if (roads == null) {
-                return;
-            }
-            roads.forEachRemaining(road -> {
-                var inst = this.roadInstances.get(road);
-                if (inst != null) {
-                    inst.transferTo(this.evacRoad);
+    private void updateDistrictVisuals() {
+        for (Pair<DistrictMut, Sculpture2D.Instance> pair : this.districtInstances) {
+            if (Opt.mapOr(this.layers.get("isolation"), Supplier::get, true)) {
+                var iso = pair.key().getIsolation();
+                if (iso.orElse(true)) {
+                    pair.value().transferTo(this.isolatedDistrict);
+                    continue;
                 }
-            });
-        }
-    }
-
-    public void showDistroPath(Storage storage) {
-        if (!Opt.mapOr(this.layers.get("distribution"), Supplier::get, true)) {
-            return;
-        }
-
-        Path path = storage.getDistroPath();
-        if (path != null) {
-            var roads = path.roads();
-            if (roads == null) {
-                return;
             }
-            roads.forEachRemaining(road -> {
-                var inst = this.roadInstances.get(road);
-                if (inst != null) {
-                    inst.transferTo(this.distroRoad);
-                }
-            });
+            pair.value().transferTo(this.regularDistrict);
         }
     }
 
-    public void updateDistrictVisuals() {
-        for (Pair<District, Sculpture2D.Instance> pair : this.districtInstances) {
-            if (Opt.mapOr(this.layers.get("isolation"), Supplier::get, true) &&
-                pair.key().isIsolated()) {
-                pair.value().transferTo(this.isolatedDistrict);
-            } else {
-                pair.value().transferTo(this.regularDistrict);
-            }
-        }
+    private void updateDistributionVisuals() {
+        // TODO: implement
     }
 
-    public void updateQuakeVisuals() {
+    private void updateQuakeVisuals() {
         boolean vis = Opt.mapOr(this.layers.get("damage"), Supplier::get, true);
         for (Pair<Earthquake, Sculpture2D<Graphics2D>> quake : this.quakes) {
             quake.value().setVisible(vis);
         }
     }
 
-    public void updateVisuals() {
-        this.updateRoadVisuals();
-        this.updateDistrictVisuals();
-        this.updateQuakeVisuals();
+    public void updateVisuals(byte flags) {
+        if ((flags & Visuality.ROADS) != 0) {
+            this.updateRoadVisuals();
+        }
+        if ((flags & Visuality.DISTRICTS) != 0) {
+            this.updateDistrictVisuals();
+        }
+        if ((flags & Visuality.DISTRIBUTION) != 0) {
+            this.updateDistributionVisuals();
+        }
+        if ((flags & Visuality.EARTHQUAKES) != 0) {
+            this.updateQuakeVisuals();
+        }
     }
 
     public void setLayerGetter(String key, Supplier<Boolean> value) {
@@ -579,62 +710,64 @@ public class SimView2D extends WorldView2D {
         this.setLayerGetter(key, () -> value);
     }
 
-    public void select(Place place) {
-        Place old = this.selected;
-        if (place != null && !place.onSelect()) {
+    public void select(@Nullable Selectable<SimulationRound> selectable) {
+        byte visuals = Visuality.none();
+        if (this.selected instanceof PlaceMut<?> oldPlace) {
+            visuals |= oldPlace.updateVisualsOnSelect();
+        }
+        this.deHover();
+        if (selectable == null || !selectable.onSelect(this.getPlayground())) {
             this.selected = null;
+            this.updateVisuals(visuals);
+            this.selectionText.setVisible(false);
             return;
         }
-        this.selected = place;
-        if ((old != null && old.updateRoadVisualsOnSelect()) ||
-            (place != null && place.updateRoadVisualsOnSelect()) ||
-            (this.hovered != null && this.hovered.updateRoadVisualsOnHover())) {
-            this.hovered = null;
-            this.updateRoadVisuals();
+        visuals |= selectable.updateVisualsOnSelect();
+        this.selected = selectable;
+
+        var doc = this.selectionText.getStyledDocument();
+        var boldAttr = new SimpleAttributeSet();
+        this.selectionText.setText("");
+        StyleConstants.setBold(boldAttr, true);
+        try {
+            doc.insertString(
+                doc.getLength(),
+                Application.getTranslator().translate("selected") + "\n",
+                boldAttr
+            );
+            doc.insertString(doc.getLength(), getInfo(selectable), null);
+        } catch (BadLocationException e) {
+            throw new RuntimeException(e);
         }
-        if (place == null) {
-            this.statusText.setVisible(false);
-        } else {
-            this.statusText.setText(Application
-                                        .getTranslator()
-                                        .translate("selected") +
-                                    "\n" +
-                                    getPlaceInfo(place));
-            this.statusText.setSize(this.statusText.getPreferredSize());
-            this.statusText.setLocation(10, 10);
-            this.statusText.setVisible(true);
-        }
-        this.hoverText.setVisible(false);
+        this.selectionText.setSize(this.selectionText.getPreferredSize());
+        this.selectionText.setLocation(10, 10);
+        this.selectionText.setVisible(true);
+
+        this.updateVisuals(visuals);
     }
 
     public void deselect() {
         this.select(null);
     }
 
-    public void updateBehavior(double _dt) {
-        if (this.selected != null) {
-            return;
-        }
-
+    @Nullable
+    private Pair<LeyLine, Double> findClosestLeyLine(
+        Vector2 pos,
+        double length
+    ) {
         Dimension size = this.getSize();
-
-        var cam = this.getWorld().getMainCamera();
-        var mousePosRaw = this.getMousePosition();
-        if (mousePosRaw == null) {
-            this.hoverText.setVisible(false);
-            return;
-        }
-        var mousePos = new Vector2(mousePosRaw.x, mousePosRaw.y);
-        mousePosRaw.translate(10, 10);
-        this.hoverText.setSize(this.hoverText.getPreferredSize());
-        this.hoverText.setLocation(mousePosRaw);
-
-        double bestLength = Double.MAX_VALUE;
-        Place best = null;
         var half = new Vector2(
             (double) size.width / 2.0,
             (double) size.height / 2.0
         );
+        var cam = this.getWorld().getMainCamera();
+        double bestLeyLineLength = length *
+                                   this
+                                       .getWorld()
+                                       .getMainCamera()
+                                       .getZoom()
+                                       .lengthSquared();
+        LeyLine bestLeyLine = null;
         if (this.leyLineInstances != null) {
             for (Pair<LeyLine, Sculpture2D.Instance> leyLineInstance : this.leyLineInstances) {
                 double len = cam
@@ -642,18 +775,44 @@ public class SimView2D extends WorldView2D {
                         half,
                         leyLineInstance.value().getPosition()
                     )
-                    .sub(mousePos)
+                    .sub(pos)
                     .lengthSquared();
-                if (bestLength > len) {
-                    bestLength = len;
-                    best = leyLineInstance.key();
+                if (bestLeyLineLength > len) {
+                    bestLeyLineLength = len;
+                    bestLeyLine = leyLineInstance.key();
                 }
             }
         }
-        for (Pair<Node, Sculpture2D.Instance> nodeInstance : this.nodeInstances) {
+
+        if (bestLeyLine == null) {
+            return null;
+        }
+
+        return Pair.of(bestLeyLine, bestLeyLineLength);
+    }
+
+    @Nullable
+    private Pair<PlaceMut<?>, Double> findClosestPlace(
+        Vector2 pos,
+        double length
+    ) {
+        Dimension size = this.getSize();
+        var half = new Vector2(
+            (double) size.width / 2.0,
+            (double) size.height / 2.0
+        );
+        var cam = this.getWorld().getMainCamera();
+        double bestLength = length *
+                            this
+                                .getWorld()
+                                .getMainCamera()
+                                .getZoom()
+                                .lengthSquared();
+        NodeMut best = null;
+        for (Pair<NodeMut, Sculpture2D.Instance> nodeInstance : this.nodeInstances) {
             double len = cam
                 .toScreenPosition(half, nodeInstance.value().getPosition())
-                .sub(mousePos)
+                .sub(pos)
                 .lengthSquared();
             if (bestLength > len) {
                 bestLength = len;
@@ -661,43 +820,95 @@ public class SimView2D extends WorldView2D {
             }
         }
 
-        if (bestLength >
-            100.0 * this.getWorld().getMainCamera().getZoom().lengthSquared()) {
-            if (this.hovered != null) {
-                if (this.hovered.updateRoadVisualsOnHover()) {
-                    this.updateRoadVisuals();
-                }
-                this.hovered = null;
-            }
-            this.hoverText.setVisible(false);
+        if (best == null) {
+            return null;
+        }
+
+        var assoc = best.getAssociated();
+        return Pair.of(assoc == null ? best : assoc, bestLength);
+    }
+
+    private void deHover() {
+        this.hoverText.setVisible(false);
+        if (this.hovered == null) {
             return;
         }
 
-        this.hoverText.setVisible(true);
-        if (best != null && best != this.hovered) {
-            Place place = best;
-            if (best instanceof Node node) {
-                var assoc = node.getAssociated();
-                place = assoc == null ? best : assoc;
-            }
-            this.hoverText.setText(getPlaceInfo(place));
-            Place old = this.hovered;
-            if (old != place) {
-                this.hovered = place;
-                if ((old != null && old.updateRoadVisualsOnHover()) ||
-                    place.updateRoadVisualsOnHover()) {
-                    this.updateRoadVisuals();
-                }
-            }
+        byte visuals = this.hovered.updateVisualsOnHover();
+        this.hovered = null;
+        this.updateVisuals(visuals);
+    }
+
+    private void hover(
+        @NotNull Hoverable<SimulationRound> hoverable,
+        Point pos
+    ) {
+        if (this.hovered == hoverable) {
+            return;
         }
+
+        byte visuals = Visuality.none();
+        if (this.hovered != null) {
+            visuals |= this.hovered.updateVisualsOnHover();
+        }
+        visuals |= hoverable.updateVisualsOnHover();
+        this.hovered = hoverable;
+        this.updateVisuals(visuals);
+
+        this.hoverText.setText(getInfo(hoverable));
+        this.hoverText.setSize(this.hoverText.getPreferredSize());
+        this.hoverText.setLocation(pos);
+        this.hoverText.setVisible(true);
+    }
+
+    private void updateHover() {
+        if (this.selected != null) {
+            return;
+        }
+
+        var mousePosRaw = this.getMousePosition();
+        if (mousePosRaw == null) {
+            this.deHover();
+            return;
+        }
+        var mousePos = new Vector2(mousePosRaw.x, mousePosRaw.y);
+        mousePosRaw.translate(10, 10);
+        this.hoverText.setLocation(mousePosRaw);
+
+        var bestPlace = this.findClosestPlace(mousePos, PLACE_DETECTION_RANGE);
+        if (bestPlace != null &&
+            bestPlace.right() < PLACE_DETECTION_RANGE / 3.0) {
+            this.hover(bestPlace.left(), mousePosRaw);
+            return;
+        }
+
+        var bestLeyLine = this.findClosestLeyLine(
+            mousePos,
+            LEYLINE_DETECTION_RANGE
+        );
+        if (bestLeyLine != null &&
+            bestLeyLine.right() <
+            Opt.mapOr(bestPlace, Pair::right, Double.MAX_VALUE)) {
+            this.hover(bestLeyLine.left(), mousePosRaw);
+            return;
+        } else if (bestPlace != null) {
+            this.hover(bestPlace.left(), mousePosRaw);
+            return;
+        }
+
+        this.deHover();
+    }
+
+    public void updateBehavior(double _dt) {
+        this.updateHover();
     }
 
     public boolean selectNodeById(String id) {
-        for (Pair<Node, Sculpture2D.Instance> pair : this.nodeInstances) {
+        for (Pair<NodeMut, Sculpture2D.Instance> pair : this.nodeInstances) {
             var assoc = pair.key().getAssociated();
-            Place place = assoc == null ? pair.key() : assoc;
-            if (pair.key().getId().equals(id) ||
-                (assoc != null && assoc.getId().equals(id))) {
+            PlaceMut<?> place = assoc == null ? pair.key() : assoc;
+            if (pair.key().asImmutable().getId().equals(id) ||
+                (assoc != null && assoc.asImmutable().getId().equals(id))) {
                 //                this
                 //                    .getWorld()
                 //                    .getMainCamera()
@@ -713,13 +924,29 @@ public class SimView2D extends WorldView2D {
         return this.quakes.map(Pair::key, Vec::new);
     }
 
-    public void updateSummary(List<Earthquake.Summary> sums) {
-        var join = new StringJoiner("\n\n");
-        for (Earthquake.Summary summary : sums) {
-            join.add(summary.toPretty());
-        }
+    public void updateSummary() {
         this.summaryText.setVisible(true);
-        this.summaryText.setText(join.toString());
-        this.summaryText.setSize(this.summaryText.getPreferredSize());
+        var doc = this.summaryText.getStyledDocument();
+        var boldAttr = new SimpleAttributeSet();
+        StyleConstants.setBold(boldAttr, true);
+        this.summaryText.setText("");
+        if (this.getPlayground().getEarthquakeCount() < 1) {
+            return;
+        }
+        try {
+            doc.insertString(
+                doc.getLength(),
+                Application.getTranslator().translate("earthquake.summary") +
+                "\n",
+                boldAttr
+            );
+            doc.insertString(
+                doc.getLength(),
+                this.getPlayground().getLastEarthquake().right().toPretty(),
+                null
+            );
+        } catch (BadLocationException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

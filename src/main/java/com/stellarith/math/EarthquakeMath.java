@@ -33,10 +33,14 @@ public class EarthquakeMath {
         double deltaPhi = phi2 - phi1;
         double deltaLambda = lambda2 - lambda1;
 
-        double a = Math.pow(Math.sin(deltaPhi / 2), 2) +
+        double sinDeltaPhi = Math.sin(deltaPhi / 2);
+        double sinDeltaLambda = Math.sin(deltaLambda / 2);
+
+        double a = (sinDeltaPhi * sinDeltaPhi) +
                    Math.cos(phi1) *
                    Math.cos(phi2) *
-                   Math.pow(Math.sin(deltaLambda / 2), 2);
+                   (sinDeltaLambda * sinDeltaLambda);
+        a = Math.min(1.0, a);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return Constants.EARTH_RADIUS * c;

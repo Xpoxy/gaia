@@ -4,9 +4,13 @@ public class Defaulted<T> {
     private final T def;
     private T value;
 
-    private Defaulted(T def, T value) {
+    protected Defaulted(T def, T value) {
         this.def = def;
         this.value = value;
+    }
+
+    protected Defaulted(T value) {
+        this(value, value);
     }
 
     public static <T> Defaulted<T> of(T def, T value) {

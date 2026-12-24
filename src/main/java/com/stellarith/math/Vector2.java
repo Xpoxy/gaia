@@ -1,12 +1,44 @@
 package com.stellarith.math;
 
-import java.util.Objects;
+import com.stellarith.hash.Hasher;
 
 public class Vector2 {
-    public static final Vector2 ZERO = new Vector2(0.0, 0.0);
-    public static final Vector2 ONE = new Vector2(1.0, 1.0);
-    public static final Vector2 X_AXIS = new Vector2(1.0, 0.0);
-    public static final Vector2 Y_AXIS = new Vector2(0.0, 1.0);
+    public static final Hasher<Vector2> HASHER;
+    public static final Vector2 ZERO;
+    public static final Vector2 ONE;
+    public static final Vector2 X_AXIS;
+    public static final Vector2 Y_AXIS;
+
+    static {
+        HASHER = new Hasher<>() {
+            @Override
+            public int hash(Vector2 value) {
+                long h = this.mix(this.bits(value.x));
+                h = this.mix(h + this.bits(value.y));
+                return (int) h;
+            }
+
+            @Override
+            public boolean similar(Vector2 lhs, Vector2 rhs) {
+                return lhs.equals(rhs);
+            }
+
+            private long bits(double d) {
+                return Double.doubleToLongBits(d + 0.0);
+            }
+
+            private long mix(long z) {
+                // MurmurHash3 64-bit finalizer
+                z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
+                z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;
+                return z ^ (z >>> 33);
+            }
+        };
+        ZERO = new Vector2(0.0, 0.0);
+        ONE = new Vector2(1.0, 1.0);
+        X_AXIS = new Vector2(1.0, 0.0);
+        Y_AXIS = new Vector2(0.0, 1.0);
+    }
 
     public double x;
     public double y;
@@ -75,7 +107,7 @@ public class Vector2 {
 
     @Override
     public String toString() {
-        return "{" + x + ", " + y + '}';
+        return "{" + this.x + ", " + this.y + '}';
     }
 
     public double angleTo(Vector2 rhs) {
@@ -88,11 +120,11 @@ public class Vector2 {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) {
+        if (o == null || this.getClass() != o.getClass()) {
             return false;
         }
         Vector2 vector2 = (Vector2) o;
-        return Double.compare(x, vector2.x) == 0 &&
-               Double.compare(y, vector2.y) == 0;
+        return Double.compare(this.x, vector2.x) == 0 &&
+               Double.compare(this.y, vector2.y) == 0;
     }
 }

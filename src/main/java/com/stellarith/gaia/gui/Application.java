@@ -19,6 +19,7 @@ public class Application {
     }
 
     public static void run() {
+        System.setProperty("sun.java2d.opengl", "true");
         chooseSim(null);
     }
 

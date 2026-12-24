@@ -22,32 +22,46 @@ public class PriorityQueue<T> extends DoublyLinkedList<T> {
 
         while (i > 0) {
             int parent = (i - 1) / 2;
-            T parentValue = getNonNegative(parent);
-            if (comparator.compare(value, parentValue) >= 0) break;
-            setNonNegative(i, parentValue);
+            T parentValue = this.getNonNegative(parent);
+            if (this.comparator.compare(value, parentValue) >= 0) {
+                break;
+            }
+            this.setNonNegative(i, parentValue);
             i = parent;
         }
-        setNonNegative(i, value);
+        this.setNonNegative(i, value);
     }
 
     public T poll() {
-        if (this.length() == 0) return null;
+        if (this.length() == 0) {
+            return null;
+        }
 
-        T result = getNonNegative(0);
-        T last = getNonNegative(this.length() - 1);
+        T result = this.getNonNegative(0);
+        T last = this.getNonNegative(this.length() - 1);
         super.pop();
-        if (this.length() == 0) return result;
+        if (this.length() == 0) {
+            return result;
+        }
 
         int i = 0;
         while (2 * i + 1 < this.length()) {
             int child = 2 * i + 1;
-            if (child + 1 < this.length() && comparator.compare(getNonNegative(child + 1), getNonNegative(child)) < 0)
+            if (child + 1 < this.length() &&
+                this.comparator.compare(
+                    this.getNonNegative(child + 1),
+                    this.getNonNegative(child)
+                ) < 0) {
                 child++;
-            if (comparator.compare(last, getNonNegative(child)) <= 0) break;
-            setNonNegative(i, getNonNegative(child));
+            }
+            if (this.comparator.compare(last, this.getNonNegative(child)) <=
+                0) {
+                break;
+            }
+            this.setNonNegative(i, this.getNonNegative(child));
             i = child;
         }
-        setNonNegative(i, last);
+        this.setNonNegative(i, last);
         return result;
     }
 
