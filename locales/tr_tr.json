@@ -93,14 +93,15 @@
   "evac.population": "Nüfus",
   "earthquake.summary": "Deprem Özeti",
   "earthquake.summary.failed_assignment": "YERLESTIRILEMEDI",
-  "earthquake.blocked_road_count": "Kapanan Yol",
-  "earthquake.total_evacuated_population": "Tahliye Nüfusu",
+  "earthquake.blocked_road_count": "Yıkılan Yollar",
+  "earthquake.total_evacuation_goal": "Tahliye Nüfusu",
+  "earthquake.total_evacuated_population": "Yerleştirilen Nüfus",
   "earthquake.total_unevacuated_population": "Yerleştirilemeyen Nüfus",
-  "earthquake.total_isolated_population": "Toplam İzole Nüfus",
+  "earthquake.total_isolated_population": "İzole Nüfus",
   "earthquake.isolated_district_count": "İzole Mahalle",
   "earthquake.critical_road_count": "Kritik Yol",
   "earthquake.total_assigned_path_distance": "Toplam Atama Mesafesi",
-  "earthquake.total_distribution_path_distance": "Dağıtım Ağı Uzunluğu",
+  "earthquake.total_distribution_path_distance": "Toplam Dağıtım Ağı Uzunluğu",
   "earthquake.distribution_path_count": "Dağıtım Ağı Ağaç Sayısı",
   "earthquake.ids": "Deprem ID'leri",
   "earthquake.ask_id": "Deprem ID'sini girin.",
@@ -115,5 +116,5 @@
   "error.invalid_integer": "%s geçerli bir tam sayı değil",
   "error.node_not_found": "Aranan düğüm bulunamadı",
   "simulation.start": "Simülasyonu Başlat",
-  "selection.worst_earthquake": "En Kötü Deprem"
+  "selection.worst_earthquake": "En Kötü Depremi Seç"
 }

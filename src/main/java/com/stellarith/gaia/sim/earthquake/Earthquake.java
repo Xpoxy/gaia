@@ -21,6 +21,7 @@ import com.stellarith.math.Vector2;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 /**
@@ -587,14 +588,23 @@ public record Earthquake(
 
         public String toPretty() {
             Translator t = Application.getTranslator();
+            AtomicReference<String> pre = new AtomicReference<>("");
+            this.id.ifPresent(id -> {
+                pre.set(t.translate("earthquake.id") + ": " + id);
+            });
             return String.join(
                 "\n",
+                pre.get(),
                 t.translate("earthquake.blocked_road_count") +
                 ": " +
                 this.destroyedRoads.length(),
-                t.translate("earthquake.total_evacuated_population") +
+                t.translate("earthquake.total_evacuation_goal") +
                 ": " +
                 this.totalEvacuatedPopulation,
+                t.translate("earthquake.total_evacuated_population") +
+                ": " +
+                (this.totalEvacuatedPopulation -
+                 this.totalUnevacuatedPopulation),
                 t.translate("earthquake.total_unevacuated_population") +
                 ": " +
                 this.totalUnevacuatedPopulation,
