@@ -115,5 +115,7 @@
   "input.thread_count": "Introduza o número de threads a utilizar.",
   "error": "Erro",
   "error.invalid_integer": "%s não é um número inteiro válido",
-  "error.node_not_found": "Não foi possível encontrar o nó pesquisado"
+  "error.node_not_found": "Não foi possível encontrar o nó pesquisado",
+  "simulation.start": "Iniciar Simulação",
+  "selection.worst_earthquake": "Pior Sismo"
 }

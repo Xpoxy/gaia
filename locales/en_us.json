@@ -115,5 +115,7 @@
   "input.thread_count": "Enter how many threads to use.",
   "error": "Error",
   "error.invalid_integer": "%s is not a valid integer",
-  "error.node_not_found": "The searched node could not be found"
+  "error.node_not_found": "The searched node could not be found",
+  "simulation.start": "Start Simulation",
+  "selection.worst_earthquake": "Worst Earthquake"
 }

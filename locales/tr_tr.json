@@ -49,9 +49,9 @@
   "output.earthquake.critical_roads": "kritik_yollar",
   "output.earthquake.distribution_network": "dagitim_agi",
   "simulation.title": "Simülasyon",
-  "simulation.reset": "Simülasyonu sıfırla",
+  "simulation.reset": "Simülasyonu Sıfırla",
   "simulation.bake": "Simülasyon Sonuçlarını Önceden Hesapla",
-  "simulation.bake.all": "Tüm Ley Hatları İçin...",
+  "simulation.bake.all": "Tüm Fay Hatları İçin...",
   "progress": "İlerleme",
   "bake.simulation.progress": "Simülasyon İlerlemesi",
   "bake.fortification.progress": "Güçlendirme İlerlemesi",
@@ -92,6 +92,7 @@
   "evac.allocated": "Yerleşen",
   "evac.population": "Nüfus",
   "earthquake.summary": "Deprem Özeti",
+  "earthquake.id": "Deprem ID",
   "earthquake.summary.failed_assignment": "YERLESTIRILEMEDI",
   "earthquake.blocked_road_count": "Yıkılan Yollar",
   "earthquake.total_evacuation_goal": "Tahliye Nüfusu",
@@ -116,5 +117,5 @@
   "error.invalid_integer": "%s geçerli bir tam sayı değil",
   "error.node_not_found": "Aranan düğüm bulunamadı",
   "simulation.start": "Simülasyonu Başlat",
-  "selection.worst_earthquake": "En Kötü Depremi Seç"
+  "selection.worst_earthquake": "En Kötü Deprem"
 }
